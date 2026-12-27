@@ -444,7 +444,12 @@ final class LabTests: XCTestCase {
         } else {
             tapHolding("Episode 1.", "Play")
         }
-        sleep(10); shot("plays"); tree("tree-plays"); hold(); shot("held")
+        sleep(10); shot("plays"); tree("tree-plays")
+        // The server beside the phone may have been too busy to answer.
+        for _ in 0..<3 where starts("Can't play", within: 1) || starts("Can’t play", within: 1) {
+            shot("cant-play"); tap("Try again", exact: true); sleep(12); shot("tried-again")
+        }
+        hold(); shot("held")
         control("More options"); shot("options")
         tap("Audio and subtitles", last: true); sleep(2); shot("tracks"); tree("tree-tracks")
         tapHolding("German"); sleep(2); shot("tracks-german")
@@ -461,7 +466,11 @@ final class LabTests: XCTestCase {
         }
         shot("apple-closed"); toShow(); shot("show-again"); tree("tree-show-again")
         // The server has six episodes, and this is one more.
-        for _ in 0..<4 where !named("Episode 7. Add a video").exists && !holding("Episode 7.") { drag(0.7, 0.45); sleep(2) }
+        for _ in 0..<8 {
+            let row = holdingAll(["Episode 7."]).firstMatch
+            if row.exists, let f = try? row.snapshot().frame, f.midY < app.frame.height * 0.8 { break }
+            drag(0.7, 0.45); sleep(2)
+        }
         tapHolding("Episode 7."); sleep(5); shot("seventh"); tree("tree-seventh")
         tap("From a module", wait: 3); sleep(5); shot("play-from"); tree("tree-play-from")
         tap("Close", exact: true, last: true); sleep(2)

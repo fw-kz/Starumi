@@ -1,10 +1,12 @@
 """A tiny site for the simulator: a video, a page that isn't one, the modules
 of the app's guide, and a server that answers them the way Jellyfin does."""
-import http.server, json, os, re, socketserver, sys
+import http.server, json, os, queue, re, socketserver, sys, threading, time
 from urllib.parse import parse_qs, unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VIDEO = os.path.join(HERE, 'v.mp4')
+# Kept in memory: on a busy Mac, reading it from the disk once took 40 seconds.
+with open(os.path.join(HERE, 'v.mp4'), 'rb') as f:
+    VIDEO = f.read()
 MODULES = os.path.join(HERE, '..', 'starumi', 'docs', 'modules')
 TOKEN = '0123456789abcdef'
 SUBTITLES = '1\n00:00:00,500 --> 00:09:00,000\nThese subtitles come from the server ({})\n'
@@ -12,6 +14,14 @@ SHOWS = [{'Id': 's1', 'Name': "Frieren: Beyond Journey's End", 'ProductionYear':
 EPISODES = [{'Id': f'e{n}', 'Name': f'Episode {n}', 'IndexNumber': n, 'ParentIndexNumber': 1,
              'PremiereDate': day + 'T00:00:00.0000000Z'}
             for n, day in enumerate(['2023-09-29', '2023-09-29', '2023-09-29', '2023-09-29', '2023-10-06', '2023-10-13'], 1)]
+LINES = queue.SimpleQueue()
+
+
+def write_lines():
+    """Beside the answers, so that none of them waits for the disk."""
+    while True:
+        sys.stderr.write(LINES.get())
+        sys.stderr.flush()
 
 
 def subtitle(index, language, name):
@@ -42,8 +52,7 @@ class Site(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, form, *args):
         signed = 'signed in' if TOKEN in (self.headers.get('Authorization') or '') else 'nobody'
-        sys.stderr.write(f"{self.log_date_time_string()} {signed} [{self.headers.get('User-Agent')}] {self.headers.get('Range') or ''} {form % args}\n")
-        sys.stderr.flush()
+        LINES.put(f"{self.log_date_time_string()} {signed} [{self.headers.get('User-Agent')}] {self.headers.get('Range') or ''} {form % args}\n")
 
     def do_POST(self):
         sent = self.rfile.read(int(self.headers.get('Content-Length') or 0))
@@ -92,7 +101,7 @@ class Site(http.server.BaseHTTPRequestHandler):
             self.send_response(404)
             self.send_header('Content-Length', '0')
             return self.end_headers()
-        size = os.path.getsize(VIDEO)
+        size = len(VIDEO)
         first, last, code = 0, size - 1, 200
         asked = re.match(r'bytes=(\d*)-(\d*)', self.headers.get('Range', ''))
         if asked:
@@ -111,22 +120,23 @@ class Site(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         if self.command == 'HEAD':
             return
-        with open(VIDEO, 'rb') as f:
-            f.seek(first)
-            left = last - first + 1
-            try:
-                while left > 0:
-                    chunk = f.read(min(65536, left))
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-                    left -= len(chunk)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
+        began, at = time.time(), first
+        try:
+            while at <= last:
+                self.wfile.write(VIDEO[at:min(at + 65536, last + 1)])
+                at += 65536
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        if time.time() - began > 1:
+            LINES.put(f"    {min(at, last + 1) - first} bytes took {time.time() - began:.1f} s\n")
 
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
 
+    def handle_error(self, request, client_address):
+        LINES.put(f"    {client_address[1]} left: {sys.exc_info()[1]}\n")
 
+
+threading.Thread(target=write_lines, daemon=True).start()
 Server(('127.0.0.1', 8765), Site).serve_forever()

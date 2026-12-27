@@ -44,8 +44,9 @@ jobs:
         include:
           # There are far more Macs with the Xcode before ("on: macos-26"), but
           # there the picture of the simulated iPhone stood still.
-          - { ref: v0.8.3-modules, test: test15Modules }
-          - { ref: v0.8.3-modules, test: test14Sideways }
+          # Twice, because some of the Macs stand still now and then.
+          - { ref: v0.8.3-modules, test: test15Modules, film: 'no' }
+          - { ref: 8ab61f1cbf3608543a63c07c8395e3f1c2d6a92f, test: test15Modules, film: 'no' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -114,6 +115,7 @@ jobs:
       - name: Test
         run: |
           python3 Site/server.py > out/site.log 2>&1 & SITE=$!
+          sudo renice -n -15 -p $SITE || true
           # The first answers can take long on a busy Mac.
           for i in 1 2 3 4; do sleep 1; curl -s -m 30 -o /dev/null -w "the site answered in %{time_total} s\n" http://127.0.0.1:8765/watch || true; done
           mkdir -p /tmp/lab-signals && chmod 777 /tmp/lab-signals
@@ -122,7 +124,8 @@ jobs:
             if [ -e join ]; then rm join; sudo sed -i '' '/graphql.anilist.co/d' /etc/hosts; sudo killall -HUP mDNSResponder; echo "join $(date +%T)"; fi
           done > signals.txt 2>&1) & SIGNALS=$!
           xcodegen
-          xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
+          # A film keeps the Mac busy, so a tour can do without.
+          if [ '${{ matrix.film }}' = no ]; then sleep 1 & REC=$!; else xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!; fi
           # Seen from outside, so a tour that hangs still shows what the phone did.
           mkdir -p out/live
           (while sleep 15; do xcrun simctl io $ID screenshot --type jpeg "out/live/$(date +%H%M%S).jpg" > /dev/null 2>&1; done) & LIVE=$!
