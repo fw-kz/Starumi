@@ -12,6 +12,13 @@
       "url": "jellyfin.json"
     },
     {
+      "id": "emby",
+      "name": "Emby",
+      "version": "1.0",
+      "description": "Plays the shows and films on your Emby server.",
+      "url": "emby.json"
+    },
+    {
       "id": "folder",
       "name": "Folder on a computer",
       "version": "1.0",

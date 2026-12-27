@@ -123,6 +123,18 @@ List<NamedTrack> nameTracks(Iterable<TrackFacts> tracks) {
 final _subtitleFile =
     RegExp(r'^(.+)\.(srt|ass|ssa|vtt)$', caseSensitive: false);
 
+/// The first of [tracks] in one of the [wanted] languages, the first of which
+/// counts most. A server writes `en` for what a file calls `eng`.
+NamedTrack? inLanguage(List<NamedTrack> tracks, Iterable<String> wanted) {
+  String? plain(String code) => languageName(code.split(RegExp('[-_]')).first);
+  for (final name in wanted.map(plain).nonNulls) {
+    for (final track in tracks) {
+      if (plain(track.language) == name) return track;
+    }
+  }
+  return null;
+}
+
 /// The English name of a language written as `en`, `eng` or `en-GB`. Null for
 /// one that isn't known or isn't said.
 String? languageName(String? code) {

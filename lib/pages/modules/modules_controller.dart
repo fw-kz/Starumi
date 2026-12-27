@@ -375,7 +375,7 @@ abstract class _ModulesController with Store {
     final account = await _clientOf(module).signIn(entered);
     // A sign-in that asks nothing says nothing about whether it is right.
     if (module.signIn == null) {
-      await _clientOf(module, account).find(_somethingOf(module));
+      await _clientOf(module, account).find(module.testTitle);
     }
     return account;
   }
@@ -392,15 +392,14 @@ abstract class _ModulesController with Store {
     await _change(() => _replace(module.copyWith(account: () => null)));
   }
 
-  static String _somethingOf(ModuleDefinition module) =>
-      module.testTitle.isEmpty ? 'a' : module.testTitle;
-
   /// Goes the whole way to a video and says what came of it.
   Future<String> test(AddedModule module) => _asking(module, (client) async {
-        final title = _somethingOf(module.definition);
+        final title = module.definition.testTitle;
         final shows = await client.find(title);
         if (shows.isEmpty) {
-          return 'The server answers, but has nothing called “$title” to try';
+          return title.isEmpty
+              ? 'The server answers, but it has no shows yet'
+              : 'The server answers, but has nothing called “$title” to try';
         }
         for (final show in shows.take(3)) {
           final episodes = await client.episodesOf(show);

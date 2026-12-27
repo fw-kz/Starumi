@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:kazumi/services/modules/module_server.dart';
 
 /// What a Jellyfin server has and how it answers, as far as the app asks it.
+/// Emby, which Jellyfin was made from, answers in the same way.
 class JellyfinLibrary {
   /// As Jellyfin describes them.
   List<Map<String, dynamic>> shows = [
@@ -22,6 +23,15 @@ class JellyfinLibrary {
           'ParentIndexNumber': 1,
           'PremiereDate': '2023-09-${28 + (number > 1 ? 1 : 0)}T00:00:00.0000000Z',
         },
+      // Both can list what there is no video of. Only Jellyfin can be asked to
+      // leave it out.
+      {
+        'Id': 'e4',
+        'Name': 'Part 4',
+        'IndexNumber': 4,
+        'ParentIndexNumber': 1,
+        'LocationType': 'Virtual',
+      },
     ],
   };
 
@@ -39,9 +49,14 @@ class JellyfinLibrary {
           : (401, null);
     }
     if (!authorization.contains('Token="$token"')) return (401, null);
+    // Neither of them minds how the names of the parameters are written.
+    final query = {
+      for (final MapEntry(:key, :value) in address.queryParameters.entries)
+        key.toLowerCase(): value,
+    };
     switch (address.pathSegments) {
       case ['Items']:
-        final wanted = address.queryParameters['searchTerm']!.toLowerCase();
+        final wanted = (query['searchterm'] ?? '').toLowerCase();
         return (200, {
           'Items': [
             for (final show in shows)
@@ -49,7 +64,14 @@ class JellyfinLibrary {
           ],
         });
       case ['Shows', final id, 'Episodes']:
-        return (200, {'Items': episodes[id] ?? const []});
+        return (200, {
+          'Items': [
+            for (final episode in episodes[id] ?? const <Map>[])
+              if (query['ismissing'] != 'false' ||
+                  episode['LocationType'] != 'Virtual')
+                episode,
+          ],
+        });
       case ['Items', final id, 'PlaybackInfo'] when !missing.contains(id):
         return (200, {
           'MediaSources': [

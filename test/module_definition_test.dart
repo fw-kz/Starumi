@@ -155,6 +155,7 @@ void main() {
       expect(list.name, 'Starumi examples');
       expect(list.modules.map((entry) => '${entry.address}'), [
         'https://example.com/modules/jellyfin.json',
+        'https://example.com/modules/emby.json',
         'https://example.com/modules/folder.json',
       ]);
       // What the list says is what the files say.

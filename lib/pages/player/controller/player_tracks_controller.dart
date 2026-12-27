@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/modules/module_client.dart'
     show ModuleSubtitles;
@@ -125,22 +125,36 @@ class PlayerTracksController extends ChangeNotifier {
     final offered = _offered;
     if (offered.isEmpty) return;
     _offered = const [];
-    for (final subtitles in offered) {
+    final wish = _subtitleWish;
+    final named = nameTracks([
+      for (final (i, subtitles) in offered.indexed)
+        (
+          id: '$i',
+          title: subtitles.label,
+          language: subtitles.language,
+          channels: null,
+        ),
+    ]);
+    var shown = wish.among(named);
+    if (shown == null &&
+        !wish.isOff &&
+        await mpv.getProperty('sid') == off) {
+      // Somebody who has never chosen any sees some, as with a file.
+      shown = inLanguage(named, [
+            wish.language,
+            WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+          ]) ??
+          named.first;
+    }
+    for (final (i, subtitles) in offered.indexed) {
       if (!identical(_mpv, mpv)) return;
       await mpv.command([
         'sub-add',
         '${subtitles.address}',
-        'auto',
+        shown?.id == '$i' ? 'select' : 'auto',
         subtitles.label,
         subtitles.language,
       ]);
-    }
-    if (!identical(_mpv, mpv)) return;
-    // Now that all are there, what was chosen before may be among them.
-    _wishesMet = false;
-    // Somebody who has chosen none at all sees some, as with a file.
-    if (_subtitleWish.isNone && await mpv.getProperty('sid') == off) {
-      await mpv.setProperty('sid', '1');
     }
   }
 

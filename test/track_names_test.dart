@@ -46,6 +46,19 @@ void main() {
     );
   });
 
+  test('a language is the same however it is written', () {
+    final tracks = nameTracks([
+      track('1', language: 'ger'),
+      track('2', language: 'en', title: 'Signs'),
+      track('3', language: 'eng'),
+      track('4', title: 'Something'),
+    ]);
+    expect(inLanguage(tracks, ['eng'])?.id, '2');
+    expect(inLanguage(tracks, ['fr', 'de'])?.id, '1');
+    expect(inLanguage(tracks, ['en-GB', 'de'])?.id, '2');
+    expect(inLanguage(tracks, ['', 'fr']), isNull);
+  });
+
   group('what was chosen', () {
     final tracks = nameTracks([
       track('1', language: 'eng', title: 'Full subtitles'),

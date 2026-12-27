@@ -103,6 +103,33 @@ void main() {
         '${jellyfin.address}/Videos/e1/source%20of%20e1/Subtitles/2/Stream.ass');
     expect((subtitles.label, subtitles.language),
         ('English - ASS - External', 'eng'));
+
+    // Without a title, a server shows what it has.
+    expect(await asked.find(''), hasLength(2));
+  });
+
+  test('speaks to Emby as well', () async {
+    final emby = example('emby');
+    final account = await client(of: emby).signIn({
+      'server': '${jellyfin.address}/web/index.html#!/home',
+      'username': 'kaito',
+      'password': 'pass word',
+    });
+    expect(account.keys, ['server', 'username', 'token', 'userId']);
+    final asked = client(of: emby, account: account);
+
+    final show = (await asked.find('Frieren')).single;
+    // Emby lists the episodes it has no video of, too.
+    final episodes = await asked.episodesOf(show);
+    expect(episodes.map((e) => e.id), ['e0', 'e1', 'e2', 'e3']);
+
+    final stream = await asked.play(show, episodes[1]);
+    expect(stream.address.path, '/Videos/e1/stream');
+    expect(stream.address.queryParameters,
+        {'Static': 'true', 'MediaSourceId': 'source of e1'});
+    expect(stream.headers['Authorization'], contains('Token="secret-token"'));
+    expect(stream.subtitles.single.address.path,
+        '/Videos/e1/source%20of%20e1/Subtitles/2/Stream.ass');
   });
 
   test('a film is its only episode', () async {

@@ -356,6 +356,11 @@ void main() {
 
   test('says whether a module works', () async {
     final module = await addJellyfin();
+    expect(await modules.test(module),
+        'It works, and has 4 episodes of “Frieren: Beyond Journey\'s End”');
+    jellyfin.shows = [
+      {'Id': 'f1', 'Name': 'Your Name.', 'Type': 'Movie'},
+    ];
     expect(await modules.test(module), 'It works, and has “Your Name.”');
     jellyfin.shows = [
       {'Id': 's1', 'Name': 'Another', 'Type': 'Series'},
@@ -363,7 +368,8 @@ void main() {
     expect(await modules.test(module),
         'It works, and has 4 episodes of “Another”');
     jellyfin.shows = [];
-    expect(await modules.test(module), contains('nothing called “a”'));
+    expect(await modules.test(module),
+        'The server answers, but it has no shows yet');
     await jellyfin.stop();
     await expectLater(modules.test(module), throwsA(isA<ModuleFailure>()));
   });

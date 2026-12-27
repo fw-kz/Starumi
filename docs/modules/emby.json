@@ -1,0 +1,86 @@
+{
+  "format": "starumi.module",
+  "formatVersion": 1,
+  "id": "emby",
+  "name": "Emby",
+  "version": "1.0",
+  "author": "Starumi",
+  "description": "Plays the shows and films on your Emby server.",
+  "server": "Your own Emby server",
+  "baseUrl": "{server}",
+  "signIn": {
+    "fields": [
+      {
+        "key": "server",
+        "label": "Server",
+        "type": "url",
+        "help": "The address you open Emby with, such as 192.168.1.20:8096.",
+        "until": "/web"
+      },
+      { "key": "username", "label": "Username" },
+      { "key": "password", "label": "Password", "type": "password", "required": false }
+    ],
+    "request": {
+      "path": "/Users/AuthenticateByName",
+      "headers": {
+        "Authorization": "MediaBrowser Client=\"Starumi\", Device=\"iPhone\", DeviceId=\"{device}\", Version=\"1.0\""
+      },
+      "body": { "Username": "{username}", "Pw": "{password}" },
+      "keep": { "token": "AccessToken", "userId": "User.Id" }
+    }
+  },
+  "headers": {
+    "Authorization": "MediaBrowser Token=\"{token}\", Client=\"Starumi\", Device=\"iPhone\", DeviceId=\"{device}\", Version=\"1.0\""
+  },
+  "requests": {
+    "find": {
+      "path": "/Items",
+      "query": {
+        "UserId": "{userId}",
+        "SearchTerm": "{title}",
+        "IncludeItemTypes": "Series,Movie",
+        "Recursive": "true",
+        "Fields": "OriginalTitle,ProductionYear",
+        "Limit": "20"
+      },
+      "items": "Items",
+      "fields": {
+        "id": "Id",
+        "title": "Name",
+        "originalTitle": "OriginalTitle",
+        "year": "ProductionYear"
+      },
+      "film": { "Type": "Movie" }
+    },
+    "episodes": {
+      "path": "/Shows/{show.id}/Episodes",
+      "query": { "UserId": "{userId}", "Fields": "PremiereDate" },
+      "items": "Items",
+      "where": { "LocationType": ["", "FileSystem"] },
+      "fields": {
+        "id": "Id",
+        "number": "IndexNumber",
+        "season": "ParentIndexNumber",
+        "title": "Name",
+        "aired": "PremiereDate"
+      }
+    },
+    "play": {
+      "path": "/Items/{episode.id}/PlaybackInfo",
+      "query": { "UserId": "{userId}" },
+      "keep": { "source": "MediaSources[0].Id" },
+      "address": "/Videos/{episode.id}/stream?Static=true&MediaSourceId={play.source}",
+      "subtitles": {
+        "items": "MediaSources[0].MediaStreams",
+        "where": { "Type": "Subtitle", "IsExternal": true, "IsTextSubtitleStream": true },
+        "fields": {
+          "index": "Index",
+          "codec": "Codec",
+          "label": ["Title", "DisplayTitle"],
+          "language": "Language"
+        },
+        "address": "/Videos/{episode.id}/{play.source}/Subtitles/{subtitle.index}/Stream.{subtitle.codec}"
+      }
+    }
+  }
+}

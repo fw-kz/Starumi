@@ -8,7 +8,6 @@
   "description": "Plays the shows and films on your Jellyfin server.",
   "server": "Your own Jellyfin server",
   "baseUrl": "{server}",
-  "testTitle": "a",
   "signIn": {
     "fields": [
       {
