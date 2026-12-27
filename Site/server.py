@@ -1,8 +1,22 @@
-"""A tiny site for the simulator: a video, and a page that isn't one."""
-import http.server, os, re, socketserver, sys
+"""A tiny site for the simulator: a video, a page that isn't one, the modules
+of the app's guide, and a server that answers them the way Jellyfin does."""
+import http.server, json, os, re, socketserver, sys
+from urllib.parse import parse_qs, unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIDEO = os.path.join(HERE, 'v.mp4')
+MODULES = os.path.join(HERE, '..', 'starumi', 'docs', 'modules')
+TOKEN = '0123456789abcdef'
+SUBTITLES = '1\n00:00:00,500 --> 00:09:00,000\nThese subtitles come from the server ({})\n'
+SHOWS = [{'Id': 's1', 'Name': "Frieren: Beyond Journey's End", 'ProductionYear': 2023, 'Type': 'Series'}]
+EPISODES = [{'Id': f'e{n}', 'Name': f'Episode {n}', 'IndexNumber': n, 'ParentIndexNumber': 1,
+             'PremiereDate': day + 'T00:00:00.0000000Z'}
+            for n, day in enumerate(['2023-09-29', '2023-09-29', '2023-09-29', '2023-09-29', '2023-10-06', '2023-10-13'], 1)]
+
+
+def subtitle(index, language, name):
+    return {'Index': index, 'Codec': 'subrip', 'Type': 'Subtitle', 'IsExternal': True, 'IsTextSubtitleStream': True,
+            'DisplayTitle': name + ' - SUBRIP - External', 'Language': language}
 
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -17,14 +31,64 @@ class Site(http.server.BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(data)
 
+    def answer(self, code, data, kind='application/json'):
+        data = data if isinstance(data, bytes) else json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(data)
+
+    def log_message(self, form, *args):
+        signed = 'signed in' if TOKEN in (self.headers.get('Authorization') or '') else 'nobody'
+        sys.stderr.write(f"{self.log_date_time_string()} {signed} [{self.headers.get('User-Agent')}] {self.headers.get('Range') or ''} {form % args}\n")
+        sys.stderr.flush()
+
+    def do_POST(self):
+        sent = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        if self.path != '/Users/AuthenticateByName':
+            return self.answer(404, {})
+        who = json.loads(sent)
+        if (who.get('Username'), who.get('Pw')) != ('kaito', 'pass word'):
+            return self.answer(401, {})
+        self.answer(200, {'User': {'Id': 'u1', 'Name': 'kaito'}, 'AccessToken': TOKEN, 'ServerId': 'lab'})
+
+    def library(self, path, query):
+        """What Jellyfin says, or None for everything else here."""
+        parts = [unquote(p) for p in path.strip('/').split('/')]
+        if parts[0] == 'modules':
+            try:
+                with open(os.path.join(MODULES, os.path.basename(parts[-1])), 'rb') as f:
+                    return self.answer(200, f.read()) or True
+            except OSError:
+                return self.answer(404, {}) or True
+        if parts[0] not in ('Items', 'Shows', 'Videos'):
+            return None
+        if TOKEN not in (self.headers.get('Authorization') or ''):
+            return self.answer(401, {}) or True
+        if parts == ['Items']:
+            wanted = query.get('searchTerm', [''])[0].lower()
+            return self.answer(200, {'Items': [s for s in SHOWS if wanted in s['Name'].lower()]}) or True
+        if parts[0] == 'Shows':
+            return self.answer(200, {'Items': EPISODES}) or True
+        if parts[-1] == 'PlaybackInfo':
+            return self.answer(200, {'MediaSources': [{'Id': 'source-' + parts[1], 'MediaStreams': [
+                {'Index': 2, 'Codec': 'h264', 'Type': 'Video'}, subtitle(0, 'deu', 'German'), subtitle(1, 'eng', 'English')]}]}) or True
+        if 'Subtitles' in parts:
+            return self.answer(200, SUBTITLES.format(parts[1] + (', German' if parts[4] == '0' else ', English')).encode(), 'application/octet-stream') or True
+        return None
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
-        path = self.path.split('?')[0]
+        path, _, query = self.path.partition('?')
+        if self.library(path, parse_qs(query)):
+            return
         if path == '/watch':
             return self.page('A page to watch it on')
-        if not path.endswith('.mp4'):
+        if not path.endswith('.mp4') and not path.startswith('/Videos/'):
             self.send_response(404)
             self.send_header('Content-Length', '0')
             return self.end_headers()
