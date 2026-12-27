@@ -178,7 +178,7 @@ Each has a `path` that starts with `/`, and can have a `method` (`GET` or `POST`
 - Nothing of the sign-in goes to another server than the one that was entered, not even when that server sends Starumi elsewhere.
 - An address needs `https://`, unless it is in the home network.
 - An update that uses another server, or asks to sign in differently, starts without the old sign-in.
-- Addresses of modules, their servers and their videos aren't written to the app's log.
+- The app's log names the server that a video comes from, but never holds a whole address or anything of the sign-in.
 
 ### A list of modules
 

@@ -380,23 +380,24 @@ abstract class _PlayerPlaybackController with Store {
 
       bool showPlayerError = GStorage.getSetting(SettingsKeys.showPlayerError);
       player.stream.error.listen((event) {
-        if (isCurrentPlayer(player)) {
-          final reason = PlayerErrorMapper.whyNotOpened(
-            event,
-            isFile: isLocalPlayback(),
-          );
-          // Once it is open, a part that is missing doesn't end it.
-          if (reason != null && player.state.tracks.video.length <= 2) {
-            failure = reason;
-          } else if (showPlayerError) {
-            KazumiDialog.showToast(
-                message: 'Player error ${event.toString()} ${shownAddress()}',
-                duration: const Duration(seconds: 5),
-                showActionButton: true);
-          }
+        if (!isCurrentPlayer(player)) return;
+        final reason = PlayerErrorMapper.whyNotOpened(
+          event,
+          isFile: isLocalPlayback(),
+        );
+        final shown = shownOf(event) ?? 'about what the server is told';
+        // Once it is open, a part that is missing doesn't end it.
+        if (reason != null && player.state.tracks.video.length <= 2) {
+          failure = reason;
+        } else if (showPlayerError) {
+          KazumiDialog.showToast(
+              message: 'Player error $shown ${shownAddress()}',
+              duration: const Duration(seconds: 5),
+              showActionButton: true);
         }
-        KazumiLogger().e('PlayerController: Player intent error ${shownAddress()}',
-            error: event);
+        KazumiLogger().e(
+            'PlayerController: Player intent error ${shownAddress()}',
+            error: shown);
       });
 
       if (superResolutionMode != SuperResolutionMode.off) {
