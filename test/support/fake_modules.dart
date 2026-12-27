@@ -1,0 +1,48 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:kazumi/pages/modules/modules_controller.dart';
+import 'package:kazumi/services/modules/module_accounts.dart';
+
+/// One of the examples in the guide.
+Map<String, dynamic> exampleModule(String name) =>
+    jsonDecode(File('docs/modules/$name.json').readAsStringSync())
+        as Map<String, dynamic>;
+
+/// Keeps the list of modules for as long as a test runs.
+class FakeStore implements ModuleStore {
+  String? text;
+
+  @override
+  String? read() => text;
+
+  @override
+  Future<void> write(String state) async => text = state;
+
+  final shows = <int, String>{};
+
+  @override
+  String? readShow(int showId) => shows[showId];
+
+  @override
+  Future<void> writeShow(int showId, String? text) async =>
+      text == null ? shows.remove(showId) : shows[showId] = text;
+}
+
+/// Takes the place of the Keychain.
+class FakeAccounts implements ModuleAccounts {
+  final values = <String, Map<String, String>>{};
+
+  @override
+  Future<Map<String, String>?> read(String moduleId) async => values[moduleId];
+
+  @override
+  Future<void> write(String moduleId, Map<String, String> account) async =>
+      values[moduleId] = account;
+
+  @override
+  Future<void> delete(String moduleId) async => values.remove(moduleId);
+
+  @override
+  Future<void> deleteAll() async => values.clear();
+}

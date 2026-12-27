@@ -1,0 +1,42 @@
+{
+  "format": "starumi.module",
+  "formatVersion": 1,
+  "id": "folder",
+  "name": "Folder on a computer",
+  "version": "1.0",
+  "author": "Starumi",
+  "description": "Plays the videos in a folder that a computer shares with Caddy.",
+  "server": "Your own computer",
+  "baseUrl": "{server}",
+  "signIn": {
+    "fields": [
+      {
+        "key": "server",
+        "label": "Computer",
+        "type": "url",
+        "help": "The address of your computer, such as 192.168.1.20:8080."
+      }
+    ]
+  },
+  "requests": {
+    "find": {
+      "path": "/",
+      "where": { "is_dir": true },
+      "fields": { "id": "name", "title": "name" }
+    },
+    "episodes": {
+      "path": "/{show.id}",
+      "where": { "name": ["*.mkv", "*.mp4", "*.m4v", "*.webm", "*.avi", "*.mov"] },
+      "fields": { "id": "name", "number": "name" }
+    },
+    "play": {
+      "path": "/{show.id}",
+      "address": "/{show.id}{episode.id}",
+      "subtitles": {
+        "where": { "name": ["*.srt", "*.ass", "*.vtt"] },
+        "fields": { "file": "name", "number": "name", "label": "name" },
+        "address": "/{show.id}{subtitle.file}"
+      }
+    }
+  }
+}

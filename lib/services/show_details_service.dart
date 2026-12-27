@@ -4,13 +4,26 @@ import 'package:kazumi/request/core/dio_factory.dart';
 
 /// One episode as listed on a show's page.
 class EpisodeInfo {
-  const EpisodeInfo({required this.number, this.title, this.airDate});
+  const EpisodeInfo({
+    required this.number,
+    this.title,
+    this.airDate,
+    this.place,
+    this.overall,
+  });
 
   final int number;
 
   /// English name, null when nobody has written one down.
   final String? title;
   final DateTime? airDate;
+
+  /// Where TheTVDB puts it, which is how most video libraries are sorted. A
+  /// show of AniList can be the second half of a season there.
+  final ({int season, int number})? place;
+
+  /// Its number when all seasons are counted as one.
+  final int? overall;
 
   String get label => title ?? 'Episode $number';
 }
@@ -88,6 +101,15 @@ abstract final class ShowDetailsService {
           title: placeholder.hasMatch(title) ? null : title,
           airDate: DateTime.tryParse(
               '${value['airDateUtc'] ?? value['airDate'] ?? ''}'),
+          place: switch ((value['seasonNumber'], value['episodeNumber'])) {
+            (final int season, final int number) =>
+              (season: season, number: number),
+            _ => null,
+          },
+          overall: switch (value['absoluteEpisodeNumber']) {
+            final int number => number,
+            _ => null,
+          },
         );
       }
     }
