@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:kazumi/services/system_service.dart';
 
 class ThemeProvider extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
@@ -13,6 +16,7 @@ class ThemeProvider extends ChangeNotifier {
 
   void setThemeMode(ThemeMode mode, {bool notify = true}) {
     themeMode = mode;
+    unawaited(SystemService.setAppearance(mode));
     if (notify) notifyListeners();
   }
 }

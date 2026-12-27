@@ -3,7 +3,7 @@ import UIKit
 import UserNotifications
 
 /// The parts of the app that belong to iOS itself: SF Symbols, the system tab
-/// bar and episode alerts.
+/// bar, episode alerts and the look of what iOS opens over the app.
 final class StarumiNative: NSObject {
     static let shared = StarumiNative()
     private var tabBar: AnyObject?
@@ -43,6 +43,9 @@ final class StarumiNative: NSObject {
             switch call.method {
             case "allowAlerts": Self.allowAlerts(result)
             case "scheduleAlerts": Self.schedule(call.arguments as? [[String: Any]] ?? [], result: result)
+            case "setAppearance":
+                Self.setAppearance(call.arguments as? String)
+                result(nil)
             default: result(FlutterMethodNotImplemented)
             }
         }
@@ -114,6 +117,21 @@ final class StarumiNative: NSObject {
             centre.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
         result(nil)
+    }
+
+    // MARK: Appearance
+
+    /// `mode` is light or dark. With anything else the app follows the phone.
+    private static func setAppearance(_ mode: String?) {
+        let style: UIUserInterfaceStyle
+        switch mode {
+        case "light": style = .light
+        case "dark": style = .dark
+        default: style = .unspecified
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+        }
     }
 }
 
