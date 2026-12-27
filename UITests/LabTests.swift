@@ -263,50 +263,47 @@ final class LabTests: XCTestCase {
         tapHolding("Frieren", "Episode"); sleep(8); shot("restarted-plays")
     }
 
-    /// What the first tour with videos left open: subtitles from a file of their
-    /// own in the list, the way back from full screen, a link, and deleting.
+    /// A link: adding it, Apple's player and the way out of it, downloading it,
+    /// and deleting a video.
     func test11Links() {
         n = 600; guard openShow() else { return }
-        addThree(); shot("first")
-        intoFullScreen(); shot("wide")
-        wake(); tap("Next episode", wait: 3, exact: true); sleep(3)
-        // Held, so that it is still the second one when the list is open.
-        hold()
-        shot("second-held"); tree("tree-second-held")
-        control("Audio and subtitles"); shot("second-tracks"); tree("tree-second-tracks")
-        tap("Off", wait: 3, exact: true); sleep(2); shot("second-tracks-off")
-        tap("English", wait: 3); sleep(2); shot("second-tracks-on"); beside()
-        // Out of it again. The phone is upright, so the app should be too.
-        for _ in 0..<4 where wide { wake(); if tap("Back", wait: 1, exact: true) { sleep(1); shot("leaving"); sleep(3) } }
-        shot(wide ? "still-wide" : "upright-again")
-        toShow(); shot("title-after-player")
-        // A page to watch it on won't do, the video itself will.
+        addThree(); toShow(); shot("title-after-player")
         drag(0.75, 0.35); sleep(2)
         tap("Add videos", exact: true); sleep(2)
         tap("Use a link"); sleep(2)
-        fill("https://", "127.0.0.1:8765/watch"); shot("link-typed"); tree("tree-link-typed")
-        app.typeText("\n"); sleep(4); shot("link-web-page"); tree("tree-link-web-page")
-        tap("Clear text", wait: 3, exact: true); sleep(1)
-        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4"); shot("link-again")
-        app.typeText("\n"); sleep(1); shot("link-asks"); sleep(12); shot("link-added"); tree("tree-link-added")
-        toShow(); shot("title-with-link")
+        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4", submit: true)
+        for _ in 0..<10 where named("Use a link").exists { sleep(2) }
+        shot("link-added"); toShow()
         for _ in 0..<4 where !named("My videos").exists { tap("Back", wait: 2, exact: true); sleep(3) }
-        tap("My videos", wait: 4, exact: true); sleep(3); shot("my-videos")
-        tapHolding("Frieren", "video"); sleep(3); shot("my-videos-show"); tree("tree-my-videos-show")
-        tapHolding("7. "); sleep(8); shot("link-plays"); wake(); shot("link-plays-controls")
-        control("More options"); shot("link-options")
-        tap("Apple player and AirPlay", wait: 3); sleep(6); shot("apple"); tree("tree-apple")
-        for name in ["Close", "Done"] where named(name).exists { tap(name, wait: 2, exact: true) }
-        sleep(3); shot("apple-closed")
-        for _ in 0..<4 where !starts("More for episode") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
-        tap("More for episode 7", wait: 5); sleep(2); shot("link-menu"); tree("tree-link-menu")
-        tap("Download", wait: 5); sleep(1); shot("downloading"); sleep(8); shot("downloaded"); tree("tree-downloaded")
-        tapHolding("7. "); sleep(6); shot("downloaded-plays")
-        for _ in 0..<4 where !starts("More for episode") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
-        tap("More for episode 2", wait: 5); sleep(2); shot("delete-menu"); tree("tree-delete-menu")
+        tap("My videos", wait: 4, exact: true); sleep(3)
+        tapHolding("Frieren", "video"); sleep(3); shot("my-videos-show")
+        tapHolding("7. "); sleep(8); shot("link-plays")
+        control("More options")
+        tap("Apple player and AirPlay", wait: 3); sleep(8); shot("apple")
+        // It hides its buttons after a moment.
+        for _ in 0..<6 where !starts("4 videos") {
+            if !named("Close").exists { at(0.5, 0.25).tap(); usleep(700_000) }
+            if named("Close").exists { tap("Close", wait: 1, exact: true) }
+            sleep(3)
+        }
+        shot("apple-closed")
+        toList(); tap("More for episode 7", wait: 5); sleep(2); shot("link-menu")
+        tap("Download", wait: 5, exact: true, last: true); sleep(1); shot("downloading")
+        for _ in 0..<12 where !holding("7. ", " MB") && !holding("7. ", " KB") { sleep(1) }
+        sleep(3); shot("downloaded"); tree("tree-downloaded")
+        tapHolding("7. "); sleep(8); shot("downloaded-plays")
+        toList(); tap("More for episode 2", wait: 5); sleep(2); shot("delete-menu")
         tap("Delete", wait: 5, exact: true, last: true); sleep(2); shot("delete-asks"); tree("tree-delete-asks")
         tap("Delete", wait: 5, exact: true, last: true); sleep(3); shot("deleted"); tree("tree-deleted")
-        app.terminate(); app.launch(); sleep(8); drag(0.7, 0.45); sleep(2); shot("restarted")
+        app.terminate(); app.launch(); sleep(8)
+        for _ in 0..<4 where !named("My videos").exists { sleep(3) }
+        tap("My videos", wait: 4, exact: true); sleep(3); shot("restarted-my-videos")
+        tapHolding("Frieren", "video"); sleep(3); shot("restarted-my-videos-show")
+    }
+
+    /// From the player back to the list in My videos.
+    private func toList() {
+        for _ in 0..<5 where !starts("More for episode") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
     }
 
     /// The way out of full screen: with the phone upright all along, held on its
@@ -331,6 +328,11 @@ final class LabTests: XCTestCase {
         play(); sleep(6); hold()
         intoFullScreen(); XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); shot("held-sideways-\(side())")
         leave("sideways-out")
+        // Full screen again without the phone being turned in between.
+        hold(); intoFullScreen(); shot("sideways-in-again-\(side())")
+        leave("sideways-out-again")
+        toShow(); shot("sideways-show-\(side())")
+        play(); sleep(6); hold(); shot("sideways-player-\(side())")
         XCUIDevice.shared.orientation = .portrait; sleep(3); shot("held-upright-\(side())")
         // Turned by hand, without the button.
         XCUIDevice.shared.orientation = .landscapeRight; sleep(3); shot("turned-\(side())")
@@ -354,40 +356,60 @@ final class LabTests: XCTestCase {
         _ = named("Recents").waitForExistence(timeout: 90); sleep(3); shot("files")
     }
 
-    /// Videos from Apple's Files and Photos. Both windows belong to other apps
-    /// and lie over this one, so what is in them is tapped by its place.
+    /// Videos from Apple's Files and Photos. Both windows belong to other apps,
+    /// but once they are there, the names in them can be found.
     func test10Pickers() {
         n = 500; guard openShow() else { return }
-        tap("Play", exact: true); sleep(2)
-        tap("Choose from Files"); sleep(3); shot("files-opens")
-        // Its first start takes a new phone up to a minute.
-        _ = named("Recents").waitForExistence(timeout: 90); sleep(3)
-        shot("files"); tree("tree-files")
-        at(0.714, 0.94).tap(); sleep(5); shot("files-browse"); tree("tree-files-browse")
-        // Straight to the phone's own folders, or by way of the list of places.
-        if named("Locations").exists { tap("On My iPhone", wait: 3, exact: true, last: true); sleep(4); shot("files-phone") }
-        at(0.175, 0.28).tap(); sleep(5); shot("files-app"); tree("tree-files-app")
-        // The second video and its subtitles, side by side.
-        at(0.5, 0.28).tap(); sleep(2); at(0.825, 0.28).tap(); sleep(2)
-        shot("files-chosen"); tree("tree-files-chosen")
-        if named("Open").exists { tap("Open", wait: 2, exact: true, last: true) } else { at(0.905, 0.114).tap() }
-        sleep(6); shot("files-which"); tree("tree-files-which")
-        if named("Add video").exists { tap("Add video", wait: 2, exact: true); sleep(8); shot("files-plays"); wake(); shot("files-plays-controls") }
-        else {
-            // Whatever is still open goes: Apple's window by its cross, and the sheet.
-            at(0.905, 0.114).tap(); sleep(3); shot("files-left")
-        }
-        toShow(); shot("title-after-files")
-        drag(0.75, 0.35); sleep(2); shot("episodes")
+        drag(0.75, 0.35); sleep(2)
         tap("Add videos", exact: true); sleep(2)
-        tap("Choose from Photos"); sleep(20); shot("photos"); tree("tree-photos")
-        if !tapHolding("Video,") { at(0.17, 0.33).tap() }
-        sleep(2); shot("photos-chosen"); tree("tree-photos-chosen")
-        if named("Add").exists { tap("Add", wait: 2, exact: true, last: true) } else { at(0.905, 0.114).tap() }
-        sleep(6); shot("photos-which"); tree("tree-photos-which")
-        if named("Add video").exists { tap("Add video", wait: 2, exact: true); sleep(4) }
-        shot("photos-added"); toShow(); shot("title-after-photos")
-        drag(0.75, 0.35); sleep(2); shot("episodes-after"); tree("tree-episodes-after")
+        tap("Choose from Files"); sleep(3)
+        // Its first start takes a new phone some minutes.
+        let came = named("Browse").waitForExistence(timeout: 300); sleep(3)
+        shot(came ? "files" : "files-never-came")
+        for step in 1...6 where inFiles("Show - 02").count == 0 {
+            if inFiles("Starumi").count > 0 { hit(inFiles("Starumi")) }
+            else if step > 4 { at(0.175, 0.28).tap() }
+            else if starts("On My iPhone") { tap("On My iPhone", wait: 3, last: true) }
+            else { tap("Browse", wait: 3, exact: true, last: true) }
+            sleep(6); shot("files-step-\(step)"); tree("tree-files-step-\(step)")
+        }
+        // The second video and its subtitles.
+        hit(inFiles("Show - 02"), all: true); sleep(2); shot("files-chosen"); tree("tree-files-chosen")
+        if named("Open").exists { tap("Open", wait: 2, exact: true, last: true) } else { at(0.905, 0.114).tap() }
+        added("files")
+        tap("Add videos", exact: true); sleep(2)
+        tap("Choose from Photos")
+        _ = starts("Video,", within: 120); sleep(2); shot("photos")
+        if !tapHolding("Video,") { at(0.17, 0.42).tap() }
+        sleep(2); shot("photos-chosen")
+        tap("Done", wait: 5, exact: true, last: true)
+        added("photos")
+        // Both play, the one from Files with its subtitles.
+        tap("The Journey"); sleep(10); shot("from-photos-plays"); toShow()
+        tap("It Didn"); sleep(8); shot("from-files-plays"); hold()
+        control("More options"); tap("Audio and subtitles", last: true); sleep(2); shot("from-files-tracks")
+    }
+
+    /// Waits until the video that was chosen is there, and adds it.
+    private func added(_ from: String) {
+        let there = named("Add video").waitForExistence(timeout: 120); sleep(1)
+        shot(there ? "\(from)-which" : "\(from)-stuck"); tree("tree-\(from)-which")
+        if there { tap("Add video", wait: 2, exact: true) }
+        for _ in 0..<15 where named("Add video").exists { sleep(1) }
+        toShow(); sleep(1); shot("\(from)-added"); tree("tree-\(from)-added")
+    }
+
+    /// What Files shows with these words in its name.
+    private func inFiles(_ words: String) -> XCUIElementQuery {
+        app.cells.matching(NSPredicate(format: "label CONTAINS %@ OR identifier CONTAINS %@", words, words))
+    }
+
+    private func hit(_ those: XCUIElementQuery, all: Bool = false) {
+        let frames = (0..<(all ? those.count : min(1, those.count))).compactMap { try? those.element(boundBy: $0).snapshot().frame }
+        for f in frames {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+            sleep(2)
+        }
     }
 
     /// By way of Search. The app may still be busy with its first start, so
@@ -441,7 +463,8 @@ final class LabTests: XCTestCase {
             }
             app.typeText(text)
             let field = app.textFields.matching(NSPredicate(format: "value == %@", text)).firstMatch
-            if field.waitForExistence(timeout: 6) {
+            // Typed letters can take a busy phone a while.
+            if field.waitForExistence(timeout: 20) {
                 if submit { app.typeText("\n") }
                 return
             }

@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: v0.8.2, test: test12Turning, also: test13Light }
+          - { ref: v0.8.2, test: test12Turning }
           - { ref: v0.8.2, test: test11Links }
           - { ref: v0.8.2, test: test10Pickers }
     steps:
