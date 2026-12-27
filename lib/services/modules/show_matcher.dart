@@ -16,7 +16,7 @@ class ShowName {
       {required this.isLater, required this.isPart});
 
   factory ShowName(String text) {
-    var rest = text.toLowerCase().replaceFirst(_yearAtEnd, '');
+    var rest = text.toLowerCase().replaceFirst(_yearAtEnd, '').trim();
     final whole = _plain(rest);
     int? season;
     var isLater = false, isPart = false;
@@ -209,9 +209,7 @@ class WantedShow {
 
   Fit fitOf(ModuleShow found) {
     var best = Fit.other;
-    for (final title in {found.title, found.originalTitle}) {
-      if (title.isEmpty) continue;
-      final name = ShowName(title);
+    for (final name in _namesOf(found)) {
       for (final wanted in _names) {
         final fit = _compare(wanted, name);
         if (fit.index < best.index) best = fit;
@@ -220,24 +218,53 @@ class WantedShow {
     return best;
   }
 
+  static List<ShowName> _namesOf(ModuleShow found) => [
+        for (final title in {
+          found.title,
+          found.originalTitle,
+          found.title.replaceAll(_tags, ' '),
+        })
+          if (title.trim().isNotEmpty) ShowName(title),
+      ];
+
+  /// Who made a folder, and what its name says about the videos in it.
+  static final _tags = RegExp(
+    r'^\s*\[[^\]]*\]|'
+    r'[\[(][^\])]*\b(?:\d{3,4}p|bd|bdrip|blu-?ray|web|web-?rip|web-?dl|dvd|'
+    r'dvdrip|[hx]\.?26[45]|hevc|av1|10-?bit|batch|dual[ -]audio|'
+    r'\d+\s*[-~]\s*\d+)\b[^\])]*[\])]',
+    caseSensitive: false,
+  );
+
   static Fit _compare(ShowName wanted, ShowName found) {
     if (wanted.whole.isEmpty || found.whole.isEmpty) return Fit.other;
     if (wanted.whole == found.whole) return Fit.same;
     if (!found.isLater && wanted.base == found.whole) return Fit.same;
+    if (_isSameSeason(wanted, found)) return Fit.same;
     return '${wanted.whole} '.startsWith('${found.whole} ') ||
             '${found.whole} '.startsWith('${wanted.whole} ')
         ? Fit.part
         : Fit.other;
   }
 
+  /// "Show S2" is what others call "Show 2nd Season", and "Show S1" is just
+  /// "Show".
+  static bool _isSameSeason(ShowName wanted, ShowName found) {
+    int? seasonOf(ShowName name) => name.season ?? (name.isLater ? null : 1);
+    return wanted.base == found.base &&
+        seasonOf(wanted) != null &&
+        seasonOf(wanted) == seasonOf(found) &&
+        !wanted.isPart &&
+        !found.isPart;
+  }
+
   /// Whether [found] is this very season, and not the series it belongs to.
   bool _isSeasonItself(ModuleShow found) =>
       isLater &&
-      [found.title, found.originalTitle].any((title) {
-        final name = ShowName(title);
-        return name.isLater &&
-            _names.any((wanted) => wanted.whole == name.whole);
-      });
+      _namesOf(found).any((name) =>
+          name.isLater &&
+          _names.any((wanted) =>
+              wanted.whole == name.whole || _isSameSeason(wanted, name)));
 
   /// Whether the years speak against it. A series has the year of its first
   /// season.
@@ -471,7 +498,7 @@ class _EpisodeMatcher {
     // Later seasons often count on from the one before.
     final numbers = chosen.map((episode) => episode.number);
     final count = wanted.count;
-    final before = season > 1 &&
+    final before = (season > 1 || wanted.isLater) &&
             numbers.reduce(math.min) > 1 &&
             (count == null || numbers.reduce(math.max) > count)
         ? numbers.reduce(math.min) - 1

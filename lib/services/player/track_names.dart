@@ -83,17 +83,21 @@ typedef TrackFacts = ({
 List<NamedTrack> nameTracks(Iterable<TrackFacts> tracks) {
   final named = <NamedTrack>[];
   for (final (i, track) in tracks.indexed) {
-    final language = languageName(track.language);
     final title = track.title?.trim() ?? '';
     // Subtitles in a file of their own have its name for a title, which is
     // another one for every episode.
     final file = _subtitleFile.firstMatch(title)?[1];
+    // "Show - 05.en" says what nobody else may have said.
+    final code = languageName(track.language) == null && file != null
+        ? file.split('.').last
+        : track.language;
+    final language = languageName(code);
     if (file != null) {
       named.add(NamedTrack(
         id: track.id,
         name: language ?? 'Subtitle file',
         detail: file,
-        language: language == null ? '' : track.language!,
+        language: language == null ? '' : code!,
       ));
       continue;
     }

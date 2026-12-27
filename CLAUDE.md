@@ -1,6 +1,6 @@
 # Starumi
 
-An iPhone app for browsing anime and playing your own videos of it, with live Anime4K upscaling. It is written in Flutter, iPhone only, iOS 15 or later, and a modified version of [Kazumi](https://github.com/Predidit/Kazumi) under the GPL-3.0. `README.md` says what the app does. This file is for whoever changes it.
+An iPhone app for browsing anime and playing your own videos of it, from the phone or from your own server, with live Anime4K upscaling. It is written in Flutter, iPhone only, iOS 15 or later, and a modified version of [Kazumi](https://github.com/Predidit/Kazumi) under the GPL-3.0. `README.md` says what the app does. This file is for whoever changes it.
 
 The package is still called `kazumi`, and the app's id is `app.nocturne.player`. Neither may change: with another id, an update would install as a new, empty app.
 
@@ -10,7 +10,7 @@ There is no Mac here, so the app is tested on Linux and built on GitHub.
 
 ```sh
 flutter pub get                 # Flutter 3.50.4, the version the workflows use
-flutter test                    # about 340 tests, no device needed
+flutter test                    # about 430 tests, no device needed
 dart analyze                    # no errors; the warning in lib/bbcode and the infos are old
 ```
 
@@ -37,6 +37,7 @@ The branch `lab` holds a second workflow. It opens the app on a simulated iPhone
 | `lib/pages/player/` | The player: `player_item.dart` holds it together, `player_item_panel.dart` its buttons, `pane/` the panes, `controller/` its state. |
 | `lib/pages/video/` | The page around the player: the list of episodes, full screen, what is said when a video can't be played. |
 | `lib/pages/videos/` | People's own videos: adding them, the lists of them, and `playEpisode`, which every Play button calls. |
+| `lib/services/modules/`, `lib/pages/modules/` | Modules: files that say how to ask somebody's own Jellyfin, Emby or shared folder. `module_definition.dart` reads the format, `module_client.dart` asks, `show_matcher.dart` finds an AniList show and its season in a library, `modules_controller.dart` keeps it all. `docs/MODULES.md` is the guide, `docs/modules/` has the examples. |
 | `lib/services/video_files.dart`, `video_link.dart`, `lib/utils/episode_number.dart` | Where videos come from: Files, Photos, the app's folder and links, and which episode a name speaks of. |
 | `lib/repositories/download_repository.dart`, `lib/services/download/` | How videos are kept, and how a link is downloaded. |
 | `lib/request/apis/anilist_api.dart`, `lib/request/clients/anilist_client.dart` | Everything that comes from AniList, and how it is asked. |
@@ -66,6 +67,7 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 ## Rules
 
 - The app comes with no videos and has no way to look for them: people add their own. The owner had the community sources taken out in 0.8.1. Don't bring them back, don't add support for the source formats of other apps, and don't look for streaming sites.
+- Modules are for people's own libraries. They hold no code, only requests in Starumi's own format. None is built in, and the app suggests none, not even the examples.
 - Keep the GPL-3.0 licence and the notices of what the app builds on. Check the licence of anything you add.
 - Comments say why, in whole sentences, only where the code can't.
 
@@ -78,7 +80,9 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - **Colour looks.** They are a filter over the video, so a saved screenshot has to go through `Coloured.paint` as well.
 - **Lost requests.** A phone loses one now and then, above all while the app opens, and AniList allows only 30 a minute. Ask it through `AniListClient`, which tries again, and show `LoadFailedView`, which says "offline" only when the phone is.
 - **Data from before 0.8.1.** The history has an entry for each source of a show, and there may be downloads from sources. `HistoryRepository` tells the entries as one, and `VideosController` plays the downloads that are complete. Both stay on the phone as they are.
-- **Subtitles.** mpv draws them. It finds those beside a file by itself (`sub-auto`). `sub-file-paths` is only for links, or every file would be in the list twice.
+- **What people sign in with.** It is in the Keychain, never in Hive or in the log, and only goes to the server it was entered for: `ModuleClient._mayGoTo` and `ModuleServer._send` see to that. The Keychain outlives the app, so `ModulesController.init` clears what an earlier install left. The addresses of videos from modules may hold a token and aren't logged (`PlaybackInitParams.isPrivate`).
+- **Pages inside Settings.** They have a navigator of their own. A page that has done its work leaves with `Navigator.of(context).pop()`, since the root one would close all of Settings.
+- **Subtitles.** mpv draws them. It finds those beside a file by itself (`sub-auto`). Those of a server come with `sub-add` once the video is open. `sub-file-paths` is only for links, or every file would be in the list twice.
 - **Turning.** iOS keeps to a turn an app has asked for until the phone itself is turned. `DisplayModeService` therefore asks for the way back upright after full screen, and lets go once the phone itself is upright, or iOS would turn the app straight back.
 - **Settings.** A new `SettingKey` needs a `group`. A changed default doesn't reach phones that stored the old one, so give the setting a new name, as `hardwareDecoder` did.
 - **Tests with storage.** Writing to Hive inside `testWidgets` never finishes, because time stands still there. Do it in `setUpAll` or in `tester.runAsync`.

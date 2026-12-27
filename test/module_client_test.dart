@@ -286,6 +286,7 @@ void main() {
     expect(account, {'server': jellyfin.address});
     final asked = client(of: folder, account: account);
     final show = (await asked.find('Mob Psycho 100')).single;
+    expect(show.title, 'Mob Psycho 100');
     final episodes = await asked.episodesOf(show);
     expect(jellyfin.asked.last.path, '/Mob%20Psycho%20100/');
     expect(episodes.map((episode) => episode.number), [2, 1]);

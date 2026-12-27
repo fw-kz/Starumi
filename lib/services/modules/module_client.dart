@@ -19,12 +19,17 @@ class ModuleShow {
   final bool isFilm;
 
   String get id => values['id']!;
-  String get title => values['title'] ?? '';
+
+  /// Lists of files write a folder with a / at its end.
+  String get title =>
+      (values['title'] ?? '').replaceFirst(RegExp(r'/$'), '');
   String get originalTitle => values['originalTitle'] ?? '';
 
-  /// When it first came out. Libraries write whole dates as well.
+  /// When it first came out. Libraries write whole dates as well, and folders
+  /// have it in their names.
   int? get year => int.tryParse(
       RegExp(r'(?:19|20)\d{2}').firstMatch(values['year'] ?? '')?.group(0) ??
+          RegExp(r'\(((?:19|20)\d{2})\)').firstMatch(title)?.group(1) ??
           '');
 
   Map<String, dynamic> toJson() => {

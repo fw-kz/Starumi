@@ -22,6 +22,7 @@ Starumi comes with no videos and doesn't look for any. You add your own to a sho
 - **Choose from Files** or **Photos** takes one video or several at once. The names of files say which episodes they are.
 - **From a computer** is for many or large files. Connect your iPhone with a cable, open [Apple Devices](https://support.apple.com/HT214072) on Windows or Finder on a Mac, choose your iPhone, click **Files** and add them to Starumi.
 - **Use a link** plays a video from its own address, such as one on your own computer or server. It can be downloaded as well.
+- **A module** plays from your own Jellyfin or Emby server, or from a folder that your computer shares, and marks the episodes it has. Starumi comes without modules. [docs/MODULES.md](docs/MODULES.md) shows how to add one, and how to write one.
 
 It plays MKV, MP4, WebM and most other kinds of video, with several sound tracks, and SRT, ASS and VTT subtitles from the video or from a file beside it. Subtitles that are pictures, as on Blu-rays (PGS), don't show.
 

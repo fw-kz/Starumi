@@ -41,8 +41,13 @@ void main() {
       shown([
         track('1', title: 'Show - 05.en.srt', language: 'en'),
         track('2', title: 'Show - 05.ass'),
+        track('3', title: 'Show - 05.de.srt'),
       ]),
-      [('English', 'Show - 05.en'), ('Subtitle file', 'Show - 05')],
+      [
+        ('English', 'Show - 05.en'),
+        ('Subtitle file', 'Show - 05'),
+        ('German', 'Show - 05.de'),
+      ],
     );
   });
 

@@ -291,6 +291,86 @@ void main() {
     });
   });
 
+  group('a folder', () {
+    final first = WantedShow(show('Frieren: Beyond Journey\'s End',
+        alias: ['Sousou no Frieren'], airDate: '2023-09-29', episodes: 28));
+    final second = WantedShow(show('Frieren: Beyond Journey\'s End Season 2',
+        alias: ['Sousou no Frieren 2nd Season'],
+        airDate: '2026-01-16',
+        episodes: 10));
+
+    test('has more in its name than the show', () {
+      for (final name in [
+        '[Group] Sousou no Frieren [BD 1080p]',
+        'Sousou no Frieren (01-28) (1080p) [Batch]',
+        'Sousou no Frieren (2023)',
+        'Sousou no Frieren S1',
+        'Frieren - Beyond Journey\'s End',
+      ]) {
+        final listing = first.listing(found(name), season(null, to(28)));
+        expect((listing.episodes.length, listing.isSure), (28, true),
+            reason: name);
+      }
+      expect(first.fitOf(found('[Group] Something [1080p]')), Fit.other);
+    });
+
+    test('has a season of its own', () {
+      for (final name in [
+        '[Group] Sousou no Frieren S2 [1080p]',
+        'Sousou no Frieren Season 2',
+        'Sousou no Frieren II',
+      ]) {
+        final listing = second.listing(found(name), season(null, to(10)));
+        expect((listing.episodes.length, listing.isSure), (10, true),
+            reason: name);
+        expect(first.listing(found(name), season(null, to(10))).isSure, isFalse,
+            reason: name);
+        // Many count on from the season before.
+        expect(
+          ids(second.listing(
+              found(name), season(null, to(38, from: 29))))[1],
+          'snulle29',
+          reason: name,
+        );
+      }
+      // The one of the first season has nothing of it.
+      expect(
+        second
+            .listing(found('[Group] Sousou no Frieren'), season(null, to(28)))
+            .episodes,
+        isEmpty,
+      );
+    });
+
+    test('keeps the brackets that belong to the show', () {
+      final star = WantedShow(show('[Oshi No Ko]', episodes: 11));
+      expect(star.fitOf(found('[Oshi No Ko]')), Fit.same);
+      expect(star.fitOf(found('[Group] Oshi no Ko [1080p]')), Fit.same);
+      expect(
+        WantedShow(show('[Oshi No Ko] Season 2'))
+            .fitOf(found('[Group] [Oshi no Ko] S2')),
+        Fit.same,
+      );
+    });
+
+    test('says when the show came out', () {
+      final hunter =
+          WantedShow(show('Hunter x Hunter (2011)', airDate: '2011-10-02'));
+      expect(
+        hunter
+            .listing(found('Hunter x Hunter (2011)'), season(null, to(148)))
+            .isSure,
+        isTrue,
+      );
+      expect(
+        hunter
+            .listing(found('Hunter x Hunter (1999)'), season(null, to(62)))
+            .isSure,
+        isFalse,
+      );
+    });
+  });
+
   test('isn\'t taken in by a show of the same name', () {
     final wanted =
         WantedShow(show('Fruits Basket', airDate: '2019-04-06', episodes: 25));
