@@ -93,6 +93,9 @@ class JellyfinLibrary {
             },
           ],
         });
+      // Not what is in the video, only that it is there.
+      case ['Videos', final id, 'stream'] when !missing.contains(id):
+        return (200, null);
     }
     return (404, null);
   }
@@ -128,6 +131,15 @@ class LibraryServer extends ModuleServer {
       _ => throw const ModuleFailure('Not there', isMissing: true),
     };
   }
+
+  @override
+  Future<({Uri address, Map<String, String> headers})> locate(
+    Uri address, {
+    Map<String, String> headers = const {},
+  }) async {
+    await ask(address, headers: headers);
+    return (address: address, headers: headers);
+  }
 }
 
 /// The same on this computer, for tests that go through the network.
@@ -159,15 +171,24 @@ class FakeJellyfin extends JellyfinLibrary {
   Future<void> _answer(HttpRequest request) async {
     asked.add(request.uri);
     headers = {
-      for (final name in const ['authorization', 'accept', 'content-type'])
+      for (final name in const [
+        'authorization',
+        'accept',
+        'content-type',
+        'range',
+      ])
         name: ?request.headers.value(name),
     };
     if (instead case final instead?) return instead(request);
+    await respond(request);
+  }
 
+  /// Answers with what is in the library.
+  Future<void> respond(HttpRequest request) async {
     final sent = await utf8.decodeStream(request);
     final (status, json) = answer(
       request.uri,
-      authorization: headers['authorization'] ?? '',
+      authorization: request.headers.value('authorization') ?? '',
       body: sent.isEmpty ? null : jsonDecode(sent),
     );
     request.response

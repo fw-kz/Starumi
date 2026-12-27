@@ -138,8 +138,9 @@ void main() {
     expect(playable(1), [1, 2, 3]);
     expect(playable(2), isEmpty);
     await modules.play(frieren, 3);
-    // Only for the address of the video.
-    expect(jellyfin.asked, hasLength(asked + 1));
+    // Only for the address of the video, and whether it is there.
+    expect(jellyfin.asked.skip(asked).map((address) => address.path),
+        ['/Items/e3/PlaybackInfo', '/Videos/e3/stream']);
 
     // The library was built anew, so that everything in it has another id.
     jellyfin.shows = [

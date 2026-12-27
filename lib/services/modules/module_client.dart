@@ -236,18 +236,22 @@ class ModuleClient {
           'another server');
     }
     // Nobody else gets to see what the module's own server is told.
-    final headers = _isOwn(address, values)
-        ? _headers(module.headers, values)
-        : const <String, String>{};
+    final video = await server.locate(
+      address,
+      headers: _isOwn(address, values)
+          ? _headers(module.headers, values)
+          : const {},
+    );
     return ModuleStream(
-      address: address,
-      headers: headers,
+      address: video.address,
+      headers: video.headers,
       subtitles: [
         if (play.subtitles case final subtitles?)
           for (final subtitle
               in _subtitles(subtitles, answer, values, episode.number))
             // The player asks for them in the same way as for the video.
-            if (headers.isEmpty || _isOwn(subtitle.address, values)) subtitle,
+            if (video.headers.isEmpty || _isOwn(subtitle.address, values))
+              subtitle,
       ],
     );
   }

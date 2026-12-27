@@ -22,10 +22,18 @@ class _FakeMpv extends Fake implements NativePlayer {
           {bool waitForInitialization = true}) async =>
       properties[property] = value;
 
+  /// How often it says that it hasn't chosen a track yet.
+  int undecided = 0;
+
   @override
   Future<String> getProperty(String property,
-          {bool waitForInitialization = true}) async =>
-      properties[property] ?? 'no';
+      {bool waitForInitialization = true}) async {
+    if (undecided > 0) {
+      undecided--;
+      return 'auto';
+    }
+    return properties[property] ?? 'no';
+  }
 
   @override
   Future<void> command(List<String> command,
@@ -93,16 +101,21 @@ void main() {
   Future<List<String>> shown({
     TrackWish wish = const TrackWish(),
     String has = PlayerTracksController.off,
+    int undecided = 0,
   }) async {
     await GStorage.putSetting(SettingsKeys.subtitles, wish.encode());
     final player = _FakePlayer();
     final tracks = PlayerTracksController();
     await tracks.prepare(player, offered: offered);
-    player.mpv.properties['sid'] = has;
+    player.mpv
+      ..properties['sid'] = has
+      ..undecided = undecided;
     // Nothing can be added before the video is open.
     expect(player.mpv.commands, isEmpty);
     player.tracks.add(const Tracks(audio: [AudioTrack('1', null, null)]));
+    await Future<void>.delayed(Duration(milliseconds: 60 * undecided));
     await pumpEventQueue();
+    expect(tracks.subtitleId, has);
     expect([for (final command in player.mpv.commands) command[1]],
         [for (final subtitles in offered) '${subtitles.address}']);
     return [
@@ -136,5 +149,10 @@ void main() {
   test('none when they are off, or when the video brings its own', () async {
     expect(await shown(wish: const TrackWish.off()), isEmpty);
     expect(await shown(has: '1'), isEmpty);
+  });
+
+  test('waits until the player knows whether the video has any', () async {
+    expect(await shown(undecided: 3), hasLength(1));
+    expect(await shown(undecided: 3, has: '1'), isEmpty);
   });
 }

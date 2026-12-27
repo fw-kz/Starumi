@@ -213,6 +213,44 @@ void main() {
       expect(other.headers, isNot(contains('authorization')));
     });
 
+    test('to a video elsewhere keeps the token to itself', () async {
+      final other = await FakeJellyfin.start();
+      addTearDown(other.stop);
+      other.instead = (request) => request.response
+        ..write('a video')
+        ..close();
+      final elsewhere = 'http://localhost:${Uri.parse(other.address).port}';
+      final asked = client(account: await signIn());
+      const film = ModuleShow({'id': 'f1', 'title': 'Film'}, isFilm: true);
+      Future<ModuleStream> play(String leadsTo) {
+        jellyfin.instead = (request) {
+          if (request.uri.path != '/Videos/f1/stream') {
+            unawaited(jellyfin.respond(request));
+            return;
+          }
+          request.response
+            ..statusCode = HttpStatus.found
+            ..headers.set('location', leadsTo)
+            ..close();
+        };
+        return asked.play(film, ModuleEpisode(film.values, number: 1));
+      }
+
+      // The player would send the token along if it had to follow.
+      final stream = await play('$elsewhere/1.mkv?a=b');
+      expect('${stream.address}', '$elsewhere/1.mkv?a=b');
+      expect(stream.headers, isEmpty);
+      expect('${other.asked.single}', '/1.mkv?a=b');
+      expect(other.headers, {'accept': '*/*', 'range': 'bytes=0-0'});
+
+      // On the same server it is needed there as well.
+      final moved = await play('/Videos/f2/stream');
+      expect('${moved.address}', '${jellyfin.address}/Videos/f2/stream');
+      expect(moved.headers['Authorization'], contains('Token="secret-token"'));
+      expect(jellyfin.asked.last.path, '/Videos/f2/stream');
+      expect(jellyfin.headers['authorization'], contains('secret-token'));
+    });
+
     test('in circles is left alone', () async {
       final account = await signIn();
       jellyfin.instead = (request) => request.response
@@ -246,10 +284,14 @@ void main() {
       return asked.play(film, ModuleEpisode(film.values, number: 1));
     }
 
-    expect((await play('https://cdn.example.com/1.mp4?a=b%20c')).headers,
-        isEmpty);
-    expect('${(await play('https://cdn.example.com/1.mp4?a=b%20c')).address}',
-        'https://cdn.example.com/1.mp4?a=b%20c');
+    // The same computer, but not what was entered.
+    final elsewhere =
+        'http://localhost:${Uri.parse(jellyfin.address).port}/1.mp4?a=b%20c';
+    final stream = await play(elsewhere);
+    expect('${stream.address}', elsewhere);
+    expect(stream.headers, isEmpty);
+    expect(jellyfin.asked.last.path, '/1.mp4');
+    expect(jellyfin.headers, isNot(contains('authorization')));
     // Addresses are often given without the server.
     final own = await play('files/1.mp4');
     expect('${own.address}', '${jellyfin.address}/files/1.mp4');
@@ -299,6 +341,16 @@ void main() {
     // Only its own subtitles.
     expect(Uri.decodeComponent(stream.subtitles.single.address.path),
         '/Mob Psycho 100/[A] Mob Psycho 100 - 02 [1080p].ass');
+
+    // Somebody has given the file another name since.
+    jellyfin.instead = (request) => request.response
+      ..statusCode = HttpStatus.notFound
+      ..close();
+    await expectLater(
+      asked.play(show, episodes.first),
+      throwsA(isA<ModuleFailure>()
+          .having((failure) => failure.isMissing, 'isMissing', isTrue)),
+    );
   });
 
   group('an address', () {

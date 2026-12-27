@@ -172,28 +172,65 @@ class ModuleServer {
     Map<String, String> headers = const {},
     Object? body,
     Map<String, String>? form,
-  }) async {
+  }) =>
+      _talk(
+        address,
+        (client) => _send(
+          client,
+          address,
+          method: method,
+          headers: headers,
+          general: const {HttpHeaders.acceptHeader: 'application/json'},
+          type: body != null
+              ? ContentType.json
+              : form != null
+                  ? ContentType('application', 'x-www-form-urlencoded',
+                      charset: 'utf-8')
+                  : null,
+          content: body != null
+              ? utf8.encode(jsonEncode(body))
+              : form != null
+                  ? utf8.encode(Uri(queryParameters: form).query)
+                  : null,
+          read: (response, _, _) => _receive(response),
+        ),
+      );
+
+  /// Where the video at [address] is in the end, and which of [headers] may go
+  /// there. A player that is sent to another server takes all of them along, so
+  /// it isn't left to find out by itself.
+  Future<({Uri address, Map<String, String> headers})> locate(
+    Uri address, {
+    Map<String, String> headers = const {},
+  }) =>
+      _talk(
+        address,
+        (client) => _send(
+          client,
+          address,
+          headers: headers,
+          general: const {
+            HttpHeaders.acceptHeader: '*/*',
+            HttpHeaders.rangeHeader: 'bytes=0-0',
+          },
+          // The disk with the video may have to wake up first.
+          timeout: timeout * 3,
+          read: (response, address, headers) async {
+            if (_problemOf(response.statusCode) case final problem?) {
+              throw problem;
+            }
+            return (address: address, headers: headers);
+          },
+        ),
+      );
+
+  Future<T> _talk<T>(
+      Uri address, Future<T> Function(HttpClient client) ask) async {
     final client = createClient()
       ..connectionTimeout = timeout
       ..userAgent = 'Starumi/${ApiEndpoints.version}';
     try {
-      return await _send(
-        client,
-        address,
-        method: method,
-        headers: headers,
-        type: body != null
-            ? ContentType.json
-            : form != null
-                ? ContentType('application', 'x-www-form-urlencoded',
-                    charset: 'utf-8')
-                : null,
-        content: body != null
-            ? utf8.encode(jsonEncode(body))
-            : form != null
-                ? utf8.encode(Uri(queryParameters: form).query)
-                : null,
-      );
+      return await ask(client);
     } on TimeoutException {
       throw const ModuleFailure('The server takes too long to answer. '
           'Try again');
@@ -218,21 +255,29 @@ class ModuleServer {
               'of your iPhone'
           : '';
 
-  Future<List<int>> _send(
+  /// Follows the server to where it leads, and hands [read] what is there. The
+  /// [general] headers may go to anybody.
+  Future<T> _send<T>(
     HttpClient client,
     Uri address, {
-    required String method,
+    String method = 'GET',
     required Map<String, String> headers,
-    required ContentType? type,
-    required List<int>? content,
+    required Map<String, String> general,
+    ContentType? type,
+    List<int>? content,
+    Duration? timeout,
+    required Future<T> Function(HttpClientResponse response, Uri address,
+            Map<String, String> headers)
+        read,
   }) async {
+    timeout ??= this.timeout;
     for (var hop = 0; hop <= _maxRedirects; hop++) {
       await addresses.check(address);
       final request =
           await client.openUrl(method, address).timeout(timeout);
       // Each new address has to pass the same check.
       request.followRedirects = false;
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      general.forEach(request.headers.set);
       headers.forEach(request.headers.set);
       if (content != null) {
         request.headers.contentType = type;
@@ -242,7 +287,7 @@ class ModuleServer {
       final response = await request.close().timeout(timeout);
       final leadsTo = response.headers.value(HttpHeaders.locationHeader);
       if (!_leadsOn.contains(response.statusCode) || leadsTo == null) {
-        return _receive(response);
+        return read(response, address, headers);
       }
 
       final next = address.resolve(leadsTo);
@@ -267,23 +312,24 @@ class ModuleServer {
     throw const ModuleFailure('The server sends the app round in circles');
   }
 
+  static ModuleFailure? _problemOf(int statusCode) => switch (statusCode) {
+        >= 200 && < 300 => null,
+        401 => const ModuleFailure('The server has signed you out',
+            needsSignIn: true),
+        403 => const ModuleFailure('This account isn\'t allowed to do that'),
+        404 || 410 => const ModuleFailure(
+            'The server doesn\'t have what the module asks for. Its address '
+            'may be wrong',
+            isMissing: true),
+        429 => const ModuleFailure('The server has too much to do. Try again '
+            'in a minute'),
+        >= 500 => ModuleFailure('The server has a problem of its own '
+            '($statusCode). Try again later'),
+        final code => ModuleFailure('The server refused to answer ($code)'),
+      };
+
   Future<List<int>> _receive(HttpClientResponse response) async {
-    final problem = switch (response.statusCode) {
-      >= 200 && < 300 => null,
-      401 => const ModuleFailure('The server has signed you out',
-          needsSignIn: true),
-      403 => const ModuleFailure('This account isn\'t allowed to do that'),
-      404 || 410 => const ModuleFailure(
-          'The server doesn\'t have what the module asks for. Its address may '
-          'be wrong',
-          isMissing: true),
-      429 => const ModuleFailure('The server has too much to do. Try again '
-          'in a minute'),
-      >= 500 => ModuleFailure('The server has a problem of its own '
-          '(${response.statusCode}). Try again later'),
-      final code => ModuleFailure('The server refused to answer ($code)'),
-    };
-    if (problem != null) throw problem;
+    if (_problemOf(response.statusCode) case final problem?) throw problem;
     final bytes = <int>[];
     await for (final part in response.timeout(timeout)) {
       bytes.addAll(part);

@@ -162,6 +162,8 @@ Each has a `path` that starts with `/`, and can have a `method` (`GET` or `POST`
 
 **`play`** says where the video is. `address` is a whole address, or one that starts with `/`. When the server has to be asked first, `path` and the rest of a request do that, and `keep` takes what the address needs from the answer.
 
+The address can also be that of a playlist (`.m3u8`). The player then sends `headers` to every address in it, so use one only when all of its parts are on the same server.
+
 `play.subtitles` is for those that aren't in the video itself. It has `items`, `where`, `fields` and an `address`. The fields `label` and `language` are what people see. With `number`, only those of the episode count, which is for a folder that has them all.
 
 ```json

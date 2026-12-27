@@ -107,8 +107,8 @@ class PlayerTracksController extends ChangeNotifier {
           await mpv.setProperty('sid', track.id);
         }
       }
-      final audioNow = await mpv.getProperty('aid');
-      final subtitleNow = await mpv.getProperty('sid');
+      final audioNow = await _chosenBy(mpv, 'aid');
+      final subtitleNow = await _chosenBy(mpv, 'sid');
       if (!identical(_mpv, mpv)) return;
       audioId = audioNow;
       subtitleId = subtitleNow;
@@ -117,6 +117,17 @@ class PlayerTracksController extends ChangeNotifier {
           error: e);
     }
     notifyListeners();
+  }
+
+  /// The track that mpv has turned on. The list of tracks can be there a moment
+  /// before it has chosen, and until then it says "auto".
+  Future<String> _chosenBy(NativePlayer mpv, String kind) async {
+    for (var tries = 0; tries < 100 && identical(_mpv, mpv); tries++) {
+      final id = await mpv.getProperty(kind);
+      if (id != 'auto') return id;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    return off;
   }
 
   /// Each of them makes the list of tracks longer, which ends up in [_update]
@@ -138,7 +149,7 @@ class PlayerTracksController extends ChangeNotifier {
     var shown = wish.among(named);
     if (shown == null &&
         !wish.isOff &&
-        await mpv.getProperty('sid') == off) {
+        await _chosenBy(mpv, 'sid') == off) {
       // Somebody who has never chosen any sees some, as with a file.
       shown = inLanguage(named, [
             wish.language,
