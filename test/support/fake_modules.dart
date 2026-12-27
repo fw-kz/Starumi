@@ -36,12 +36,17 @@ class FakeStore implements ModuleStore {
 class FakeAccounts implements ModuleAccounts {
   final values = <String, Map<String, String>>{};
 
+  /// Whether the Keychain refuses everything.
+  bool isBroken = false;
+
   @override
   Future<Map<String, String>?> read(String moduleId) async => values[moduleId];
 
   @override
-  Future<void> write(String moduleId, Map<String, String> account) async =>
-      values[moduleId] = account;
+  Future<bool> write(String moduleId, Map<String, String> account) async {
+    if (!isBroken) values[moduleId] = account;
+    return !isBroken;
+  }
 
   @override
   Future<void> delete(String moduleId) async => values.remove(moduleId);

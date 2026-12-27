@@ -185,6 +185,7 @@ void main() {
 
     await tap(tester, 'Jellyfin');
     expect(find.text('jellyfin.example'), findsOneWidget);
+    expect(find.textContaining('Keychain'), findsNothing);
     await tap(tester, 'Test it');
     expect(find.textContaining('It works, and has 4 episodes'), findsOneWidget);
 
@@ -193,6 +194,8 @@ void main() {
     expect(find.textContaining('doesn\'t know this iPhone any more'),
         findsOneWidget);
     expect(find.text('Test it'), findsNothing);
+    // The Keychain may refuse to save it, which doesn't keep it from working.
+    accounts.isBroken = true;
     await tap(tester, 'Sign in again');
     // All but the password is still there.
     await tester.enterText(find.byType(TextField).at(2), 'pass word');
@@ -200,6 +203,7 @@ void main() {
     await tap(tester, 'Sign in');
     await tap(tester, 'Test it');
     expect(find.textContaining('It works'), findsOneWidget);
+    expect(find.textContaining('Keychain'), findsOneWidget);
 
     await tap(tester, 'Delete module');
     await tap(tester, 'Cancel');

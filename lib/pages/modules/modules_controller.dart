@@ -26,6 +26,7 @@ class AddedModule {
     this.isOn = true,
     this.account,
     this.isExpired = false,
+    this.isKept = true,
   });
 
   final ModuleDefinition definition;
@@ -40,6 +41,9 @@ class AddedModule {
   /// Whether the server doesn't accept [account] any more.
   final bool isExpired;
 
+  /// Whether [account] is still there the next time the app opens.
+  final bool isKept;
+
   String get id => definition.id;
   String get name => definition.name;
 
@@ -53,6 +57,7 @@ class AddedModule {
     bool? isOn,
     Map<String, String>? Function()? account,
     bool? isExpired,
+    bool? isKept,
   }) =>
       AddedModule(
         definition ?? this.definition,
@@ -60,6 +65,7 @@ class AddedModule {
         isOn: isOn ?? this.isOn,
         account: account == null ? this.account : account(),
         isExpired: isExpired ?? this.isExpired,
+        isKept: isKept ?? this.isKept,
       );
 }
 
@@ -320,11 +326,16 @@ abstract class _ModulesController with Store {
   /// place of the same module when that is already there.
   Future<void> add(FoundModule found, {Map<String, String>? account}) async {
     final definition = found.module;
-    if (account != null) await _accounts.write(definition.id, account);
+    final isKept =
+        account == null || await _accounts.write(definition.id, account);
     await _change(() {
       final known = moduleWith(definition.id);
-      final module = AddedModule(definition,
-          link: found.address, isOn: true, account: account);
+      final module = AddedModule(
+        definition,
+        link: found.address,
+        account: account,
+        isKept: isKept,
+      );
       if (known == null) {
         modules.add(module);
       } else {
@@ -387,14 +398,15 @@ abstract class _ModulesController with Store {
 
   Future<void> signIn(AddedModule module, Map<String, String> entered) async {
     final account = await trySignIn(module.definition, entered);
-    await _accounts.write(module.id, account);
-    await _change(() =>
-        _replace(module.copyWith(account: () => account, isExpired: false)));
+    final isKept = await _accounts.write(module.id, account);
+    await _change(() => _replace(module.copyWith(
+        account: () => account, isExpired: false, isKept: isKept)));
   }
 
   Future<void> signOut(AddedModule module) async {
     await _accounts.delete(module.id);
-    await _change(() => _replace(module.copyWith(account: () => null)));
+    await _change(() =>
+        _replace(module.copyWith(account: () => null, isExpired: false)));
   }
 
   /// Goes the whole way to a video and says what came of it.

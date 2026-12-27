@@ -170,7 +170,10 @@ class _ModulePageState extends State<ModulePage> {
       ],
       bottomInfo: module.isExpired
           ? const Text('The server doesn\'t know this iPhone any more.')
-          : null,
+          : account != null && !module.isKept
+              ? const Text('The Keychain of this iPhone couldn\'t save this, so '
+                  'you have to sign in again when Starumi opens the next time.')
+              : null,
     );
   }
 

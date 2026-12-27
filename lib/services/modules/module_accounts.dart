@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:kazumi/services/modules/module_server.dart';
 
 /// Keeps what people sign in to a module with in the Keychain of the iPhone,
 /// and nowhere else.
@@ -27,16 +26,18 @@ class ModuleAccounts {
     }
   }
 
-  Future<void> write(String moduleId, Map<String, String> account) async {
+  /// False when the Keychain didn't take it, which can come from how the app
+  /// was signed. It isn't kept anywhere else then.
+  Future<bool> write(String moduleId, Map<String, String> account) async {
     try {
       await _channel.invokeMethod<void>('write', {
         'account': moduleId,
         'value': jsonEncode(account),
       });
+      return true;
     } catch (e) {
       KazumiLogger().e('ModuleAccounts: failed to save an account', error: e);
-      throw const ModuleFailure('Your iPhone\'s Keychain couldn\'t save this, '
-          'and Starumi doesn\'t keep it anywhere else. Try again');
+      return false;
     }
   }
 
