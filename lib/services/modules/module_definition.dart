@@ -235,7 +235,7 @@ class SignInField {
 
   factory SignInField._read(_Reader field) {
     final key = field.text('key');
-    if (!RegExp(r'^[A-Za-z][A-Za-z0-9_]*$').hasMatch(key)) {
+    if (!_canBeCalled(key)) {
       throw ModuleFormatException('The "key" of a sign-in field may have '
           'letters, digits and _ only, unlike "$key"');
     }
@@ -344,6 +344,13 @@ class SignInRequest {
     if (keep.isEmpty) {
       throw const ModuleFormatException(
           '"signIn.request" has to say with "keep" what to go on with');
+    }
+    for (final name in keep.keys) {
+      // The app keeps what people have decided about the server beside these.
+      if (!_canBeCalled(name)) {
+        throw ModuleFormatException('The names in "signIn.request.keep" may '
+            'have letters, digits and _ only, unlike "$name"');
+      }
     }
     return SignInRequest._(ModuleRequest._read(request, method: 'POST'), keep);
   }
@@ -518,6 +525,10 @@ class Conditions {
 }
 
 final _name = RegExp(r'\{([A-Za-z][A-Za-z0-9_.]*)\}');
+
+/// Whether something in the account can have this name.
+bool _canBeCalled(String name) =>
+    RegExp(r'^[A-Za-z][A-Za-z0-9_]*$').hasMatch(name);
 
 /// The names in braces that [text] has.
 Iterable<String> namesIn(String text) =>

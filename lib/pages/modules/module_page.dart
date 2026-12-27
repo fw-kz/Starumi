@@ -168,12 +168,17 @@ class _ModulePageState extends State<ModulePage> {
             onPressed: (_) => unawaited(_controller.signOut(module)),
           ),
       ],
-      bottomInfo: module.isExpired
-          ? const Text('The server doesn\'t know this iPhone any more.')
-          : account != null && !module.isKept
-              ? const Text('The Keychain of this iPhone couldn\'t save this, so '
-                  'you have to sign in again when Starumi opens the next time.')
-              : null,
+      bottomInfo: switch (ModuleTrust.of(account ?? const {})) {
+        _ when module.isExpired =>
+          const Text('The server doesn\'t know this iPhone any more.'),
+        _ when account != null && !module.isKept =>
+          const Text('The Keychain of this iPhone couldn\'t save this, so '
+              'you have to sign in again when Starumi opens the next time.'),
+        final trust? when trust.isPlain =>
+          const Text('The connection to this server isn\'t encrypted.'),
+        _? => const Text('You trust the certificate of this server.'),
+        null => null,
+      },
     );
   }
 

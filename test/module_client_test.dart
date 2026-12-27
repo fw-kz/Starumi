@@ -8,6 +8,15 @@ import 'package:kazumi/services/modules/module_definition.dart';
 import 'package:kazumi/services/modules/module_server.dart';
 
 import 'support/fake_jellyfin.dart';
+import 'support/own_certificates.dart';
+
+/// Takes every server for one somewhere in the internet.
+class _Away extends ModuleAddresses {
+  const _Away();
+
+  @override
+  Future<bool> isAtHome(String host) async => false;
+}
 
 ModuleDefinition example(String name) => ModuleDefinition.read(
     jsonDecode(File('docs/modules/$name.json').readAsStringSync()));
@@ -24,16 +33,20 @@ void main() {
     Duration timeout = const Duration(seconds: 5),
     int maxBytes = 1024 * 1024,
     ModuleDefinition? of,
+    ModuleAddresses addresses = const ModuleAddresses(),
+    bool isSigningIn = false,
   }) =>
       ModuleClient(
         of ?? module,
         server: ModuleServer(
+          addresses: addresses,
           createClient: HttpClient.new,
           timeout: timeout,
           maxBytes: maxBytes,
         ),
         device: 'phone 1',
         account: account,
+        isSigningIn: isSigningIn,
       );
 
   Future<Map<String, String>> signIn({String password = 'pass word'}) =>
@@ -353,6 +366,121 @@ void main() {
     );
   });
 
+  group('a server that isn\'t safe to talk to', () {
+    Map<String, String> entered(String server) =>
+        {'server': server, 'username': 'kaito', 'password': 'pass word'};
+
+    Future<ModuleDoubt> doubtAbout(String server,
+        {ModuleTrust? trust,
+        ModuleAddresses addresses = const ModuleAddresses()}) async {
+      try {
+        await client(
+          account: trust?.entry ?? const {},
+          addresses: addresses,
+          isSigningIn: true,
+        ).signIn(entered(server));
+      } on ModuleDoubt catch (doubt) {
+        return doubt;
+      }
+      fail('Nobody was asked about $server');
+    }
+
+    test('without https is only told something when people agree', () async {
+      const away = _Away();
+      for (final typed in [
+        '127.0.0.1:${jellyfin.port}',
+        'http://127.0.0.1:${jellyfin.port}',
+        'https://127.0.0.1:${jellyfin.port}/web/index.html',
+      ]) {
+        final doubt = await doubtAbout(typed, addresses: away);
+        expect(doubt.message, '127.0.0.1 doesn\'t use https');
+        expect(doubt.trust.isPlain, isTrue);
+        // It was only asked whether it is there.
+        expect(jellyfin.asked.toSet(), {Uri.parse('/')});
+        expect(jellyfin.headers.keys, isNot(contains('authorization')));
+
+        final account = await client(
+          account: doubt.trust.entry,
+          addresses: away,
+          isSigningIn: true,
+        ).signIn(entered(typed));
+        expect(account['server'], jellyfin.address);
+        expect(account['token'], 'secret-token');
+
+        final signedIn = client(account: account, addresses: away);
+        final show = (await signedIn.find('Frieren')).first;
+        final episodes = await signedIn.episodesOf(show);
+        final stream = await signedIn.play(show, episodes.first);
+        expect('${stream.address}', startsWith(jellyfin.address));
+
+        // The same account without what was agreed to, and another server.
+        await expectLater(
+          client(account: {...account}..remove(doubt.trust.entry.keys.single),
+                  addresses: away)
+              .find('Frieren'),
+          fails(contains('Use https://')),
+        );
+        await expectLater(
+          client(account: {...account, 'server': 'http://127.0.0.1:1'},
+                  addresses: away)
+              .find('Frieren'),
+          fails(contains('Use https://')),
+        );
+        jellyfin.asked.clear();
+      }
+    });
+
+    test('is not taken for one that is off', () async {
+      final address = '127.0.0.1:${jellyfin.port}';
+      await jellyfin.stop();
+      await expectLater(
+        client(addresses: const _Away(), isSigningIn: true)
+            .signIn(entered(address)),
+        fails(contains('doesn\'t answer')),
+      );
+    });
+
+    test('shows its own certificate, and no other one will do', () async {
+      final own = await FakeJellyfin.start(certificate: ownCertificate());
+      final doubt = await doubtAbout(own.address);
+      expect(doubt.message, contains('certificate'));
+      expect(doubt.trust.isPlain, isFalse);
+      expect(own.asked, isEmpty);
+
+      final account =
+          await client(account: doubt.trust.entry, isSigningIn: true)
+              .signIn(entered(own.address));
+      expect(await client(account: account).find('Frieren'), isNotEmpty);
+      await own.stop();
+
+      // Somebody else in its place.
+      final other = await FakeJellyfin.start(
+          certificate: ownCertificate(another: true), port: own.port);
+      addTearDown(other.stop);
+      await expectLater(client(account: account).find('Frieren'),
+          fails(contains('another certificate')));
+      expect(other.asked, isEmpty);
+      final again = await doubtAbout(own.address, trust: doubt.trust);
+      expect(again.trust.certificate, isNot(doubt.trust.certificate));
+    });
+
+    test('is trusted for itself only', () async {
+      final own = await FakeJellyfin.start(certificate: ownCertificate());
+      final other = await FakeJellyfin.start(certificate: ownCertificate());
+      addTearDown(own.stop);
+      addTearDown(other.stop);
+      final trust = (await doubtAbout(own.address)).trust;
+      final about = await doubtAbout(other.address, trust: trust);
+      expect(about.trust.server, '127.0.0.1:${other.port}');
+      // What was agreed to for another server isn't kept.
+      expect(
+        await client(account: trust.entry, isSigningIn: true)
+            .signIn(entered(jellyfin.address)),
+        isNot(contains(trust.entry.keys.single)),
+      );
+    });
+  });
+
   group('an address', () {
     ModuleAddresses with_(Map<String, String> hosts) => ModuleAddresses(
           lookUp: (host) async => [
@@ -375,6 +503,8 @@ void main() {
       expect(await read('home.example.com'), 'http://home.example.com');
       expect(await read('jellyfin.example.com'),
           'https://jellyfin.example.com');
+      expect(await read('http://jellyfin.example.com:8096'),
+          'https://jellyfin.example.com:8096');
       expect(
         await read('https://jellyfin.example.com/media/web/index.html?a#!/b'),
         'https://jellyfin.example.com/media',

@@ -84,6 +84,19 @@ void main() {
     );
   });
 
+  test('can\'t decide for people whether a server is to be trusted', () {
+    expect(
+      problemOf(changed((module) =>
+          module['signIn']['request']['keep']['*trust'] = 'ServerId')),
+      contains('unlike "*trust"'),
+    );
+    expect(
+      problemOf(changed(
+          (module) => module['signIn']['fields'][0]['key'] = '*trust')),
+      contains('unlike "*trust"'),
+    );
+  });
+
   test('a password is for the sign-in only', () {
     expect(
       problemOf(changed((module) => module['headers']['X'] = '{password}')),

@@ -42,7 +42,8 @@ Future<void> showModuleSignIn(
       SignInPage(
         module: module.definition,
         known: module.account ?? const {},
-        onSignIn: (entered) => modules.signIn(module, entered),
+        onSignIn: (entered, trust) =>
+            modules.signIn(module, entered, trust: trust),
       ),
     );
 
@@ -284,8 +285,8 @@ class _PreviewPageState extends State<_PreviewPage> {
     PaneNavigator.of(context).push(SignInPage(
       module: _module,
       known: widget.modules.moduleWith(_module.id)?.account ?? const {},
-      onSignIn: (entered) async =>
-          _add(await widget.modules.trySignIn(_module, entered)),
+      onSignIn: (entered, trust) async => _add(
+          await widget.modules.trySignIn(_module, entered, trust: trust)),
       closes: false,
     ));
   }
@@ -379,7 +380,8 @@ class SignInPage extends StatefulWidget {
   final Map<String, String> known;
 
   /// Fails when the server doesn't accept what was entered.
-  final Future<void> Function(Map<String, String> entered) onSignIn;
+  final Future<void> Function(Map<String, String> entered, ModuleTrust? trust)
+      onSignIn;
 
   /// Whether this page closes the sheet itself.
   final bool closes;
@@ -419,7 +421,7 @@ class _SignInPageState extends State<SignInPage> {
   bool get _isComplete => widget.module.fields.every((field) =>
       !field.isRequired || _texts[field.key]!.text.trim().isNotEmpty);
 
-  Future<void> _signIn() async {
+  Future<void> _signIn([ModuleTrust? trust]) async {
     if (_busy || !_isComplete) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _busy = true);
@@ -427,10 +429,15 @@ class _SignInPageState extends State<SignInPage> {
     try {
       await widget.onSignIn({
         for (final MapEntry(:key, :value) in _texts.entries) key: value.text,
-      });
+      }, trust);
       TextInput.finishAutofillContext();
       if (widget.closes && mounted) PaneNavigator.of(context).close();
       return;
+    } on ModuleDoubt catch (doubt) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (await _isFineWith(doubt)) return _signIn(doubt.trust);
+      problem = doubt.message;
     } on ModuleFailure catch (failure) {
       problem = failure.message;
     } catch (e, stackTrace) {
@@ -443,6 +450,42 @@ class _SignInPageState extends State<SignInPage> {
       _busy = false;
       _problem = problem;
     });
+  }
+
+  Future<bool> _isFineWith(ModuleDoubt doubt) async {
+    final (title, text, yes) = doubt.trust.isPlain
+        ? (
+            'Connect without encryption?',
+            '${doubt.host} doesn\'t use https. Others on the way to it, such as '
+                'in a public Wi-Fi, could read your password and see what you '
+                'watch.',
+            'Connect',
+          )
+        : (
+            'Trust this server?',
+            'Your iPhone can\'t confirm that this is ${doubt.host}, because it '
+                'doesn\'t know who made the certificate. That is normal for a '
+                'server that made its own. Only go on if it is yours.',
+            'Trust',
+          );
+    final sure = await KazumiDialog.show<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(yes),
+          ),
+        ],
+      ),
+    );
+    return sure == true && mounted;
   }
 
   @override

@@ -304,11 +304,14 @@ abstract class _ModulesController with Store {
     _forgetSearches();
   }
 
-  ModuleClient _clientOf(ModuleDefinition module,
-      [Map<String, String>? account]) {
+  ModuleClient _clientOf(ModuleDefinition module, Map<String, String>? account,
+      {bool isSigningIn = false}) {
     if (_device.isEmpty) _device = HistorySyncDevice.generateDeviceId();
     return ModuleClient(module,
-        server: _server, device: _device, account: account ?? const {});
+        server: _server,
+        device: _device,
+        account: account ?? const {},
+        isSigningIn: isSigningIn);
   }
 
   /// Reads what is at [address]. With [isGuess] nobody has said whether it
@@ -385,19 +388,26 @@ abstract class _ModulesController with Store {
       _change(() => modules.insert(to, modules.removeAt(from)));
 
   /// Tries what was [entered] for a module that isn't added yet, or signs in
-  /// again. Returns the account.
+  /// again. Returns the account. Fails with a [ModuleDoubt] when the server
+  /// needs [trust], unless it has got that before.
   Future<Map<String, String>> trySignIn(
-      ModuleDefinition module, Map<String, String> entered) async {
-    final account = await _clientOf(module).signIn(entered);
+      ModuleDefinition module, Map<String, String> entered,
+      {ModuleTrust? trust}) async {
+    trust ??= ModuleTrust.of(moduleWith(module.id)?.account ?? const {});
+    final account = await _clientOf(module, trust?.entry, isSigningIn: true)
+        .signIn(entered);
     // A sign-in that asks nothing says nothing about whether it is right.
     if (module.signIn == null) {
-      await _clientOf(module, account).find(module.testTitle);
+      await _clientOf(module, account, isSigningIn: true)
+          .find(module.testTitle);
     }
     return account;
   }
 
-  Future<void> signIn(AddedModule module, Map<String, String> entered) async {
-    final account = await trySignIn(module.definition, entered);
+  Future<void> signIn(AddedModule module, Map<String, String> entered,
+      {ModuleTrust? trust}) async {
+    final account =
+        await trySignIn(module.definition, entered, trust: trust);
     final isKept = await _accounts.write(module.id, account);
     await _change(() => _replace(module.copyWith(
         account: () => account, isExpired: false, isKept: isKept)));

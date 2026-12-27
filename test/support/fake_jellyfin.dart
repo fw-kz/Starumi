@@ -112,6 +112,16 @@ class LibraryServer extends ModuleServer {
   Completer<void>? holds;
   int asked = 0;
 
+  /// Nobody gets an answer who hasn't decided about this.
+  ModuleDoubt? doubt;
+
+  @override
+  ModuleTrust? trust;
+
+  @override
+  ModuleServer of(Map<String, String> account, {bool isSigningIn = false}) =>
+      this..trust = ModuleTrust.of(account);
+
   @override
   Future<Object?> ask(
     Uri address, {
@@ -123,6 +133,7 @@ class LibraryServer extends ModuleServer {
     asked++;
     await holds?.future;
     if (isOff) throw const ModuleFailure('The server is off');
+    if (doubt case final doubt? when trust == null) throw doubt;
     final (status, json) = library.answer(address,
         authorization: headers['Authorization'] ?? '', body: body);
     return switch (status) {
@@ -144,18 +155,28 @@ class LibraryServer extends ModuleServer {
 
 /// The same on this computer, for tests that go through the network.
 class FakeJellyfin extends JellyfinLibrary {
-  FakeJellyfin._(this._server);
+  FakeJellyfin._(this._server, {required this.isSecure})
+      : port = _server.port;
 
-  static Future<FakeJellyfin> start() async {
-    final fake =
-        FakeJellyfin._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
-    fake._server.listen(fake._answer);
+  /// With a [certificate] it only answers to https.
+  static Future<FakeJellyfin> start(
+      {SecurityContext? certificate, int port = 0}) async {
+    final here = InternetAddress.loopbackIPv4;
+    final fake = FakeJellyfin._(
+      certificate == null
+          ? await HttpServer.bind(here, port)
+          : await HttpServer.bindSecure(here, port, certificate),
+      isSecure: certificate != null,
+    );
+    fake._server.listen(fake._answer, onError: (_) {});
     return fake;
   }
 
   final HttpServer _server;
+  final bool isSecure;
 
-  String get address => 'http://127.0.0.1:${_server.port}';
+  final int port;
+  String get address => '${isSecure ? 'https' : 'http'}://127.0.0.1:$port';
 
   /// What was asked for, without the address.
   final asked = <Uri>[];

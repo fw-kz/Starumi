@@ -17,6 +17,8 @@ The app comes without modules and suggests none. A module holds no code, only a 
 3. Check what the module says about itself and tap Continue.
 4. Enter the address you open Jellyfin with, such as `192.168.1.20:8096`, your username and your password.
 
+At home the address of the computer will do. To watch from elsewhere, enter the address your server has in the internet, such as `jellyfin.example.com`. If it doesn't use https there, Starumi asks before it goes on, because others on the way could read your password.
+
 The first time, iOS asks whether Starumi may find devices on your local network. Allow it. If the server didn't answer meanwhile, tap Sign in once more.
 
 Your password is only used to sign in. Starumi keeps what the server gives for it, in the Keychain of your iPhone. The server lists the iPhone as a device, and you can sign it out there or with Sign out on the page of the module.
@@ -66,8 +68,9 @@ The page of the module in Settings has Test it, which goes the whole way to a vi
 | What it says | What to do |
 | --- | --- |
 | The server doesn't answer | Check that the server is on, and that the iPhone is in the same Wi-Fi. In the Settings of the iPhone, under Apps and Starumi, Local Network has to be on. |
-| Use https:// | An address without encryption only works in your home network, or in a VPN such as Tailscale. |
-| The certificate of the server isn't trusted | The server needs a real certificate, from Let's Encrypt for example. One it made itself doesn't work. |
+| The server doesn't use https | Away from home, an address without encryption only works when you tap Connect. A VPN such as Tailscale is safer, and doesn't need it. |
+| The certificate of the server isn't trusted | Nobody vouches for a certificate that a server made itself. If the server is yours, tap Trust when Starumi asks. Only Apple's player still refuses it then. |
+| The server has another certificate than before | If you changed it, sign in again and tap Trust. If you didn't, you may be connected to somebody else's server. |
 | The server has signed you out | Sign in again on the page of the module. |
 
 Episodes from a module can't be downloaded or cast to a TV yet.
@@ -178,7 +181,7 @@ The address can also be that of a playlist (`.m3u8`). The player then sends `hea
 ### What Starumi makes sure of
 
 - Nothing of the sign-in goes to another server than the one that was entered, not even when that server sends Starumi elsewhere.
-- An address needs `https://`, unless it is in the home network.
+- An address needs `https://`, unless it is in the home network or somebody has agreed to go without. That, and the trust in a certificate a server made itself, goes for this one server only.
 - An update that uses another server, or asks to sign in differently, starts without the old sign-in.
 - The app's log names the server that a video comes from, but never holds a whole address or anything of the sign-in.
 

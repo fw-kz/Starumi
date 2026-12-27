@@ -1,0 +1,49 @@
+import 'dart:convert';
+import 'dart:io';
+
+/// What a server at home makes for itself: a certificate for 127.0.0.1 that
+/// nobody vouches for. Its key only ever serves these tests.
+SecurityContext ownCertificate({bool another = false}) {
+  final both = utf8.encode(another ? _two : _one);
+  return SecurityContext()
+    ..useCertificateChainBytes(both)
+    ..usePrivateKeyBytes(both);
+}
+
+const _one = '''
+-----BEGIN CERTIFICATE-----
+MIIBmzCCAUGgAwIBAgIUIMBdKVS94a9I+41V3GotfvDD22AwCgYIKoZIzj0EAwIw
+FDESMBAGA1UEAwwJbG9jYWxob3N0MCAXDTI2MTIyNzIzMzY1MVoYDzIxMjYxMjAz
+MjMzNjUxWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjO
+PQMBBwNCAAR3Oj84DW2JyhZbXFtV9j4KHq4yD/tEfwbvomwuNLbyNfjUpK4RKRHU
+KKh2uQYjX9GC7pCwJj6n8/77WWqAA7lXo28wbTAdBgNVHQ4EFgQUVkOglX2MScSk
+TH0X+xuX4FZDSlowHwYDVR0jBBgwFoAUVkOglX2MScSkTH0X+xuX4FZDSlowDwYD
+VR0TAQH/BAUwAwEB/zAaBgNVHREEEzARgglsb2NhbGhvc3SHBH8AAAEwCgYIKoZI
+zj0EAwIDSAAwRQIhAIBdcvz0wMDDUqnSLK0khcEIFUHrGQXDPZ4H2Fd/rnSpAiBi
+/J9hhiBmEsxrS2n30ud4X1CxfqoL7h4i2dwiVkVvcA==
+-----END CERTIFICATE-----
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgRX6+7J+yWmFEMp6y
+z9QowtpNmtFjS+NPLbRoL9xszJChRANCAAR3Oj84DW2JyhZbXFtV9j4KHq4yD/tE
+fwbvomwuNLbyNfjUpK4RKRHUKKh2uQYjX9GC7pCwJj6n8/77WWqAA7lX
+-----END PRIVATE KEY-----
+''';
+
+const _two = '''
+-----BEGIN CERTIFICATE-----
+MIIBmzCCAUGgAwIBAgIUQw7gmN9crf7N3QaKaTTUSdZalLowCgYIKoZIzj0EAwIw
+FDESMBAGA1UEAwwJbG9jYWxob3N0MCAXDTI2MTIyNzIzMzY1MVoYDzIxMjYxMjAz
+MjMzNjUxWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjO
+PQMBBwNCAAT0Aklsr8wKEvfcbH4JLKHxP8sKq8tIZGcPWw7sjq3Ny3IYrOZpGuW1
+BlMlM6GGXWqOc2hWaKKaSN1435SqRjcIo28wbTAdBgNVHQ4EFgQUQItysAVvo9gJ
+otsTHliCUGpDDzwwHwYDVR0jBBgwFoAUQItysAVvo9gJotsTHliCUGpDDzwwDwYD
+VR0TAQH/BAUwAwEB/zAaBgNVHREEEzARgglsb2NhbGhvc3SHBH8AAAEwCgYIKoZI
+zj0EAwIDSAAwRQIhAITJS4cJ0SQlqptPSmhVFrPYpmryp49psUrvdwnYbv83AiAV
+dNU+dln5Gw2mTCsr8dv7rE73fQKKUdTV+39rPBmQ3Q==
+-----END CERTIFICATE-----
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg7Z+JQmh7Tu23cenm
+e6qgD2SnDMKnoiS/FgBDgEMDB4ihRANCAAT0Aklsr8wKEvfcbH4JLKHxP8sKq8tI
+ZGcPWw7sjq3Ny3IYrOZpGuW1BlMlM6GGXWqOc2hWaKKaSN1435SqRjcI
+-----END PRIVATE KEY-----
+''';

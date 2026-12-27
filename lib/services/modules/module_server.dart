@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:crypto/crypto.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 import 'package:kazumi/request/core/network_config.dart';
 
@@ -26,19 +27,78 @@ class ModuleFailure implements Exception {
   String toString() => message;
 }
 
+/// A server that people let the app talk to, though it can't do that safely.
+/// It goes for this one server only, and is kept with the account there.
+class ModuleTrust {
+  /// Without encryption.
+  const ModuleTrust.plain(this.server) : certificate = null;
+
+  /// With a certificate that nobody vouches for, known by its SHA-256.
+  const ModuleTrust.certificate(this.server, String this.certificate);
+
+  /// Null when nothing was decided for the server of [account].
+  static ModuleTrust? of(Map<String, String> account) =>
+      switch (account[_key]?.split(' ')) {
+        [final server] => ModuleTrust.plain(server),
+        [final server, final certificate] =>
+          ModuleTrust.certificate(server, certificate),
+        _ => null,
+      };
+
+  /// No module can ask for this, since what it names begins with a letter.
+  static const _key = '*trust';
+
+  static String nameOf(String host, int port) => '$host:$port';
+  static String printOf(X509Certificate certificate) =>
+      '${sha256.convert(certificate.der)}';
+
+  /// Its name and port.
+  final String server;
+  final String? certificate;
+
+  bool get isPlain => certificate == null;
+
+  /// What an account keeps of it.
+  Map<String, String> get entry => {
+        _key: [server, ?certificate].join(' '),
+      };
+
+  bool goesFor(Uri address) =>
+      address.isScheme(isPlain ? 'http' : 'https') &&
+      server == nameOf(address.host, address.port);
+
+  bool allows(Uri address) => isPlain && goesFor(address);
+
+  bool accepts(X509Certificate certificate, String host, int port) =>
+      !isPlain &&
+      server == nameOf(host, port) &&
+      this.certificate == printOf(certificate);
+}
+
+/// The server can't be talked to safely. Whoever owns it may go on all the same
+/// with [trust].
+class ModuleDoubt extends ModuleFailure {
+  const ModuleDoubt(super.message, this.host, this.trust);
+
+  final String host;
+  final ModuleTrust trust;
+}
+
 /// Decides which addresses may be asked.
 ///
 /// What is entered to sign in must not travel through the internet for others
 /// to read. Without encryption it therefore only goes to somebody's own home,
-/// where few servers have a certificate.
+/// where few servers have a certificate, or where people have said that it may.
 class ModuleAddresses {
   const ModuleAddresses({this.lookUp = InternetAddress.lookup});
 
   final Future<List<InternetAddress>> Function(String host) lookUp;
 
   /// Reads the address of a server as people type it, or copy it from their
-  /// browser. What comes from [until] on is left out.
-  Future<Uri?> read(String text, {String until = ''}) async {
+  /// browser. What comes from [until] on is left out. Away from home it gets
+  /// https:// even when somebody typed http://, unless [trust] allows that.
+  Future<Uri?> read(String text,
+      {String until = '', ModuleTrust? trust}) async {
     var typed = text.trim();
     if (typed.isEmpty || typed.contains(RegExp(r'\s'))) return null;
     final named = typed.contains('://');
@@ -53,15 +113,15 @@ class ModuleAddresses {
     final end = until.isEmpty ? -1 : path.indexOf(until);
     if (end >= 0) path = path.substring(0, end);
     path = path.replaceFirst(RegExp(r'/+$'), '');
-    final plain = named
-        ? address.scheme == 'http'
-        : await isAtHome(address.host);
-    return Uri(
-      scheme: plain ? 'http' : 'https',
+    final read = Uri(
+      scheme: 'http',
       host: address.host,
       port: address.hasPort ? address.port : null,
       path: path,
     );
+    final plain = (trust?.allows(read) ?? false) ||
+        !(named && address.isScheme('https')) && await isAtHome(address.host);
+    return plain ? read : read.replace(scheme: 'https');
   }
 
   Future<void> check(Uri address) async {
@@ -124,6 +184,8 @@ class ModuleServer {
     this.timeout = const Duration(seconds: 12),
     this.maxBytes = 8 * 1024 * 1024,
     this.createClient = _createClient,
+    this.trust,
+    this.isSigningIn = false,
   });
 
   final ModuleAddresses addresses;
@@ -132,6 +194,32 @@ class ModuleServer {
   final Duration timeout;
   final int maxBytes;
   final HttpClient Function() createClient;
+
+  /// What people have decided about the server, if they had to.
+  final ModuleTrust? trust;
+
+  /// Whether somebody is there to decide it now.
+  final bool isSigningIn;
+
+  /// The same for the server of [account].
+  ModuleServer of(Map<String, String> account, {bool isSigningIn = false}) {
+    final trust = ModuleTrust.of(account);
+    if (trust == null && !isSigningIn) return this;
+    return ModuleServer(
+      addresses: addresses,
+      timeout: timeout,
+      maxBytes: maxBytes,
+      createClient: createClient,
+      trust: trust,
+      isSigningIn: isSigningIn,
+    );
+  }
+
+  /// See [ModuleAddresses.check].
+  Future<void> check(Uri address) async {
+    if (trust?.allows(address) ?? false) return;
+    await addresses.check(address);
+  }
 
   static const _maxRedirects = 5;
   static const _leadsOn = {301, 302, 303, 307, 308};
@@ -234,14 +322,72 @@ class ModuleServer {
     } on TimeoutException {
       throw const ModuleFailure('The server takes too long to answer. '
           'Try again');
-    } on HandshakeException {
-      throw const ModuleFailure('The certificate of the server isn\'t trusted');
+    } on TlsException {
+      throw const ModuleFailure('The server and Starumi couldn\'t agree on how '
+          'to encrypt the connection');
     } on SocketException {
       throw ModuleFailure('The server doesn\'t answer. Check that it is on '
           'and that you are connected${await _atHomeNote(address)}');
     } on HttpException {
       throw const ModuleFailure('The connection to the server was lost. '
           'Try again');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Nothing has been told to the server yet when this fails.
+  Future<HttpClientRequest> _connect(
+      HttpClient client, String method, Uri address, Duration timeout) async {
+    X509Certificate? refused;
+    client.badCertificateCallback = (certificate, host, port) {
+      if (trust?.accepts(certificate, host, port) ?? false) return true;
+      refused = certificate;
+      return false;
+    };
+    try {
+      return await client.openUrl(method, address).timeout(timeout);
+    } catch (_) {
+      if (refused case final certificate?) {
+        throw ModuleDoubt(
+          trust?.isPlain ?? true
+              ? 'The certificate of the server isn\'t trusted'
+              : 'The server has another certificate than before. If that is '
+                  'right, sign in again',
+          address.host,
+          ModuleTrust.certificate(
+              ModuleTrust.nameOf(address.host, address.port),
+              ModuleTrust.printOf(certificate)),
+        );
+      }
+      if (isSigningIn && address.isScheme('https')) {
+        final plain = address.replace(
+            scheme: 'http', port: address.port == 443 ? 80 : address.port);
+        if (await _isThere(plain)) {
+          throw ModuleDoubt(
+            '${address.host} doesn\'t use https',
+            address.host,
+            ModuleTrust.plain(ModuleTrust.nameOf(plain.host, plain.port)),
+          );
+        }
+      }
+      rethrow;
+    }
+  }
+
+  /// Whether a server answers at [address]. It isn't told anything.
+  Future<bool> _isThere(Uri address) async {
+    const patience = Duration(seconds: 5);
+    final client = createClient()..connectionTimeout = patience;
+    try {
+      final request = await client
+          .get(address.host, address.port, '/')
+          .timeout(patience);
+      request.followRedirects = false;
+      await request.close().timeout(patience);
+      return true;
+    } catch (_) {
+      return false;
     } finally {
       client.close(force: true);
     }
@@ -272,9 +418,8 @@ class ModuleServer {
   }) async {
     timeout ??= this.timeout;
     for (var hop = 0; hop <= _maxRedirects; hop++) {
-      await addresses.check(address);
-      final request =
-          await client.openUrl(method, address).timeout(timeout);
+      await check(address);
+      final request = await _connect(client, method, address, timeout);
       // Each new address has to pass the same check.
       request.followRedirects = false;
       general.forEach(request.headers.set);

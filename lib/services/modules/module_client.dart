@@ -111,10 +111,11 @@ class ModuleStream {
 class ModuleClient {
   ModuleClient(
     this.module, {
-    required this.server,
+    required ModuleServer server,
     required this.device,
     this.account = const {},
-  });
+    bool isSigningIn = false,
+  }) : server = server.of(account, isSigningIn: isSigningIn);
 
   final ModuleDefinition module;
   final ModuleServer server;
@@ -136,12 +137,15 @@ class ModuleClient {
         throw ModuleFailure('Fill in “${field.label}”');
       }
       if (field.type == SignInFieldType.url && value.isNotEmpty) {
-        final address =
-            await server.addresses.read(value, until: field.until);
+        final address = await server.addresses
+            .read(value, until: field.until, trust: server.trust);
         if (address == null) {
           throw ModuleFailure('“$value” isn\'t the address of a server');
         }
         value = '$address';
+        if (server.trust case final trust? when trust.goesFor(address)) {
+          values.addAll(trust.entry);
+        }
       }
       values[field.key] = value;
     }
@@ -230,7 +234,7 @@ class ModuleClient {
       throw const ModuleFailure('The server doesn\'t say where the video is',
           isMissing: true);
     }
-    await server.addresses.check(address);
+    await server.check(address);
     if (!_mayGoTo(address, play.address, values)) {
       throw const ModuleFailure('The module wants to send your sign-in to '
           'another server');

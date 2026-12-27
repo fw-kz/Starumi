@@ -175,6 +175,29 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  testWidgets('people decide about a server that isn\'t safe', (tester) async {
+    server.doubt = const ModuleDoubt('jellyfin.example doesn\'t use https',
+        'jellyfin.example', ModuleTrust.plain('jellyfin.example:80'));
+    await open(tester);
+    await openLink(tester, 'https://example.com/jellyfin.json');
+    await tap(tester, 'Continue');
+    await signIn(tester, password: 'pass word');
+    expect(find.text('Connect without encryption?'), findsOneWidget);
+    await tap(tester, 'Cancel');
+    expect(find.text('jellyfin.example doesn\'t use https'), findsOneWidget);
+    expect(modules.modules, isEmpty);
+
+    await tap(tester, 'Sign in');
+    await tap(tester, 'Connect');
+    expect(modules.modules.single.isReady, isTrue);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tap(tester, 'Jellyfin');
+    expect(find.textContaining('isn\'t encrypted'), findsOneWidget);
+    // It isn't asked again.
+    await tap(tester, 'Test it');
+    expect(find.textContaining('It works'), findsOneWidget);
+  });
+
   testWidgets('the page of a module tests, signs in and deletes it',
       (tester) async {
     await open(tester);
