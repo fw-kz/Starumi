@@ -342,6 +342,27 @@ final class LabTests: XCTestCase {
         tap("Back", wait: 2, exact: true); tap("Back", wait: 2, exact: true); sleep(4); shot("left-\(side())")
     }
 
+    /// Leaving full screen with the phone held sideways, as most people watch:
+    /// the app stays upright until the phone is upright too, and then turns with
+    /// it again.
+    func test14Sideways() {
+        n = 900; guard openShow() else { return }
+        addThree(); hold(); shot("upright")
+        func side() -> String { wide ? "wide" : "upright" }
+        intoFullScreen(); XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); shot("held-sideways-\(side())")
+        for _ in 0..<4 {
+            wake()
+            if tap("Back", wait: 2, exact: true) { break }
+        }
+        sleep(1); shot("out-\(side())")
+        sleep(4); shot("out-later-\(side())")
+        toShow(); shot("show-\(side())")
+        XCUIDevice.shared.orientation = .portrait; sleep(3); shot("held-upright-\(side())")
+        play(); sleep(6); hold()
+        XCUIDevice.shared.orientation = .landscapeRight; sleep(3); shot("turned-\(side())")
+        XCUIDevice.shared.orientation = .portrait; sleep(3); shot("turned-back-\(side())")
+    }
+
     /// What iOS opens over the app has the mode chosen in the app, not the one
     /// of the phone, which is dark here.
     func test13Light() {
@@ -366,15 +387,24 @@ final class LabTests: XCTestCase {
         // Its first start takes a new phone some minutes.
         let came = named("Browse").waitForExistence(timeout: 300); sleep(3)
         shot(came ? "files" : "files-never-came")
-        for step in 1...6 where inFiles("Show - 02").count == 0 {
+        // On a new phone, what Files lists is drawn up to a minute late, and a
+        // tap before that hits nothing.
+        for step in 1...20 where inFiles("Show - 02").count == 0 {
             if inFiles("Starumi").count > 0 { hit(inFiles("Starumi")) }
-            else if step > 4 { at(0.175, 0.28).tap() }
-            else if starts("On My iPhone") { tap("On My iPhone", wait: 3, last: true) }
-            else { tap("Browse", wait: 3, exact: true, last: true) }
-            sleep(6); shot("files-step-\(step)"); tree("tree-files-step-\(step)")
+            else if step % 4 == 1 {
+                if starts("On My iPhone") { tap("On My iPhone", wait: 3, last: true) }
+                else { tap("Browse", wait: 3, exact: true, last: true) }
+            }
+            sleep(8)
+            if step % 3 == 0 { shot("files-step-\(step)"); tree("tree-files-step-\(step)") }
         }
+        sleep(25); shot("files-folder"); tree("tree-files-folder")
         // The second video and its subtitles.
-        hit(inFiles("Show - 02"), all: true); sleep(2); shot("files-chosen"); tree("tree-files-chosen")
+        for _ in 0..<4 {
+            hit(inFiles("Show - 02"), all: true); sleep(8)
+            if named("Open").exists && named("Open").isEnabled { break }
+        }
+        shot("files-chosen"); tree("tree-files-chosen")
         if named("Open").exists { tap("Open", wait: 2, exact: true, last: true) } else { at(0.905, 0.114).tap() }
         added("files")
         tap("Add videos", exact: true); sleep(2)

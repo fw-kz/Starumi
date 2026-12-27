@@ -37,13 +37,12 @@ jobs:
   lab:
     if: ${{ !contains(github.event.head_commit.message, '[probe]') }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ref: v0.8.2, test: test12Turning }
-          - { ref: v0.8.2, test: test11Links }
+          - { ref: v0.8.2, test: test14Sideways }
           - { ref: v0.8.2, test: test10Pickers }
     steps:
       - uses: actions/checkout@v4
@@ -122,9 +121,16 @@ jobs:
           done > signals.txt 2>&1) & SIGNALS=$!
           xcodegen
           xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} ${{ matrix.also && format('-only-testing:LabUITests/LabTests/{0}', matrix.also) || '' }} -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
-          kill -INT $REC; wait $REC || true
-          kill $SITE $SIGNALS
+          # Seen from outside, so a tour that hangs still shows what the phone did.
+          mkdir -p out/live
+          (while sleep 15; do xcrun simctl io $ID screenshot --type jpeg "out/live/$(date +%H%M%S).jpg" > /dev/null 2>&1; done) & LIVE=$!
+          (sleep 540; sample Runner 3 -file out/runner.txt > /dev/null 2>&1; vm_stat > out/memory.txt; ps -Ao rss,pcpu,comm -r | head -15 >> out/memory.txt) & LONG=$!
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} ${{ matrix.also && format('-only-testing:LabUITests/LabTests/{0}', matrix.also) || '' }} -test-timeouts-enabled YES -default-test-execution-time-allowance 840 -maximum-test-execution-time-allowance 840 -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          # The recording doesn't always end when it is told to.
+          kill -INT $REC || true
+          for i in $(seq 40); do kill -0 $REC 2> /dev/null || break; sleep 1; done
+          kill -9 $REC 2> /dev/null || true
+          kill $SITE $SIGNALS $LIVE $LONG || true
           cp /tmp/lab-signals/signals.txt out/ || true
       - name: Collect
         if: always()
