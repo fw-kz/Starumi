@@ -194,7 +194,7 @@ final class LabTests: XCTestCase {
 
     /// Videos from a computer and from a link, and what is done with them.
     func test9Videos() {
-        n = 400; openShow(); shot("title")
+        n = 400; guard openShow() else { return }; shot("title")
         tap("Play", exact: true); sleep(2); shot("add"); tree("tree-add")
         // From a computer. The first episode starts at once.
         tap("From a computer"); sleep(2); shot("computer")
@@ -253,17 +253,12 @@ final class LabTests: XCTestCase {
     /// What the first tour with videos left open: subtitles from a file of their
     /// own in the list, the way back from full screen, a link, and deleting.
     func test11Links() {
-        n = 600; openShow(); shot("title")
-        tap("Play", exact: true); sleep(2)
-        tap("From a computer"); sleep(2)
-        tap("Add 3 videos", wait: 6); sleep(2)
-        tap("Add 3 videos", wait: 6, last: true); sleep(8); shot("first")
-        // Into full screen, and on to the second one.
-        for _ in 0..<4 where !wide { wake(); tap("Full screen", wait: 2, exact: true); sleep(4) }
-        shot("wide")
+        n = 600; guard openShow() else { return }
+        addThree(); shot("first")
+        intoFullScreen(); shot("wide")
         wake(); tap("Next episode", wait: 3, exact: true); sleep(3)
         // Held, so that it is still the second one when the list is open.
-        for _ in 0..<5 where !named("Play").exists { wake(); tap("Pause", wait: 1, exact: true); sleep(1) }
+        hold()
         shot("second-held"); tree("tree-second-held")
         control("Audio and subtitles"); shot("second-tracks"); tree("tree-second-tracks")
         tap("Off", wait: 3, exact: true); sleep(2); shot("second-tracks-off")
@@ -301,10 +296,41 @@ final class LabTests: XCTestCase {
         app.terminate(); app.launch(); sleep(8); drag(0.7, 0.45); sleep(2); shot("restarted")
     }
 
+    /// The way out of full screen: with the phone upright all along, held on its
+    /// side to watch, and turned without full screen.
+    func test12Turning() {
+        n = 700; guard openShow() else { return }
+        addThree(); hold(); shot("upright")
+        func side() -> String { wide ? "wide" : "upright" }
+        func leave(_ name: String) {
+            for _ in 0..<4 {
+                wake()
+                if tap("Back", wait: 2, exact: true) { break }
+            }
+            usleep(400_000); shot("\(name)-at-once-\(side())")
+            sleep(4); shot("\(name)-later-\(side())")
+        }
+        intoFullScreen(); shot("full-screen-\(side())")
+        leave("out")
+        toShow(); shot("show-\(side())")
+        XCUIDevice.shared.orientation = .portrait; sleep(2)
+        // As most people watch: the phone is turned as well.
+        tap("Play", wait: 4); sleep(6); hold()
+        intoFullScreen(); XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); shot("held-sideways-\(side())")
+        leave("sideways-out")
+        XCUIDevice.shared.orientation = .portrait; sleep(3); shot("held-upright-\(side())")
+        // Turned by hand, without the button.
+        XCUIDevice.shared.orientation = .landscapeRight; sleep(3); shot("turned-\(side())")
+        XCUIDevice.shared.orientation = .portrait; sleep(3); shot("turned-back-\(side())")
+        // Twice back, quickly.
+        intoFullScreen(); wake()
+        tap("Back", wait: 2, exact: true); tap("Back", wait: 2, exact: true); sleep(4); shot("left-\(side())")
+    }
+
     /// Videos from Apple's Files and Photos. Both windows belong to other apps
     /// and lie over this one, so what is in them is tapped by its place.
     func test10Pickers() {
-        n = 500; openShow()
+        n = 500; guard openShow() else { return }
         tap("Play", exact: true); sleep(2)
         tap("Choose from Files"); sleep(3); shot("files-opens")
         // Its first start takes a new phone up to a minute.
@@ -338,20 +364,42 @@ final class LabTests: XCTestCase {
     }
 
     /// By way of Search. The app may still be busy with its first start, so
-    /// every step is tried again until it has worked.
-    private func openShow() {
+    /// every step is tried again until it has worked. False when it never does,
+    /// and then there is no point in going on.
+    private func openShow() -> Bool {
         // Without this the phone doesn't know which way up it is, and an app that
         // was turned stays that way.
         XCUIDevice.shared.orientation = .portrait
         open()
-        for _ in 0..<5 where !starts("Overview") {
-            if !named("Filters").exists { tap("Search", wait: 15, exact: true, last: true); sleep(3) }
+        for _ in 0..<4 {
+            // The bar calls it "Search, tab 4 of 4".
+            if !named("Filters").exists { tap("Search", wait: 15, last: true); sleep(3) }
             fill("Shows and films", "frieren", submit: true)
             if starts("Frieren: Beyond", within: 20) {
                 tap("Frieren: Beyond", wait: 2)
-                _ = starts("Overview", within: 15); sleep(3)
+                if starts("Overview", within: 15) { sleep(3); return true }
             }
         }
+        shot("no-show"); tree("tree-no-show")
+        XCTFail("The show didn't open")
+        return false
+    }
+
+    /// The three videos from the computer. The first one starts to play.
+    private func addThree() {
+        tap("Play", exact: true); sleep(2)
+        tap("From a computer"); sleep(2)
+        tap("Add 3 videos", wait: 6); sleep(2)
+        tap("Add 3 videos", wait: 6, last: true); sleep(8)
+    }
+
+    /// Holds the video, so that nothing moves on by itself.
+    private func hold() {
+        for _ in 0..<5 where !named("Play").exists { wake(); tap("Pause", wait: 1, exact: true); sleep(1) }
+    }
+
+    private func intoFullScreen() {
+        for _ in 0..<4 where !wide { wake(); tap("Full screen", wait: 2, exact: true); sleep(4) }
     }
 
     /// Types into the field called [label], and again if it didn't arrive. On a

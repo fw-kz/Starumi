@@ -40,12 +40,15 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: { test: [test11Links, test10Pickers] }
+      matrix:
+        include:
+          - { ref: v0.8.1, test: test12Turning }
+          - { ref: v0.8.1, test: test10Pickers }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: v0.8.1
+          ref: ${{ matrix.ref }}
           path: starumi
       - name: Symbols
         run: |
@@ -130,4 +133,4 @@ jobs:
           rm -rf out/r.xcresult
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'lab-${{ matrix.test }}', path: out }
+        with: { name: 'lab-${{ matrix.ref }}-${{ matrix.test }}', path: out }
