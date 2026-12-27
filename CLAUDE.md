@@ -79,7 +79,7 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - **Lost requests.** A phone loses one now and then, above all while the app opens, and AniList allows only 30 a minute. Ask it through `AniListClient`, which tries again, and show `LoadFailedView`, which says "offline" only when the phone is.
 - **Data from before 0.8.1.** The history has an entry for each source of a show, and there may be downloads from sources. `HistoryRepository` tells the entries as one, and `VideosController` plays the downloads that are complete. Both stay on the phone as they are.
 - **Subtitles.** mpv draws them. It finds those beside a file by itself (`sub-auto`). `sub-file-paths` is only for links, or every file would be in the list twice.
-- **Turning.** iOS keeps to a turn an app has asked for until the phone itself is turned. `DisplayModeService` therefore asks for the way back upright after full screen, and lets go a second later.
+- **Turning.** iOS keeps to a turn an app has asked for until the phone itself is turned. `DisplayModeService` therefore asks for the way back upright after full screen, and lets go once the phone itself is upright, or iOS would turn the app straight back.
 - **Settings.** A new `SettingKey` needs a `group`. A changed default doesn't reach phones that stored the old one, so give the setting a new name, as `hardwareDecoder` did.
 - **Tests with storage.** Writing to Hive inside `testWidgets` never finishes, because time stands still there. Do it in `setUpAll` or in `tester.runAsync`.
 - **Tests with a keyboard or a safe area.** Set them on `tester.view`, since a `MediaQuery` around the widget doesn't change by itself.

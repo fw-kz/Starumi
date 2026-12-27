@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/services.dart';
 
-/// Episode alerts and the look of what iOS opens over the app, such as Files.
-/// See `StarumiNative.swift`.
+/// Episode alerts, the look of what iOS opens over the app, such as Files, and
+/// which way up the phone is held. See `StarumiNative.swift`.
 abstract final class SystemService {
   static const _channel = MethodChannel('starumi/system');
 
@@ -11,6 +11,15 @@ abstract final class SystemService {
   static Future<void> setAppearance(ThemeMode mode) async {
     try {
       await _channel.invokeMethod<void>('setAppearance', mode.name);
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
+  /// Waits until the phone itself is held upright, whichever way up the app is.
+  static Future<void> heldUpright() async {
+    try {
+      await _channel.invokeMethod<void>('heldUpright');
     } on MissingPluginException {
       // Tests.
     }

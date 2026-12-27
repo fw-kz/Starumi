@@ -3,11 +3,17 @@ import UIKit
 import UserNotifications
 
 /// The parts of the app that belong to iOS itself: SF Symbols, the system tab
-/// bar, episode alerts and the look of what iOS opens over the app.
+/// bar, episode alerts, the look of what iOS opens over the app, and which way
+/// up the phone is held.
 final class StarumiNative: NSObject {
     static let shared = StarumiNative()
     private var tabBar: AnyObject?
     private var channels: [FlutterMethodChannel] = []
+
+    /// How the phone was last held, apart from lying flat.
+    private var held = UIDeviceOrientation.unknown
+    /// Those who want to know when it is no longer held sideways.
+    private var waiting: [FlutterResult] = []
 
     private var root: UIViewController? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -39,17 +45,21 @@ final class StarumiNative: NSObject {
         }
 
         let system = FlutterMethodChannel(name: "starumi/system", binaryMessenger: messenger)
-        system.setMethodCallHandler { call, result in
+        system.setMethodCallHandler { [weak self] call, result in
             switch call.method {
             case "allowAlerts": Self.allowAlerts(result)
             case "scheduleAlerts": Self.schedule(call.arguments as? [[String: Any]] ?? [], result: result)
             case "setAppearance":
                 Self.setAppearance(call.arguments as? String)
                 result(nil)
+            case "heldUpright":
+                self?.waiting.append(result)
+                self?.phoneTurned()
             default: result(FlutterMethodNotImplemented)
             }
         }
         channels = [symbols, bar, system]
+        followPhone()
     }
 
     // MARK: Symbols
@@ -132,6 +142,25 @@ final class StarumiNative: NSObject {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             for window in scene.windows { window.overrideUserInterfaceStyle = style }
         }
+    }
+
+    // MARK: Turning
+
+    private func followPhone() {
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        for name in [UIDevice.orientationDidChangeNotification, UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(phoneTurned), name: name, object: nil)
+        }
+        phoneTurned()
+    }
+
+    @objc private func phoneTurned() {
+        let now = UIDevice.current.orientation
+        if now.isValidInterfaceOrientation { held = now }
+        guard !held.isLandscape else { return }
+        let answers = waiting
+        waiting = []
+        for answer in answers { answer(nil) }
     }
 }
 

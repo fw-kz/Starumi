@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/system_service.dart';
 
 class DisplayModeService {
   DisplayModeService._();
@@ -16,8 +17,8 @@ class DisplayModeService {
   /// The app was upright and has been turned for a video.
   static bool _turned = false;
 
-  /// Lets the app follow the phone again once it is back upright.
-  static Timer? _release;
+  /// The way back upright, as long as the app doesn't follow the phone again.
+  static Object? _wayBack;
 
   /// Longer than iOS takes to turn the app.
   static const _turnTime = Duration(seconds: 1);
@@ -26,8 +27,8 @@ class DisplayModeService {
     return _pendingFullscreen = _pendingFullscreen.then((_) async {
       if (fullscreen) {
         // Still on its way back upright counts as upright.
-        _turned = _isUpright || (_release?.isActive ?? false);
-        _release?.cancel();
+        _turned = _isUpright || _wayBack != null;
+        _wayBack = null;
         await _orient(const [
           DeviceOrientation.landscapeLeft,
           DeviceOrientation.landscapeRight,
@@ -38,11 +39,22 @@ class DisplayModeService {
         // sideways, so the app asks for the way back as well.
         _turned = false;
         await _orient(const [DeviceOrientation.portraitUp]);
-        _release = Timer(_turnTime, () => unawaited(_orient(const [])));
-      } else if (!(_release?.isActive ?? false)) {
+        unawaited(_followPhone(_wayBack = Object()));
+      } else if (_wayBack == null) {
         await _orient(const []);
       }
     });
+  }
+
+  /// Lets the app turn with the phone again. One that is still held sideways
+  /// would take it straight back, so that waits until the phone is upright too.
+  static Future<void> _followPhone(Object wayBack) async {
+    await Future<void>.delayed(_turnTime);
+    if (!identical(_wayBack, wayBack)) return;
+    await _attempt(SystemService.heldUpright);
+    if (!identical(_wayBack, wayBack)) return;
+    _wayBack = null;
+    await _orient(const []);
   }
 
   static bool get _isUpright {

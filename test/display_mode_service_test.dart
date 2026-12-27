@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ void main() {
   ];
   const tall = ['DeviceOrientation.portraitUp'];
   const any = <String>[];
+  const phone = MethodChannel('starumi/system');
 
   // One test, because the service puts its requests in a line that goes on
   // from test to test, and time doesn't.
@@ -19,13 +22,21 @@ void main() {
       (tester) async {
     addTearDown(tester.view.reset);
     final messenger = tester.binding.defaultBinaryMessenger;
-    addTearDown(() =>
-        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      messenger.setMockMethodCallHandler(phone, null);
+    });
     final asked = <Object?>[];
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'SystemChrome.setPreferredOrientations') {
         asked.add(call.arguments);
       }
+      return null;
+    });
+    // Set while the phone itself is held sideways.
+    Completer<void>? sideways;
+    messenger.setMockMethodCallHandler(phone, (call) async {
+      if (call.method == 'heldUpright') await sideways?.future;
       return null;
     });
     await tester.pumpWidget(const SizedBox());
@@ -41,6 +52,7 @@ void main() {
 
     Future<List<Object?>> later() async {
       await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
       final all = asked.toList();
       asked.clear();
       return all;
@@ -74,6 +86,25 @@ void main() {
     tester.view.physicalSize = onItsSide;
     await fullScreen(true);
     expect(await later(), [wide, tall, wide]);
+    await fullScreen(false);
+    expect(await later(), [tall, any]);
+
+    // Held sideways, the phone would turn it straight back.
+    sideways = Completer();
+    await fullScreen(true);
+    await fullScreen(false);
+    expect(await later(), [wide, tall]);
+    sideways.complete();
+    expect(await later(), [any]);
+
+    // It can go back into full screen from there.
+    sideways = Completer();
+    await fullScreen(true);
+    await fullScreen(false);
+    expect(await later(), [wide, tall]);
+    await fullScreen(true);
+    sideways.complete();
+    expect(await later(), [wide]);
     await fullScreen(false);
     expect(await later(), [tall, any]);
 
