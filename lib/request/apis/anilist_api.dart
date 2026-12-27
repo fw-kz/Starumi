@@ -1,10 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/bangumi_relation.dart';
 import 'package:kazumi/modules/bangumi/bangumi_tag.dart';
-import 'package:kazumi/request/core/dio_factory.dart';
-import 'package:kazumi/request/core/network_error_mapper.dart';
+import 'package:kazumi/request/clients/anilist_client.dart';
 
 /// Which shows a list asks AniList for.
 class ShowQuery {
@@ -107,8 +105,6 @@ class EpisodeAiring {
 class AniListApi {
   AniListApi._();
 
-  static const endpoint = 'https://graphql.anilist.co';
-
   /// AniList keeps a short fixed list of genres; everything else is a tag.
   static const genreNames = {
     'Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', //
@@ -138,24 +134,8 @@ stats { scoreDistribution { score amount } }
   static Future<Map<String, dynamic>> _query(
     String query, [
     Map<String, dynamic> variables = const {},
-  ]) async {
-    try {
-      final response = await DioFactory.apiDio.post<Map<String, dynamic>>(
-        endpoint,
-        data: {'query': query, 'variables': variables},
-        options: Options(
-          contentType: Headers.jsonContentType,
-          responseType: ResponseType.json,
-          headers: {'accept': 'application/json'},
-        ),
-      );
-      final data = response.data?['data'];
-      if (data is! Map) throw const FormatException('Empty AniList response');
-      return Map<String, dynamic>.from(data);
-    } on DioException catch (e) {
-      throw await NetworkErrorMapper.mapException(e);
-    }
-  }
+  ]) =>
+      AniListClient.instance.query(query, variables);
 
   static Future<List<BangumiItem>> page({
     int page = 1,
@@ -197,13 +177,25 @@ stats { scoreDistribution { score amount } }
     List<ShowQuery> queries, {
     int page = 1,
     int perPage = 24,
+  }) async =>
+      [
+        for (final list
+            in await rawPages(queries, page: page, perPage: perPage))
+          parseMediaList(list),
+      ];
+
+  /// The same as AniList sends it, which can be kept on the phone.
+  static Future<List<List<Object?>>> rawPages(
+    List<ShowQuery> queries, {
+    int page = 1,
+    int perPage = 24,
   }) async {
     final (text, variables) = buildPages(queries);
     final data =
         await _query(text, {'page': page, 'perPage': perPage, ...variables});
     return [
       for (var i = 0; i < queries.length; i++)
-        parseMediaList(data['p$i']?['media']),
+        if (data['p$i']?['media'] case final List media) media else const [],
     ];
   }
 
@@ -256,8 +248,9 @@ stats { scoreDistribution { score amount } }
     return ('query ($declared) {$body }', variables);
   }
 
-  /// What people who liked [ids] also liked, best matches first.
-  static Future<List<BangumiItem>> recommendations(List<int> ids) async {
+  /// What people who liked [ids] also liked, best matches first and as AniList
+  /// sends it. Shows suggested by several of them lead.
+  static Future<List<Object?>> recommendations(List<int> ids) async {
     final data = await _query(
       'query (\$ids: [Int]) { Page(perPage: 10) {'
       ' media(id_in: \$ids, type: ANIME) {'
@@ -268,10 +261,9 @@ stats { scoreDistribution { score amount } }
     return rankRecommendations(data['Page']?['media'], ids.toSet());
   }
 
-  /// Shows suggested by several of the watched ones come first.
   @visibleForTesting
-  static List<BangumiItem> rankRecommendations(Object? raw, Set<int> watched) {
-    final found = <int, (BangumiItem, double)>{};
+  static List<Map> rankRecommendations(Object? raw, Set<int> watched) {
+    final found = <Object?, (Map, double)>{};
     for (final media in (raw as List? ?? const []).whereType<Map>()) {
       final nodes = media['recommendations']?['nodes'];
       if (nodes is! List) continue;
@@ -283,13 +275,12 @@ stats { scoreDistribution { score amount } }
             watched.contains(show['id'])) {
           continue;
         }
-        final item = parseMedia(Map<String, dynamic>.from(show));
-        final before = found[item.id]?.$2 ?? 0;
-        found[item.id] = (item, before + 1 / (place + 2));
+        final before = found[show['id']]?.$2 ?? 0;
+        found[show['id']] = (show, before + 1 / (place + 2));
       }
     }
     final ranked = found.values.toList()..sort((a, b) => b.$2.compareTo(a.$2));
-    return [for (final (item, _) in ranked) item];
+    return [for (final (show, _) in ranked) show];
   }
 
   /// When episodes of [ids] air, newest first.

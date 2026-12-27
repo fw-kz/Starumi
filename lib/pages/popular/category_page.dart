@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
-import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/genre_pill.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/popular/discover_rows.dart';
@@ -167,11 +167,7 @@ class _CategoryPageState extends State<CategoryPage> {
 
   Widget _footer() {
     if (_failed) {
-      return GeneralErrorWidget(
-        title: 'Couldn\'t load shows',
-        errMsg: 'Check your internet connection and try again.',
-        onRetry: _load,
-      );
+      return LoadFailedView(title: 'Couldn\'t load shows', onRetry: _load);
     }
     if (_loading) {
       return const Padding(

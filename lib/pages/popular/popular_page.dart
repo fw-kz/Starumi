@@ -8,8 +8,8 @@ import 'package:kazumi/bean/card/continue_card.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
-import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/genre_pill.dart';
+import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/bean/widget/star_logo.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
@@ -179,10 +179,10 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
                 SliverToBoxAdapter(
                   child: SizedBox(
                     height: cardHeight,
-                    child: GeneralErrorWidget(
+                    child: LoadFailedView(
                       title: 'Couldn\'t load shows',
-                      errMsg: 'Check your internet connection and try again.',
                       onRetry: () => _controller.retry(rows.first),
+                      retriesItself: false,
                     ),
                   ),
                 )
@@ -477,7 +477,13 @@ class _RowState extends State<_Row> {
   @override
   void initState() {
     super.initState();
-    widget.controller.ensure(widget.row);
+    widget.controller.enter(widget.row);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.leave(widget.row);
+    super.dispose();
   }
 
   @override

@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart'
+    show HttpExceptionWithStatus;
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/network/metered_network_service.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/utils/image_extension.dart';
 
@@ -52,9 +55,46 @@ class NetworkImgLayer extends StatefulWidget {
 }
 
 class _NetworkImgLayerState extends State<NetworkImgLayer> {
+  /// The waits before a picture that couldn't be loaded gets another go. When
+  /// the app opens, the phone's connection often isn't up yet.
+  static const _pauses = [
+    Duration(seconds: 1),
+    Duration(seconds: 4),
+    Duration(seconds: 15),
+  ];
+
   Timer? _resizeTimer;
   _DecodeSize? _decodeSize;
   _DecodeSize? _targetDecodeSize;
+  Timer? _againTimer;
+  int _goes = 0;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MeteredNetworkService.offline.addListener(_connectionChanged);
+  }
+
+  void _onFailure(Object error) {
+    // An answer such as "not found" stays the same.
+    final answered = error is HttpExceptionWithStatus && error.statusCode < 500;
+    if (_failed || answered) return;
+    _failed = true;
+    if (_goes < _pauses.length) _againTimer = Timer(_pauses[_goes], _again);
+  }
+
+  void _connectionChanged() {
+    if (_failed && !MeteredNetworkService.offline.value) _again();
+  }
+
+  void _again() {
+    _againTimer?.cancel();
+    setState(() {
+      _failed = false;
+      _goes++;
+    });
+  }
 
   @override
   void didUpdateWidget(NetworkImgLayer oldWidget) {
@@ -65,6 +105,11 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
       _resizeTimer?.cancel();
       _decodeSize = null;
       _targetDecodeSize = null;
+    }
+    if (widget.src != oldWidget.src) {
+      _againTimer?.cancel();
+      _failed = false;
+      _goes = 0;
     }
   }
 
@@ -84,6 +129,8 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
 
   @override
   void dispose() {
+    MeteredNetworkService.offline.removeListener(_connectionChanged);
+    _againTimer?.cancel();
     _resizeTimer?.cancel();
     super.dispose();
   }
@@ -117,6 +164,8 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
     final fade =
         widget.preview == null ? const Duration(milliseconds: 120) : Duration.zero;
     return CachedNetworkImage(
+      // Only a new key makes it ask for the picture again.
+      key: ValueKey(_goes),
       imageUrl: widget.src!,
       width: widget.width,
       height: widget.height,
@@ -131,7 +180,10 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
       errorListener: (e) {
         KazumiLogger().w("NetworkImage: network image load error", error: e);
       },
-      errorWidget: (_, _, _) => placeholder,
+      errorWidget: (_, _, error) {
+        _onFailure(error);
+        return placeholder;
+      },
       placeholder: (_, _) => placeholder,
     );
   }

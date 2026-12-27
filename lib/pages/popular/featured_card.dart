@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
@@ -35,6 +37,7 @@ class FeaturedCard extends StatefulWidget {
 
 class _FeaturedCardState extends State<FeaturedCard> {
   final _pages = PageController();
+  late List<BangumiItem> _items = widget.items;
   Timer? _timer;
   int _index = 0;
   bool _menuOpen = false;
@@ -53,9 +56,29 @@ class _FeaturedCardState extends State<FeaturedCard> {
     _restart();
   }
 
+  @override
+  void didUpdateWidget(FeaturedCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    List<int> ids(List<BangumiItem> items) => [for (final item in items) item.id];
+    if (listEquals(ids(oldWidget.items), ids(widget.items))) return;
+    // A newer list came in. The show on the card stays, and the others change
+    // around it.
+    final shown = _items[_index].id;
+    _items = [...widget.items];
+    _index = math.min(_index, _items.length - 1);
+    final place = _items.indexWhere((item) => item.id == shown);
+    if (place >= 0) {
+      _items.insert(_index, _items.removeAt(place));
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _tellColour();
+      });
+    }
+  }
+
   void _tellColour() {
     final palette =
-        ShowPalette.parse(widget.items[_index].images['color']) ??
+        ShowPalette.parse(_items[_index].images['color']) ??
             ShowPalette.neutral;
     widget.onColour(palette.glow);
   }
@@ -73,7 +96,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
     _timer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (!_pages.hasClients) return;
       _pages.animateToPage(
-        (_index + 1) % widget.items.length,
+        (_index + 1) % _items.length,
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOutCubic,
       );
@@ -97,7 +120,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
         shadow: const BoxShadow(
             color: Color(0x59000000), blurRadius: 30, offset: Offset(0, 14)),
         face: (_) =>
-            _card(_FeaturedShow(item: widget.items[_index], still: true)),
+            _card(_FeaturedShow(item: _items[_index], still: true)),
         // Holds still under a finger and while the library menu is open.
         child: _card(
           Listener(
@@ -106,14 +129,14 @@ class _FeaturedCardState extends State<FeaturedCard> {
             onPointerCancel: (_) => _restart(),
             child: PageView.builder(
               controller: _pages,
-              itemCount: widget.items.length,
+              itemCount: _items.length,
               onPageChanged: (index) {
                 setState(() => _index = index);
                 _tellColour();
                 _restart();
               },
               itemBuilder: (context, index) {
-                final item = widget.items[index];
+                final item = _items[index];
                 return _FeaturedShow(
                   item: item,
                   still: RouteVisibility.isCoveredOf(context),
@@ -164,7 +187,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
   Widget _dots() => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < widget.items.length; i++)
+          for (var i = 0; i < _items.length; i++)
             AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               margin: EdgeInsets.only(left: i == 0 ? 0 : 6),

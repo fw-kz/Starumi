@@ -8,6 +8,7 @@ import 'package:kazumi/bean/card/user_comments_card.dart';
 import 'package:kazumi/bean/dialog/material_bottom_sheet.dart';
 import 'package:kazumi/bean/widget/connected_tabs.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
+import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/modules/character/character_full_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/pages/info/character_info_view.dart';
@@ -114,9 +115,8 @@ class _CharacterPageState extends State<CharacterPage> {
   Widget get _characterInfoBody {
     final character = _character;
     if (character != null && character.id == 0) {
-      return GeneralErrorWidget(
+      return LoadFailedView(
         title: 'Couldn\'t load character details',
-        errMsg: 'Check your connection and try again.',
         onRetry: _loadCharacter,
       );
     }

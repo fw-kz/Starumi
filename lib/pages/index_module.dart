@@ -10,6 +10,7 @@ import 'package:kazumi/pages/init_page.dart';
 import 'package:kazumi/pages/my/my_module.dart';
 import 'package:kazumi/pages/onboarding/onboarding_page.dart';
 import 'package:kazumi/pages/popular/discover_controller.dart';
+import 'package:kazumi/pages/popular/discover_store.dart';
 import 'package:kazumi/pages/popular/popular_module.dart';
 import 'package:kazumi/pages/route_error_page.dart';
 import 'package:kazumi/pages/router.dart';
@@ -67,6 +68,7 @@ final indexModule = createModule(
           collectController: inject<CollectController>(),
           shaderAssetService: inject<ShaderAssetService>(),
           downloadController: inject<DownloadController>(),
+          discoverStore: inject<DiscoverStore>(),
         ),
         transition: TransitionType.none,
       )

@@ -62,7 +62,7 @@ void main() {
       media([10, 11, 1]),
       media([12, 11]),
     ], {1, 2});
-    expect(ranked.map((item) => item.id), [11, 10, 12]);
+    expect(ranked.map((show) => show['id']), [11, 10, 12]);
   });
 
   test('rows follow the agreed order', () {

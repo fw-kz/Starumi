@@ -3,6 +3,7 @@ import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/my/my_controller.dart';
+import 'package:kazumi/pages/popular/discover_store.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/repositories/collect_crud_repository.dart';
@@ -36,6 +37,7 @@ final coreModule = createModule(
       ..addSingleton<HistoryPlaybackService>(HistoryPlaybackService.new)
       ..addSingleton<ShaderAssetService>(ShaderAssetService.new)
       ..addSingleton<WebDav>(WebDav.new)
+      ..addSingleton<DiscoverStore>(DiscoverStore.new)
       // Cross-feature state and coordinators.
       ..addSingleton<PluginsController>(PluginsController.new)
       ..addSingleton<CollectController>(CollectController.new)

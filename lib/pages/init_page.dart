@@ -12,6 +12,8 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/pages/plugin_editor/plugin_update_actions.dart';
+import 'package:kazumi/pages/popular/discover_controller.dart';
+import 'package:kazumi/pages/popular/discover_store.dart';
 
 class InitPage extends StatefulWidget {
   const InitPage({
@@ -20,12 +22,14 @@ class InitPage extends StatefulWidget {
     required this.collectController,
     required this.shaderAssetService,
     required this.downloadController,
+    required this.discoverStore,
   });
 
   final PluginsController pluginsController;
   final CollectController collectController;
   final ShaderAssetService shaderAssetService;
   final DownloadController downloadController;
+  final DiscoverStore discoverStore;
 
   @override
   State<InitPage> createState() => _InitPageState();
@@ -48,11 +52,13 @@ class _InitPageState extends State<InitPage> {
     _loadShaders();
     _webDavInit();
     _bangumiInit();
+    final discover = widget.discoverStore.prepare(DiscoverController.opening);
     try {
       await downloadController.init();
     } catch (e) {
       KazumiLogger().e('InitPage: downloadController.init() failed', error: e);
     }
+    await discover;
 
     await _pluginInit();
 

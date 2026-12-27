@@ -5,9 +5,9 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
-import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
@@ -84,9 +84,8 @@ class _NewsPageState extends State<NewsPage> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (_news.failed)
-                    GeneralErrorWidget(
+                    LoadFailedView(
                       title: 'Couldn\'t load episodes',
-                      errMsg: 'Check your internet connection and try again.',
                       onRetry: () => _news.refresh(force: true),
                     )
                   else if (aired.isEmpty && upcoming.isEmpty)

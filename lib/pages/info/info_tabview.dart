@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/card/character_card.dart';
 import 'package:kazumi/bean/card/staff_card.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/bangumi_interest.dart';
 import 'package:kazumi/modules/bangumi/bangumi_relation.dart';
@@ -184,9 +184,8 @@ class _InfoTabViewState extends State<InfoTabView> {
                 if (widget.relationsQueryTimeout) {
                   return SliverFillRemaining(
                     hasScrollBody: false,
-                    child: GeneralErrorWidget(
+                    child: LoadFailedView(
                       title: 'Couldn\'t load related titles',
-                      errMsg: 'Check your connection and try again.',
                       onRetry: widget.loadRelations,
                     ),
                   );
@@ -299,9 +298,8 @@ class _InfoTabViewState extends State<InfoTabView> {
               }
               if (widget.staffQueryTimeout) {
                 return SliverFillRemaining(
-                  child: GeneralErrorWidget(
+                  child: LoadFailedView(
                     title: 'Couldn\'t load staff',
-                    errMsg: 'Check your connection and try again.',
                     onRetry: widget.loadStaff,
                   ),
                 );
@@ -377,9 +375,8 @@ class _InfoTabViewState extends State<InfoTabView> {
               }
               if (widget.charactersQueryTimeout) {
                 return SliverFillRemaining(
-                  child: GeneralErrorWidget(
+                  child: LoadFailedView(
                     title: 'Couldn\'t load characters',
-                    errMsg: 'Check your connection and try again.',
                     onRetry: widget.loadCharacters,
                   ),
                 );

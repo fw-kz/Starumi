@@ -16,6 +16,7 @@ import 'package:kazumi/pages/search/search_page.dart';
 import 'package:kazumi/repositories/collect_repository.dart';
 import 'package:kazumi/repositories/search_history_repository.dart';
 import 'package:kazumi/request/apis/anilist_api.dart';
+import 'package:kazumi/request/clients/anilist_client.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -103,6 +104,8 @@ void main() {
   setUp(() async {
     aniList = _AniList();
     DioFactory.apiDio.httpClientAdapter = aniList;
+    // Remembers nothing from the test before, and doesn't ask twice.
+    AniListClient.instance = AniListClient(pauses: const []);
     controller =
         SearchPageController(CollectRepository(), _MemoryHistory());
   });

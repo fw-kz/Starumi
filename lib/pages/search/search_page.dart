@@ -9,11 +9,11 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
-import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/genre_pill.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/bean/widget/search_field.dart';
@@ -384,9 +384,8 @@ class _SearchPageState extends State<SearchPage>
   Widget _nothing(int found) {
     if (_controller.isLoading) return const Center(child: _SearchSpinner());
     if (_controller.isTimeOut) {
-      return GeneralErrorWidget(
+      return LoadFailedView(
         title: 'Couldn\'t search',
-        errMsg: 'Check your internet connection and try again.',
         onRetry: () => _controller.searchBangumi(_query!, type: 'init'),
       );
     }
