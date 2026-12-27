@@ -141,6 +141,9 @@ Future<void> showPaneSheet(
   final dark = theme.brightness == Brightness.dark;
   return showAdaptiveBottomSheet<void>(
     context: context,
+    // Over the tab bar as well. The pages inside Settings have a navigator that
+    // ends above it.
+    useRootNavigator: true,
     barrierColor: barrierColor,
     maxHeightFactor: maxHeightFactor,
     coversBottom: true,
