@@ -50,6 +50,51 @@ void main() {
     expect(opened, 1);
   });
 
+  testWidgets('VoiceOver finds the tabs of the system bar while it shows',
+      (tester) async {
+    final model = TabBarModel.instance;
+    final page = Object();
+    final chosen = <Object>[];
+    model
+      ..onSelected = chosen.add
+      ..onSearch = () => chosen.add('Search');
+    addTearDown(() => model
+      ..want(page, false)
+      ..index = 0
+      ..onSelected = null
+      ..onSearch = null);
+    var touched = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Stack(children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => touched++,
+          ),
+        ),
+        const Positioned(left: 0, right: 0, bottom: 0, child: SpokenTabBar()),
+      ]),
+    ));
+    expect(find.bySemanticsLabel('Library'), findsNothing);
+
+    model
+      ..index = 1
+      ..want(page, true);
+    await tester.pump();
+    for (final label in ['Discover', 'Library', 'Settings', 'Search']) {
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      tester.semantics.tap(find.semantics.byLabel(label));
+    }
+    expect(chosen, [0, 1, 2, 'Search']);
+    expect(tester.getSemantics(find.bySemanticsLabel('Library')),
+        containsSemantics(isButton: true, isSelected: true));
+
+    // Fingers are for the bar itself.
+    await tester.tap(find.bySemanticsLabel('Settings'), warnIfMissed: false);
+    expect(chosen, hasLength(4));
+    expect(touched, 1);
+  });
+
   testWidgets('the tab bar follows a change between light and dark',
       (tester) async {
     final model = TabBarModel.instance;

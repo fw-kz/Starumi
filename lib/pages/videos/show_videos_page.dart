@@ -273,7 +273,10 @@ class _VideoRow extends StatelessWidget with GroupedRow {
             ),
           ),
         ),
-        menu,
+        // VoiceOver finds an open menu at the element it hangs from. Without
+        // one of its own, all rows would share one, and only the first menu
+        // would be found.
+        Semantics(container: true, child: menu),
         const SizedBox(width: 6),
       ],
     );

@@ -10,7 +10,7 @@ There is no Mac here, so the app is tested on Linux and built on GitHub.
 
 ```sh
 flutter pub get                 # Flutter 3.50.4, the version the workflows use
-flutter test                    # about 335 tests, no device needed
+flutter test                    # about 340 tests, no device needed
 dart analyze                    # no errors; the warning in lib/bbcode and the infos are old
 ```
 
@@ -71,7 +71,7 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 
 ## Traps
 
-- **Native views.** On iOS 26 and later the glass buttons and the tab bar are real iOS views. A button can't be drawn twice, or under a card that moves over it, so `GlassStill` stands in for it on the way and `ZoomCard.openedOf` fades it in. The bar floats above everything, so `TabBarPopupObserver` moves it aside for sheets.
+- **Native views.** On iOS 26 and later the glass buttons and the tab bar are real iOS views. A button can't be drawn twice, or under a card that moves over it, so `GlassStill` stands in for it on the way and `ZoomCard.openedOf` fades it in. The bar floats above everything, so `TabBarPopupObserver` moves it aside for sheets. VoiceOver, and a test on a simulated iPhone, can't see it inside Flutter's view, so `SpokenTabBar` names its tabs.
 - **Blur on a moving page.** The engine drops a page's rounded clip before a blur, so whatever blurs what is behind it has to cut itself with `PageShape`.
 - **Pulling a page down.** A list is only hit where it has a row, never between two. `PullToClose` therefore asks the list itself where it is scrolled to.
 - **Upscaling.** The video has to be drawn at the size of the screen (`upscaledSize`), or Anime4K has nothing to enlarge. Use shader files and mpv's `bilinear`. Scalers that need a table, such as `spline36`, drew a black picture with OpenGL ES, which is what the phone uses.
@@ -79,6 +79,7 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - **Lost requests.** A phone loses one now and then, above all while the app opens, and AniList allows only 30 a minute. Ask it through `AniListClient`, which tries again, and show `LoadFailedView`, which says "offline" only when the phone is.
 - **Data from before 0.8.1.** The history has an entry for each source of a show, and there may be downloads from sources. `HistoryRepository` tells the entries as one, and `VideosController` plays the downloads that are complete. Both stay on the phone as they are.
 - **Subtitles.** mpv draws them. It finds those beside a file by itself (`sub-auto`). `sub-file-paths` is only for links, or every file would be in the list twice.
+- **Turning.** iOS keeps to a turn an app has asked for until the phone itself is turned. `DisplayModeService` therefore asks for the way back upright after full screen, and lets go a second later.
 - **Settings.** A new `SettingKey` needs a `group`. A changed default doesn't reach phones that stored the old one, so give the setting a new name, as `hardwareDecoder` did.
 - **Tests with storage.** Writing to Hive inside `testWidgets` never finishes, because time stands still there. Do it in `setUpAll` or in `tester.runAsync`.
 - **Tests with a keyboard or a safe area.** Set them on `tester.view`, since a `MediaQuery` around the widget doesn't change by itself.

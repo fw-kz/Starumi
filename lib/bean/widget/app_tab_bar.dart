@@ -157,7 +157,14 @@ class TabBarHost extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = TabBarModel.instance
       ..dark = Theme.of(context).brightness == Brightness.dark;
-    if (GlassSupport.native) return child;
+    if (GlassSupport.native) {
+      return Stack(
+        children: [
+          child,
+          const Positioned(left: 0, right: 0, bottom: 0, child: SpokenTabBar()),
+        ],
+      );
+    }
     return Stack(
       children: [
         child,
@@ -260,6 +267,55 @@ class _TabBarPageState extends State<TabBarPage> with RouteAware {
   Widget build(BuildContext context) => TabBarInset(child: widget.child);
 }
 
+/// The tabs of the system bar, for VoiceOver alone. That bar lies inside
+/// Flutter's view, where VoiceOver only finds what Flutter tells it about.
+class SpokenTabBar extends StatelessWidget {
+  const SpokenTabBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final model = TabBarModel.instance;
+    return ListenableBuilder(
+      listenable: model,
+      builder: (context, _) {
+        if (!model.visible) return const SizedBox.shrink();
+        return Padding(
+          padding: _barPadding(context),
+          child: SizedBox(
+            height: _LensBar.height,
+            child: Row(
+              children: [
+                for (final (index, tab) in appTabs.indexed)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: index == model.index,
+                      label: tab.label,
+                      onTap: () => model.onSelected?.call(index),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: 'Search',
+                    onTap: () => model.onSearch?.call(),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Where the bar floats.
+EdgeInsets _barPadding(BuildContext context) => EdgeInsets.fromLTRB(
+    21, 8, 21, math.max(12, MediaQuery.viewPaddingOf(context).bottom - 13));
+
 /// The floating tab bar for iOS 25 and earlier, with search as its own button.
 class AppTabBar extends StatelessWidget {
   const AppTabBar({
@@ -277,9 +333,8 @@ class AppTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(21, 8, 21, math.max(12, bottom - 13)),
+      padding: _barPadding(context),
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
