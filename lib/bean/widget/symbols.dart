@@ -81,6 +81,7 @@ abstract final class SF {
   static const checkFill = CupertinoIcons.checkmark_circle_fill;
   static const checkCircle = CupertinoIcons.checkmark_circle;
   static const server = CupertinoIcons.rectangle_stack;
+  static const modules = Icons.extension_outlined;
   static const devices = CupertinoIcons.device_laptop;
   static const document = CupertinoIcons.doc_text;
   static const dataSaver = CupertinoIcons.chart_pie;
@@ -242,6 +243,7 @@ abstract final class SF {
     checkFill: 'checkmark.circle.fill',
     checkCircle: 'checkmark.circle',
     server: 'server.rack',
+    modules: 'puzzlepiece.extension',
     devices: 'laptopcomputer.and.iphone',
     document: 'doc.text',
     dataSaver: 'chart.pie',

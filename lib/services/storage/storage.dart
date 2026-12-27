@@ -28,6 +28,9 @@ class GStorage {
   static late Box<SearchHistory> searchHistory;
   static late Box<DownloadRecord> downloads;
 
+  /// The modules people have added, as text. What they sign in with isn't here.
+  static late Box<String> modules;
+
   /// Hive directory path, initialized during init()
   static String? _hivePath;
 
@@ -158,6 +161,7 @@ class GStorage {
         await _openBoxSafe<CollectedBangumiChange>('collectchanges');
     searchHistory = await _openBoxSafe<SearchHistory>('searchHistory');
     downloads = await _openBoxSafe<DownloadRecord>('downloads');
+    modules = await _openBoxSafe<String>('modules');
     BangumiInterestStore.instance.initialize(
       await _openBoxSafe<Map>('bangumiInterests'),
       enabled: () => getSetting(SettingsKeys.bangumiSyncEnable),

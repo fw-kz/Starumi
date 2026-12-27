@@ -7,6 +7,7 @@ import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/pages/popular/discover_controller.dart';
@@ -19,12 +20,14 @@ class InitPage extends StatefulWidget {
     required this.collectController,
     required this.shaderAssetService,
     required this.videosController,
+    required this.modulesController,
     required this.discoverStore,
   });
 
   final CollectController collectController;
   final ShaderAssetService shaderAssetService;
   final VideosController videosController;
+  final ModulesController modulesController;
   final DiscoverStore discoverStore;
 
   @override
@@ -51,6 +54,11 @@ class _InitPageState extends State<InitPage> {
       await widget.videosController.init();
     } catch (e) {
       KazumiLogger().e('InitPage: videosController.init() failed', error: e);
+    }
+    try {
+      await widget.modulesController.init();
+    } catch (e) {
+      KazumiLogger().e('InitPage: modulesController.init() failed', error: e);
     }
     await discover;
 

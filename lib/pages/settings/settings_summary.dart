@@ -1,3 +1,5 @@
+import 'package:flutter_modular/flutter_modular.dart' show inject;
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
@@ -8,6 +10,14 @@ abstract final class SettingsSummary {
         'dark' => 'Dark',
         _ => 'System',
       };
+
+  static String modules() {
+    final on = inject<ModulesController>()
+        .modules
+        .where((module) => module.isOn)
+        .length;
+    return on == 0 ? 'None' : '$on on';
+  }
 
   static String library() =>
       GStorage.getSetting(SettingsKeys.defaultCollectLayout) == 'list'

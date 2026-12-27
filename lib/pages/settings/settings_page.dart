@@ -42,6 +42,11 @@ const List<_SettingsGroup> _settingsGroups = [
         path: '/settings/player',
       ),
       _SettingsCategory(
+        label: 'Modules',
+        icon: SF.modules,
+        path: '/settings/modules',
+      ),
+      _SettingsCategory(
         label: 'Downloads',
         icon: SF.downloads,
         path: '/settings/download-settings',
@@ -281,6 +286,7 @@ class SettingsIndexPage extends StatelessWidget {
     ModalRoute.isCurrentOf(context);
     return {
         '/settings/theme': SettingsSummary.theme(),
+        '/settings/modules': SettingsSummary.modules(),
         '/settings/download-settings': SettingsSummary.parallelDownloads(),
         '/settings/interface': SettingsSummary.library(),
         '/settings/sync': SettingsSummary.sync(),

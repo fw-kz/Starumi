@@ -1,6 +1,7 @@
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/my/my_controller.dart';
 import 'package:kazumi/pages/popular/discover_store.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
@@ -40,6 +41,7 @@ final coreModule = createModule(
       ..addSingleton<HistoryController>(HistoryController.new)
       ..addSingleton<EpisodeNews>(EpisodeNews.new)
       ..addSingleton<MyController>(MyController.new)
-      ..addSingleton<VideosController>(VideosController.new);
+      ..addSingleton<VideosController>(VideosController.new)
+      ..addSingleton<ModulesController>(() => ModulesController());
   },
 );

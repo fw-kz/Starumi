@@ -1,10 +1,11 @@
 import Flutter
+import Security
 import UIKit
 import UserNotifications
 
 /// The parts of the app that belong to iOS itself: SF Symbols, the system tab
-/// bar, episode alerts, the look of what iOS opens over the app, and which way
-/// up the phone is held.
+/// bar, episode alerts, the look of what iOS opens over the app, which way up
+/// the phone is held, and the Keychain.
 final class StarumiNative: NSObject {
     static let shared = StarumiNative()
     private var tabBar: AnyObject?
@@ -58,8 +59,63 @@ final class StarumiNative: NSObject {
             default: result(FlutterMethodNotImplemented)
             }
         }
-        channels = [symbols, bar, system]
+
+        let keychain = FlutterMethodChannel(name: "starumi/keychain", binaryMessenger: messenger)
+        keychain.setMethodCallHandler { call, result in
+            let args = call.arguments as? [String: String] ?? [:]
+            let account = args["account"] ?? ""
+            switch call.method {
+            case "read": result(Self.readKeychain(account))
+            case "write":
+                let status = Self.writeKeychain(account, value: args["value"] ?? "")
+                result(status == errSecSuccess
+                    ? nil
+                    : FlutterError(code: "\(status)", message: "The Keychain refused", details: nil))
+            case "delete":
+                SecItemDelete(Self.inKeychain(account) as CFDictionary)
+                result(nil)
+            case "deleteAll":
+                SecItemDelete(Self.inKeychain(nil) as CFDictionary)
+                result(nil)
+            default: result(FlutterMethodNotImplemented)
+            }
+        }
+        channels = [symbols, bar, system, keychain]
         followPhone()
+    }
+
+    // MARK: Keychain
+
+    /// What people sign in to their modules with, one entry for each module.
+    private static func inKeychain(_ account: String?) -> [CFString: Any] {
+        var query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: "app.nocturne.player.modules",
+        ]
+        if let account { query[kSecAttrAccount] = account }
+        return query
+    }
+
+    private static func readKeychain(_ account: String) -> String? {
+        var query = inKeychain(account)
+        query[kSecReturnData] = true
+        query[kSecMatchLimit] = kSecMatchLimitOne
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
+              let data = found as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// It stays on this phone, and isn't part of a backup.
+    private static func writeKeychain(_ account: String, value: String) -> OSStatus {
+        let query = inKeychain(account)
+        let data = Data(value.utf8)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData: data] as CFDictionary)
+        guard status == errSecItemNotFound else { return status }
+        var entry = query
+        entry[kSecValueData] = data
+        entry[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(entry as CFDictionary, nil)
     }
 
     // MARK: Symbols

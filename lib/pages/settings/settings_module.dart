@@ -3,6 +3,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/about/about_module.dart';
 import 'package:kazumi/pages/history/history_module.dart';
 import 'package:kazumi/pages/logs/logs_page.dart';
+import 'package:kazumi/pages/modules/modules_module.dart';
 import 'package:kazumi/pages/settings/decoder_settings.dart';
 import 'package:kazumi/pages/settings/download_settings.dart';
 import 'package:kazumi/pages/settings/interface_settings.dart';
@@ -51,6 +52,7 @@ final settingsModule = createModule(
             child: (context, state) => const InterfaceSettingsPage(),
           )
           ..module(proxyModule)
+          ..module(modulesModule)
           ..route(
             '/player/super',
             child: (context, state) => const SuperResolutionSettings(),
