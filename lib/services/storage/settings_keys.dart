@@ -10,7 +10,6 @@ enum SettingGroup {
   bangumi,
   collect,
   sync,
-  update,
   misc,
 }
 
@@ -52,16 +51,6 @@ class SettingsKeys {
     'videoDecoder',
     'videotoolbox',
     group: SettingGroup.player,
-  );
-  static const searchEnhanceEnable = SettingKey<bool>(
-    _SettingBoxKey.searchEnhanceEnable,
-    true,
-    group: SettingGroup.misc,
-  );
-  static const checkPluginUpdateOnStartup = SettingKey<bool>(
-    'checkPluginUpdateOnStartup',
-    true,
-    group: SettingGroup.update,
   );
   static const defaultPlaySpeed = SettingKey<double>(
     _SettingBoxKey.defaultPlaySpeed,
@@ -128,16 +117,6 @@ class SettingsKeys {
     true,
     group: SettingGroup.theme,
   );
-  static const enableGitProxy = SettingKey<bool>(
-    _SettingBoxKey.enableGitProxy,
-    true,
-    group: SettingGroup.proxy,
-  );
-  static const ruleRepositoryUrl = SettingKey<String>(
-    'ruleRepositoryUrl',
-    '',
-    group: SettingGroup.proxy,
-  );
   static const enableBangumiProxy = SettingKey<bool>(
     _SettingBoxKey.enableBangumiProxy,
     true,
@@ -151,11 +130,6 @@ class SettingsKeys {
   // Unset modes inherit the old mirror switches (enabled by default).
   static const bangumiAcceleration = SettingKey<String>(
     'bangumiAcceleration',
-    '',
-    group: SettingGroup.proxy,
-  );
-  static const rulesMirror = SettingKey<String>(
-    'rulesMirror',
     '',
     group: SettingGroup.proxy,
   );
@@ -262,6 +236,17 @@ class SettingsKeys {
     '',
     group: SettingGroup.player,
   );
+  /// What was chosen last, as `TrackWish` writes it.
+  static const audioTrack = SettingKey<String>(
+    'audioTrack',
+    '',
+    group: SettingGroup.player,
+  );
+  static const subtitles = SettingKey<String>(
+    'subtitles',
+    '',
+    group: SettingGroup.player,
+  );
   /// The pictures of the genres on the Search page, as `BrowseArt` writes them.
   static const browseArt = SettingKey<String>(
     'browseArt',
@@ -276,11 +261,6 @@ class SettingsKeys {
   static const playerLogLevel = SettingKey<int>(
     _SettingBoxKey.playerLogLevel,
     2,
-    group: SettingGroup.player,
-  );
-  static const forceAdBlocker = SettingKey<bool>(
-    _SettingBoxKey.forceAdBlocker,
-    false,
     group: SettingGroup.player,
   );
   static const backgroundPlayback = SettingKey<bool>(
@@ -382,8 +362,6 @@ class SettingsKeys {
   static final List<SettingKey<Object?>> all = [
     hAenable,
     hardwareDecoder,
-    searchEnhanceEnable,
-    checkPluginUpdateOnStartup,
     defaultPlaySpeed,
     defaultShortcutForwardPlaySpeed,
     defaultAspectRatioType,
@@ -397,12 +375,9 @@ class SettingsKeys {
     playResume,
     showPlayerError,
     oledEnhance,
-    enableGitProxy,
-    ruleRepositoryUrl,
     enableBangumiProxy,
     imageAcceleration,
     bangumiAcceleration,
-    rulesMirror,
     enableSystemProxy,
     showTabLabels,
     episodeAlerts,
@@ -422,11 +397,12 @@ class SettingsKeys {
     syncPlayUserName,
     defaultSuperResolutionMode,
     videoColour,
+    audioTrack,
+    subtitles,
     episodeGrid,
     browseArt,
     playerDisableAnimations,
     playerLogLevel,
-    forceAdBlocker,
     backgroundPlayback,
     proxyEnable,
     proxyConfigured,
@@ -464,7 +440,6 @@ class SettingsKeys {
 // existing persisted key.
 class _SettingBoxKey {
   static const String hAenable = 'hAenable',
-      searchEnhanceEnable = 'searchEnhanceEnable',
       defaultPlaySpeed = 'defaultPlaySpeed',
       defaultShortcutForwardPlaySpeed = 'defaultShortcutForwardPlaySpeed',
       defaultAspectRatioType = 'defaultAspectRatioType',
@@ -478,7 +453,6 @@ class _SettingBoxKey {
       playResume = 'playResume',
       showPlayerError = 'showPlayerError',
       oledEnhance = 'oledEnhance',
-      enableGitProxy = 'enableGitProxy',
       enableBangumiProxy = 'enableBangumiProxy',
       enableSystemProxy = 'enableSystemProxy',
       defaultStartupPage = 'defaultStartupPage',
@@ -494,7 +468,6 @@ class _SettingBoxKey {
       defaultSuperResolutionMode = 'defaultSuperResolutionType',
       playerDisableAnimations = 'playerDisableAnimations',
       playerLogLevel = 'playerLogLevel',
-      forceAdBlocker = 'forceAdBlocker',
       backgroundPlayback = 'backgroundPlayback',
       proxyEnable = 'proxyEnable',
       proxyConfigured = 'proxyConfigured',

@@ -1,0 +1,141 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/player/track_names.dart';
+import 'package:kazumi/services/storage/storage.dart';
+import 'package:media_kit/media_kit.dart';
+
+/// The sound tracks and the subtitles of the video that plays.
+///
+/// What is chosen here is chosen for the videos to come as well, as far as they
+/// have it.
+class PlayerTracksController extends ChangeNotifier {
+  NativePlayer? _mpv;
+  StreamSubscription<Tracks>? _changes;
+  bool _wishesMet = false;
+
+  List<NamedTrack> audio = const [];
+  List<NamedTrack> subtitles = const [];
+
+  /// The [NamedTrack.id] of the ones that are on, [off] for none.
+  String audioId = off;
+  String subtitleId = off;
+
+  static const off = 'no';
+
+  /// White with a dark edge, for subtitles that don't bring a style. The sizes
+  /// are for a picture 720 high.
+  static const _style = {
+    'sub-font': 'Helvetica Neue',
+    'sub-bold': 'yes',
+    'sub-font-size': '42',
+    'sub-outline-size': '2.2',
+    'sub-shadow-offset': '0.8',
+    'sub-margin-y': '34',
+  };
+
+  static TrackWish get _audioWish =>
+      TrackWish.decode(GStorage.getSetting(SettingsKeys.audioTrack));
+  static TrackWish get _subtitleWish =>
+      TrackWish.decode(GStorage.getSetting(SettingsKeys.subtitles));
+
+  /// Before a video is opened with [player].
+  Future<void> prepare(Player player, {String? subtitleFolder}) async {
+    unawaited(_changes?.cancel());
+    final mpv = _mpv = player.platform as NativePlayer;
+    _wishesMet = false;
+    audio = subtitles = const [];
+    audioId = subtitleId = off;
+    _changes = player.stream.tracks.listen((tracks) => _update(mpv, tracks));
+    final wanted = _subtitleWish;
+    for (final MapEntry(:key, :value) in {
+      ..._style,
+      'sub-auto': subtitleFolder == null ? 'no' : 'all',
+      'sub-file-paths': subtitleFolder ?? '',
+      'alang': _audioWish.language,
+      'slang': wanted.language,
+      'sid': wanted.isOff ? off : 'auto',
+    }.entries) {
+      if (!identical(_mpv, mpv)) return;
+      await mpv.setProperty(key, value);
+    }
+  }
+
+  Future<void> _update(NativePlayer mpv, Tracks tracks) async {
+    if (!identical(_mpv, mpv)) return;
+    bool real(String id) => int.tryParse(id) != null;
+    audio = nameTracks([
+      for (final track in tracks.audio)
+        if (real(track.id))
+          (
+            id: track.id,
+            title: track.title,
+            language: track.language,
+            channels: track.channelscount,
+          ),
+    ]);
+    subtitles = nameTracks([
+      for (final track in tracks.subtitle)
+        if (real(track.id))
+          (
+            id: track.id,
+            title: track.title,
+            language: track.language,
+            channels: null,
+          ),
+    ]);
+    try {
+      if (!_wishesMet && (audio.isNotEmpty || subtitles.isNotEmpty)) {
+        _wishesMet = true;
+        if (_audioWish.among(audio) case final track?) {
+          await mpv.setProperty('aid', track.id);
+        }
+        if (_subtitleWish.among(subtitles) case final track?) {
+          await mpv.setProperty('sid', track.id);
+        }
+      }
+      final audioNow = await mpv.getProperty('aid');
+      final subtitleNow = await mpv.getProperty('sid');
+      if (!identical(_mpv, mpv)) return;
+      audioId = audioNow;
+      subtitleId = subtitleNow;
+    } catch (e) {
+      KazumiLogger().w('PlayerTracksController: failed to read the tracks',
+          error: e);
+    }
+    notifyListeners();
+  }
+
+  Future<void> chooseAudio(NamedTrack track) async {
+    audioId = track.id;
+    notifyListeners();
+    await _mpv?.setProperty('aid', track.id);
+    await GStorage.putSetting(SettingsKeys.audioTrack, track.wish.encode());
+  }
+
+  /// Null turns them off.
+  Future<void> chooseSubtitles(NamedTrack? track) async {
+    subtitleId = track?.id ?? off;
+    notifyListeners();
+    await _mpv?.setProperty('sid', subtitleId);
+    await GStorage.putSetting(SettingsKeys.subtitles,
+        (track?.wish ?? const TrackWish.off()).encode());
+  }
+
+  /// Shows the subtitles in the file at [path].
+  Future<void> addSubtitles(String path) async {
+    await _mpv?.command(['sub-add', path, 'select']);
+    // They are chosen by themselves the next time, unless subtitles are off.
+    if (_subtitleWish.isOff) {
+      await GStorage.putSetting(SettingsKeys.subtitles, '');
+    }
+  }
+
+  /// When the player goes away.
+  void release() {
+    unawaited(_changes?.cancel());
+    _changes = null;
+    _mpv = null;
+  }
+}

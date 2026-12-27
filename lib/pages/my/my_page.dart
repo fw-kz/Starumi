@@ -54,9 +54,8 @@ class _MyPageState extends State<MyPage> {
       context.pushNamed(switch (destination) {
         MyDestination.theme => '/settings/theme',
         MyDestination.player => '/settings/player',
-        MyDestination.rules => '/settings/plugin/',
         MyDestination.history => '/settings/history/',
-        MyDestination.downloads => '/settings/download/',
+        MyDestination.videos => '/settings/videos/',
         MyDestination.sync => '/settings/sync',
         MyDestination.storage => '/settings/storage',
         MyDestination.about => '/settings/about/',
@@ -74,9 +73,8 @@ class _MyPageState extends State<MyPage> {
           stats: stats,
           onOpen: _open,
           values: {
-            if (stats.downloadTaskCount > 0)
-              MyDestination.downloads: '${stats.downloadTaskCount}',
-            MyDestination.rules: SettingsSummary.sources(),
+            if (stats.videoCount > 0)
+              MyDestination.videos: '${stats.videoCount}',
             MyDestination.theme: SettingsSummary.theme(),
             MyDestination.sync: SettingsSummary.sync(),
             MyDestination.about: SettingsSummary.version(),

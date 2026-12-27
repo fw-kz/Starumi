@@ -15,12 +15,14 @@ class EpisodeCommentsSheet extends StatefulWidget {
     super.key,
     required this.videoPageController,
     required this.episode,
-    required this.selection,
+    required this.playing,
   });
 
   final VideoPageController videoPageController;
   final int episode;
-  final VideoEpisodeSelection selection;
+
+  /// The episode that plays. Another one starts the comments over.
+  final int playing;
 
   @override
   State<EpisodeCommentsSheet> createState() => _EpisodeCommentsSheetState();
@@ -49,7 +51,7 @@ class _EpisodeCommentsSheetState extends State<EpisodeCommentsSheet>
     if (controllerChanged) {
       _episodeInfoByIndex.clear();
     }
-    if (oldWidget.selection != widget.selection ||
+    if (oldWidget.playing != widget.playing ||
         controllerChanged ||
         (oldWidget.episode != widget.episode &&
             widget.episode != _selectedEpisode)) {

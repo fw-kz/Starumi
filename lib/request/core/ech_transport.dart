@@ -7,7 +7,6 @@ final _dohEndpoint = Uri.https('dns.alidns.com', '/resolve');
 const _hosts = {
   ...ApiEndpoints.bangumiPublicApiHosts,
   'lain.bgm.tv',
-  ApiEndpoints.ghProxyHost,
 };
 const _addresses = ['172.67.134.140', '104.21.6.61', '172.67.73.67'];
 

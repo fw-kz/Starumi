@@ -54,6 +54,13 @@ abstract final class ShowDetailsService {
     return parseEpisodes(data, total: total, now: DateTime.now());
   }
 
+  /// What the episodes are called, by number. Those without a name are left
+  /// out.
+  static Future<Map<int, String>> names(int id) async => {
+        for (final episode in await episodes(id))
+          episode.number: ?episode.title,
+      };
+
   /// Names come from ani.zip and [total], AniList's count, fills any gaps.
   /// Episodes that haven't aired yet are left out.
   @visibleForTesting

@@ -5,6 +5,7 @@ import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/modules/history/history_module.dart';
+import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
 class HistoryRecordTile extends StatelessWidget {
@@ -49,13 +50,9 @@ class HistoryRecordTile extends StatelessWidget {
     final title = history.bangumiItem.nameCn.isEmpty
         ? history.bangumiItem.name
         : history.bangumiItem.nameCn;
-    final episode = history.lastWatchEpisodeName.isEmpty
-        ? 'Episode ${history.lastWatchEpisode}'
-        : history.lastWatchEpisodeName;
-    final source = HistoryEntryKind.normalize(history.entryKind) ==
-            HistoryEntryKind.offline
-        ? 'Downloaded'
-        : 'Online';
+    final number = history.lastWatchEpisode;
+    final episode = episodeTitle(
+        number, properEpisodeName(number, history.lastWatchEpisodeName));
     final time =
         TimeOfDay.fromDateTime(history.lastWatchTime.toLocal()).format(context);
     final image = history.bangumiItem.images['large'] ?? '';
@@ -88,14 +85,9 @@ class HistoryRecordTile extends StatelessWidget {
             Positioned.fill(
               child: Semantics(
                 button: !editing && !busy,
-                label: [
-                  title,
-                  episode,
-                  position,
-                  source,
-                  history.adapterName,
-                  time
-                ].where((text) => text.isNotEmpty).join('，'),
+                label: [title, episode, position, time]
+                    .where((text) => text.isNotEmpty)
+                    .join(', '),
                 child: InkWell(onTap: editing || busy ? null : onPlay),
               ),
             ),
@@ -130,13 +122,7 @@ class HistoryRecordTile extends StatelessWidget {
                     ],
                     const SizedBox(height: 8),
                     Text(
-                      [
-                        source,
-                        if (history.adapterName.isNotEmpty) history.adapterName,
-                        time
-                      ].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      time,
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: colors.onSurfaceVariant),
                     ),

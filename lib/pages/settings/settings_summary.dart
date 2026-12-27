@@ -1,5 +1,3 @@
-import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
@@ -10,11 +8,6 @@ abstract final class SettingsSummary {
         'dark' => 'Dark',
         _ => 'System',
       };
-
-  static String sources() {
-    final count = inject<PluginsController>().pluginList.length;
-    return count == 0 ? 'None' : '$count';
-  }
 
   static String library() =>
       GStorage.getSetting(SettingsKeys.defaultCollectLayout) == 'list'

@@ -8,9 +8,8 @@ import 'package:kazumi/modules/my/watch_stats.dart';
 enum MyDestination {
   theme,
   player,
-  rules,
   history,
-  downloads,
+  videos,
   sync,
   storage,
   about,
@@ -43,13 +42,12 @@ class MySpaceView extends StatelessWidget {
               children: [
                 _WatchStats(stats: stats),
                 _entry('History', SF.history, MyDestination.history),
-                _entry('Downloads', SF.downloads, MyDestination.downloads),
+                _entry('My videos', SF.videos, MyDestination.videos),
               ],
             ),
             ContentSection.group(
-              title: 'Content and preferences',
+              title: 'Preferences',
               children: [
-                _entry('Community sources', SF.puzzle, MyDestination.rules),
                 _entry('Appearance', SF.palette, MyDestination.theme),
                 _entry('Playback', SF.playCircle, MyDestination.player),
               ],

@@ -20,7 +20,6 @@ abstract class _PlayerSyncPlayController with Store {
   _PlayerSyncPlayController({
     required this.bangumiId,
     required this.currentEpisode,
-    required this.currentRoad,
     required this.playing,
     required this.currentPosition,
     required this.playerPosition,
@@ -32,7 +31,6 @@ abstract class _PlayerSyncPlayController with Store {
 
   final int Function() bangumiId;
   final int Function() currentEpisode;
-  final int Function() currentRoad;
   final bool Function() playing;
   final Duration Function() currentPosition;
   final Duration Function() playerPosition;
@@ -74,11 +72,8 @@ abstract class _PlayerSyncPlayController with Store {
     ));
   }
 
-  Future<void> createRoom(
-      String room,
-      String username,
-      Future<void> Function(int episode, {int currentRoad, int offset})
-          changeEpisode) async {
+  Future<void> createRoom(String room, String username,
+      Future<void> Function(int episode) changeEpisode) async {
     if (_connectionSessions.isClosed) {
       return;
     }
@@ -179,7 +174,7 @@ abstract class _PlayerSyncPlayController with Store {
                   message:
                       'SyncPlay: ${message['setBy'] ?? 'unknown'} switched to episode $episode',
                   duration: const Duration(seconds: 3));
-              changeEpisode(episode, currentRoad: currentRoad());
+              changeEpisode(episode);
             }
           }
         },

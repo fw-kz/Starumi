@@ -21,8 +21,7 @@ enum _SyncPlayDestination { create, join, server }
 Future<void> showSyncPlaySheet(
   BuildContext context, {
   required PlayerController playerController,
-  required Future<void> Function(int episode, {int currentRoad, int offset})
-      changeEpisode,
+  required Future<void> Function(int episode) changeEpisode,
 }) async {
   final _SyncPlayDestination? destination =
       await _showStep<_SyncPlayDestination>(
@@ -397,8 +396,7 @@ class _SyncPlayRoomSheet extends StatefulWidget {
 
   final bool isCreate;
   final PlayerController playerController;
-  final Future<void> Function(int episode, {int currentRoad, int offset})
-      changeEpisode;
+  final Future<void> Function(int episode) changeEpisode;
 
   @override
   State<_SyncPlayRoomSheet> createState() => _SyncPlayRoomSheetState();

@@ -117,6 +117,24 @@ mixin _$PlayerPlaybackController on _PlayerPlaybackController, Store {
     });
   }
 
+  late final _$failureAtom = Atom(
+    name: '_PlayerPlaybackController.failure',
+    context: context,
+  );
+
+  @override
+  String? get failure {
+    _$failureAtom.reportRead();
+    return super.failure;
+  }
+
+  @override
+  set failure(String? value) {
+    _$failureAtom.reportWrite(value, super.failure, () {
+      super.failure = value;
+    });
+  }
+
   late final _$currentPositionAtom = Atom(
     name: '_PlayerPlaybackController.currentPosition',
     context: context,
@@ -247,6 +265,7 @@ loading: ${loading},
 playing: ${playing},
 isBuffering: ${isBuffering},
 completed: ${completed},
+failure: ${failure},
 currentPosition: ${currentPosition},
 buffer: ${buffer},
 duration: ${duration},

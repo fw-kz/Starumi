@@ -29,3 +29,14 @@ Future<void> ensureDirectoryWritable(String directoryPath) async {
     }
   }
 }
+
+Future<File> moveFile(File file, String to) async {
+  try {
+    return await file.rename(to);
+  } on FileSystemException {
+    // Only within one volume can a file be renamed to another folder.
+    final moved = await file.copy(to);
+    await file.delete();
+    return moved;
+  }
+}

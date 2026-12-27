@@ -1,6 +1,4 @@
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/pages/download/download_controller.dart';
-import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/pages/route_error_page.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
@@ -24,8 +22,6 @@ final videoModule = createModule(
           args: args,
           playerController: context.read<PlayerController>(),
           videoPageController: context.read<VideoPageController>(),
-          historyController: inject<HistoryController>(),
-          downloadController: inject<DownloadController>(),
         );
       },
     );

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
@@ -207,9 +208,10 @@ class PanePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final navigator = PaneNavigator.of(context);
-    final canGoBack =
-        context.dependOnInheritedWidgetOfExactType<_PaneLevel>()!.level > 0;
+    // A page that isn't in a pane has nowhere to go.
+    final navigator = context.findAncestorStateOfType<PaneNavigatorState>();
+    final level = context.dependOnInheritedWidgetOfExactType<_PaneLevel>();
+    final canGoBack = navigator != null && level != null && level.level > 0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,11 +244,12 @@ class PanePage extends StatelessWidget {
                 ),
               ),
               ...actions,
-              PaneButton(
-                icon: SF.close,
-                label: 'Close',
-                onPressed: navigator.close,
-              ),
+              if (navigator != null)
+                PaneButton(
+                  icon: SF.close,
+                  label: 'Close',
+                  onPressed: navigator.close,
+                ),
             ],
           ),
         ),
@@ -415,6 +418,70 @@ class PaneDivider extends StatelessWidget {
       );
 }
 
+/// Small text between or below the sections, for what a row can't say.
+class PaneNote extends StatelessWidget {
+  const PaneNote(this.text, {super.key, this.isProblem = false});
+
+  final String text;
+
+  /// Red, and read out by VoiceOver as it appears.
+  final bool isProblem;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(30, 0, 30, 14),
+      child: Semantics(
+        liveRegion: isProblem,
+        child: Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: isProblem
+                ? theme.colorScheme.error
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The wide button that ends a page. It turns while its work goes on.
+class PaneAction extends StatelessWidget {
+  const PaneAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  final String label;
+
+  /// Null while it can't be pressed.
+  final VoidCallback? onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: FilledButton(
+        onPressed: busy ? null : onPressed,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(50),
+          textStyle: theme.textTheme.titleMedium,
+          shape: const StadiumBorder(),
+        ),
+        child: busy
+            ? const CupertinoActivityIndicator()
+            : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
+  }
+}
+
 /// For a widget that builds a [PaneRow] with an icon, so that the line above it
 /// starts at the title too.
 abstract interface class PaneIconRow {}
@@ -426,6 +493,7 @@ class PaneRow extends StatelessWidget {
     required this.title,
     required this.onPressed,
     this.icon,
+    this.detail,
     this.note,
     this.trailing,
     this.selected,
@@ -435,6 +503,9 @@ class PaneRow extends StatelessWidget {
   final String title;
   final VoidCallback onPressed;
   final IconData? icon;
+
+  /// A second line, small and grey, for what is too long for a [note].
+  final String? detail;
   final String? note;
   final Widget? trailing;
 
@@ -469,12 +540,25 @@ class PaneRow extends StatelessWidget {
                     const SizedBox(width: 13),
                   ],
                   Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          text.bodyLarge?.copyWith(color: colors.onSurface),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodyLarge
+                              ?.copyWith(color: colors.onSurface),
+                        ),
+                        if (detail != null)
+                          Text(
+                            detail!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                      ],
                     ),
                   ),
                   if (note != null)

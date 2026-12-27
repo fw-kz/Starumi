@@ -4,9 +4,6 @@ class ApiEndpoints {
   /// 当前版本
   static const String version = appBuildName ?? '0.0.0';
 
-  /// 规则API级别
-  static const int apiLevel = 10;
-
   /// 项目主页
   static const String projectUrl = "https://kazumi.app/";
 
@@ -15,17 +12,6 @@ class ApiEndpoints {
 
   /// 图标作者
   static const String iconUrl = "https://www.pixiv.net/users/66219277";
-
-  /// 规则仓库
-  static const String pluginShop =
-      'https://raw.githubusercontent.com/Predidit/KazumiRules/main/';
-
-  /// 规则仓库镜像
-  static const String ghProxyHost = 'gh-proxy.org';
-  static const String ghProxyMirror = 'https://$ghProxyHost/';
-  static const String ghfastMirror = 'https://ghfast.top/';
-  static const String gitcodeMirror =
-      'https://raw.gitcode.com/gh_mirrors/ka/KazumiRules/raw/main/';
 
   /// 在线升级
   static const String latestApp =

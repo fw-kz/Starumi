@@ -5,32 +5,31 @@ final class WatchStats {
   const WatchStats({
     this.watchedEpisodeCount = 0,
     this.watchedBangumiCount = 0,
-    this.downloadTaskCount = 0,
+    this.videoCount = 0,
   });
 
   final int watchedEpisodeCount;
   final int watchedBangumiCount;
-  final int downloadTaskCount;
+  final int videoCount;
 
   @override
   bool operator ==(Object other) =>
       other is WatchStats &&
       other.watchedEpisodeCount == watchedEpisodeCount &&
       other.watchedBangumiCount == watchedBangumiCount &&
-      other.downloadTaskCount == downloadTaskCount;
+      other.videoCount == videoCount;
 
   @override
   int get hashCode => Object.hash(
         watchedEpisodeCount,
         watchedBangumiCount,
-        downloadTaskCount,
+        videoCount,
       );
 
   factory WatchStats.from({
     required List<History> histories,
     required List<DownloadRecord> downloadRecords,
   }) {
-    // Deduplicate episodes across rules and online/offline histories.
     final watchedEpisodes = <(int, int)>{};
     final watchedBangumiIds = <int>{};
     for (final history in histories) {
@@ -45,11 +44,11 @@ final class WatchStats {
     return WatchStats(
       watchedEpisodeCount: watchedEpisodes.length,
       watchedBangumiCount: watchedBangumiIds.length,
-      // Count every download task, regardless of status.
-      downloadTaskCount: downloadRecords.fold(
-        0,
-        (count, record) => count + record.episodes.length,
-      ),
+      videoCount: {
+        for (final record in downloadRecords)
+          for (final episode in record.episodes.keys)
+            (record.bangumiId, episode),
+      }.length,
     );
   }
 }

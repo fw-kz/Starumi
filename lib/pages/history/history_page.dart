@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -10,9 +12,7 @@ import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/history/history_list_view.dart';
 import 'package:kazumi/pages/history/history_record_tile.dart';
-import 'package:kazumi/services/player/history_playback_service.dart';
-import 'package:kazumi/services/plugin/rule_engine_models.dart'
-    show RuleCancelToken;
+import 'package:kazumi/pages/videos/play_episode.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
 class HistoryPage extends StatefulWidget {
@@ -60,7 +60,7 @@ class _HistoryPageState extends State<HistoryPage> {
         icon: const SFIcon(SF.trash),
         title: const Text('Clear history?'),
         content: Text(
-            'This deletes all ${widget.controller.histories.length} history items, online and downloaded. It can\'t be undone.'),
+            'This deletes all ${widget.controller.histories.length} history items. It can\'t be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -180,31 +180,14 @@ class _HistoryCard extends StatefulWidget {
   State<_HistoryCard> createState() => _HistoryCardState();
 }
 
-class _HistoryCardState extends State<_HistoryCard> with KazumiDialogOwner {
+class _HistoryCardState extends State<_HistoryCard> {
   final CollectController _collectController = inject<CollectController>();
-  final HistoryPlaybackService _playbackService =
-      inject<HistoryPlaybackService>();
   bool _updatingCollect = false;
 
-  Future<void> _play() async {
-    if (widget.editing || widget.busy || dialogs.isRunning) return;
-    await dialogs.run((task) async {
-      final cancelToken = RuleCancelToken();
-      final result = await task.loading(
-        message: 'Loading',
-        barrierDismissible: false,
-        onCancel: cancelToken.cancel,
-        action: () =>
-            _playbackService.open(widget.history, cancelToken: cancelToken),
-      );
-      switch (result) {
-        case HistoryPlaybackReady(:final args):
-          task.withContext(
-              (context) => context.pushNamed('/video/', arguments: args));
-        case HistoryPlaybackUnavailable(:final reason):
-          KazumiDialog.showToast(message: reason);
-      }
-    }, errorMessage: 'Can\'t resume right now. Try again later');
+  void _play() {
+    if (widget.editing || widget.busy) return;
+    unawaited(playEpisode(context, widget.history.bangumiItem,
+        episode: widget.history.lastWatchEpisode));
   }
 
   Future<void> _changeCollect(CollectType type) async {

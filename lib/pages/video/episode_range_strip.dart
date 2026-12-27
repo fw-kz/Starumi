@@ -45,6 +45,7 @@ class EpisodeRangeStrip extends StatefulWidget {
     super.key,
     required this.height,
     required this.ranges,
+    required this.labelOf,
     required this.selectedIndex,
     required this.activeRangeIndex,
     required this.onSelected,
@@ -52,6 +53,7 @@ class EpisodeRangeStrip extends StatefulWidget {
 
   final double height;
   final EpisodeRanges ranges;
+  final String Function(EpisodeRange range) labelOf;
   final int selectedIndex;
   final int? activeRangeIndex;
   final ValueChanged<int> onSelected;
@@ -151,7 +153,7 @@ class EpisodeRangeStripState extends State<EpisodeRangeStrip> {
                 ),
                 child: _RangePill(
                   key: ValueKey('range-pill-$index'),
-                  label: '${bounds.start}–${bounds.end}',
+                  label: widget.labelOf(bounds),
                   selected: index == widget.selectedIndex,
                   showDot: index == widget.activeRangeIndex &&
                       index != widget.selectedIndex,

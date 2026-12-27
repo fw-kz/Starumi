@@ -14,6 +14,7 @@ import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
+import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 
 /// The controls on the picture, all of them clear glass.
@@ -473,6 +474,11 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   () => widget.openPane(PlayerPane.upscaling),
                 ),
                 Observer(builder: (context) => _speedButton()),
+                _action(
+                  SF.captions,
+                  'Audio and subtitles',
+                  () => widget.openPane(PlayerPane.tracks),
+                ),
                 GlassMenu(
                   onOpen: _menuOpened,
                   onClose: _menuClosed,
@@ -522,23 +528,20 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
 
   Widget _title() {
     final text = Theme.of(context).textTheme;
-    final selected = videoPageController.selectedEpisode;
-    final episode =
-        videoPageController.resolveEpisode(selected)?.displayTitle ?? '';
+    final episode = videoPageController.selectedEpisode;
     return Padding(
       padding: const EdgeInsets.only(left: 6, bottom: 1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (episode.isNotEmpty)
-            Text(
-              episode,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.titleSmall
-                  ?.copyWith(color: const Color(0xB3FFFFFF), shadows: _shade),
-            ),
+          Text(
+            episodeTitle(episode, videoPageController.nameOf(episode)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleSmall
+                ?.copyWith(color: const Color(0xB3FFFFFF), shadows: _shade),
+          ),
           Text(
             videoPageController.title,
             maxLines: 1,

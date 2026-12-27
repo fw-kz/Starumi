@@ -6,7 +6,6 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
 import 'package:kazumi/bean/card/network_img_layer.dart';
-import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/collect_button.dart';
 import 'package:kazumi/bean/widget/glass.dart';
@@ -18,8 +17,6 @@ import 'package:kazumi/pages/info/info_actions_menu.dart';
 import 'package:kazumi/pages/info/info_controller.dart';
 import 'package:kazumi/pages/info/info_tabview.dart';
 import 'package:kazumi/pages/info/rating_review_dialog.dart';
-import 'package:kazumi/pages/info/source_sheet.dart';
-import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/bean/widget/artwork_fade.dart';
@@ -27,9 +24,8 @@ import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/info/episode_section.dart';
-import 'package:kazumi/services/player/history_playback_service.dart';
-import 'package:kazumi/services/plugin/rule_engine_models.dart'
-    show RuleCancelToken;
+import 'package:kazumi/pages/videos/play_episode.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
@@ -39,12 +35,10 @@ class InfoPage extends StatefulWidget {
     super.key,
     required this.inputBangumiItem,
     required this.infoController,
-    required this.pluginsController,
   });
 
   final BangumiItem inputBangumiItem;
   final InfoController infoController;
-  final PluginsController pluginsController;
 
   @override
   State<InfoPage> createState() => _InfoPageState();
@@ -77,7 +71,7 @@ class _InfoPageState extends State<InfoPage>
   bool _showBangumiInfoSkeleton = false;
 
   final _historyController = inject<HistoryController>();
-  final _playback = inject<HistoryPlaybackService>();
+  final _videosController = inject<VideosController>();
   List<EpisodeInfo>? _episodes;
   bool _newestFirst = false;
 
@@ -240,7 +234,6 @@ class _InfoPageState extends State<InfoPage>
     infoController.clearComments();
     infoController.staffList.clear();
     infoController.clearRelations();
-    infoController.pluginSearchResponseList.clear();
     if (_needsBangumiInfoRefresh(infoController.bangumiItem)) {
       _showBangumiInfoSkeleton = true;
       _loadBangumiInfo().whenComplete(() {
@@ -296,7 +289,6 @@ class _InfoPageState extends State<InfoPage>
     infoController.clearComments();
     infoController.staffList.clear();
     infoController.clearRelations();
-    infoController.pluginSearchResponseList.clear();
     infoTabController.dispose();
     super.dispose();
   }
@@ -326,81 +318,32 @@ class _InfoPageState extends State<InfoPage>
 
   Future<void> _loadEpisodes() async {
     final item = infoController.bangumiItem;
-    final total =
-        int.tryParse(RegExp(r'^\d+').stringMatch(item.info) ?? '');
-    final episodes = await ShowDetailsService.episodes(item.id, total: total);
+    final episodes =
+        await ShowDetailsService.episodes(item.id, total: item.episodeCount);
     await _opened;
     if (mounted) setState(() => _episodes = episodes);
   }
 
-  /// This show's history, newest first.
-  List<History> get _history => [
-        for (final history in _historyController.histories)
-          if (history.bangumiItem.id == infoController.bangumiItem.id) history,
-      ];
+  int get _showId => infoController.bangumiItem.id;
 
-  /// Where it was last streamed from, if that source is still installed.
-  History? get _lastSource => _history
-      .where((history) =>
-          HistoryEntryKind.normalize(history.entryKind) ==
-              HistoryEntryKind.online &&
-          widget.pluginsController.pluginList
-              .any((plugin) => plugin.name == history.adapterName))
+  History? get _history => _historyController.histories
+      .where((history) => history.bangumiItem.id == _showId)
       .firstOrNull;
 
-  WatchedEpisodes get _watched {
-    final history = _history;
-    return WatchedEpisodes(
-      watched: {for (final entry in history) ...entry.progresses.keys},
-      last: history.firstOrNull?.lastWatchEpisode,
-    );
+  /// The episodes that are out, and any others that have a video.
+  List<EpisodeInfo>? _listed(Set<int> playable) {
+    final episodes = _episodes;
+    if (episodes == null) return null;
+    final known = {for (final episode in episodes) episode.number};
+    return [
+      ...episodes,
+      for (final number in playable)
+        if (!known.contains(number)) EpisodeInfo(number: number),
+    ]..sort((a, b) => a.number.compareTo(b.number));
   }
 
-  /// Plays from the source used last time, or asks which one to use.
-  Future<void> _play([int? episode]) async {
-    final last = _lastSource;
-    if (last == null) return _chooseSource(episode);
-    if (dialogs.isRunning) return;
-    await dialogs.run((task) async {
-      final cancelToken = RuleCancelToken();
-      final result = await task.loading(
-        message: 'Loading',
-        onCancel: cancelToken.cancel,
-        action: () => _playback.open(last,
-            cancelToken: cancelToken, episode: episode),
-      );
-      switch (result) {
-        case HistoryPlaybackReady(:final args):
-          task.withContext(
-              (context) => context.pushNamed('/video/', arguments: args));
-        case HistoryPlaybackUnavailable():
-          KazumiDialog.showToast(
-              message: '${last.adapterName} didn\'t answer. Choose another source');
-          _chooseSource(episode);
-      }
-    }, errorMessage: 'Can\'t play right now. Try again later');
-  }
-
-  void _chooseSource([int? episode]) {
-    if (widget.pluginsController.pluginList.isEmpty) {
-      KazumiDialog.showToast(
-        message: 'Add a community source to start watching',
-        showActionButton: true,
-        actionLabel: 'Add source',
-        onActionPressed: () {
-          if (mounted) context.pushNamed('/settings/plugin/');
-        },
-        duration: const Duration(seconds: 4),
-      );
-      return;
-    }
-    showAdaptiveBottomSheet<void>(
-      context: context,
-      maxHeightFactor: 0.88,
-      builder: (_) =>
-          SourceSheet(infoController: infoController, episode: episode),
-    );
-  }
+  void _play([int? episode]) => unawaited(
+      playEpisode(context, infoController.bangumiItem, episode: episode));
 
   /// AniList gives most covers a colour; the rest are read from the picture.
   Future<void> _findPalette() async {
@@ -544,15 +487,23 @@ class _InfoPageState extends State<InfoPage>
             loadRelations: loadRelations,
             isLoading: showBangumiInfoSkeleton,
             episodeList: SliverLayoutBuilder(
-              builder: (_, constraints) => SliverEpisodes(
-                episodes: _episodes,
-                watched: _watched,
-                newestFirst: _newestFirst,
-                inset: ((constraints.crossAxisExtent - 950) / 2)
-                    .clamp(AppDesign.pageInset, double.infinity),
-                onPlay: _play,
-                onSort: () => setState(() => _newestFirst = !_newestFirst),
-                onChangeSource: _chooseSource,
+              builder: (_, constraints) => Observer(
+                builder: (context) {
+                  final playable = {..._videosController.playableOf(_showId)};
+                  return SliverEpisodes(
+                    episodes: _listed(playable),
+                    history: _history,
+                    playable: playable,
+                    newestFirst: _newestFirst,
+                    inset: ((constraints.crossAxisExtent - 950) / 2)
+                        .clamp(AppDesign.pageInset, double.infinity),
+                    onPlay: _play,
+                    onSort: () =>
+                        setState(() => _newestFirst = !_newestFirst),
+                    onAdd: () => unawaited(
+                        addVideos(context, infoController.bangumiItem)),
+                  );
+                },
               ),
             ),
           );
@@ -563,8 +514,13 @@ class _InfoPageState extends State<InfoPage>
   }
 
   String get _playLabel {
-    final last = _history.firstOrNull?.lastWatchEpisode;
-    return last == null ? 'Play' : 'Resume episode $last';
+    final history = _history;
+    if (history == null) return 'Play';
+    final episode =
+        episodeToPlay(history, _videosController.playableOf(_showId))!;
+    return episode == history.lastWatchEpisode && !isWatched(history, episode)
+        ? 'Resume episode $episode'
+        : 'Play episode $episode';
   }
 }
 

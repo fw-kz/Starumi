@@ -97,18 +97,7 @@ class _UpscalingPaneState extends State<UpscalingPane> {
                 alignment: Alignment.topLeft,
                 child: _result == null
                     ? const SizedBox(width: double.infinity)
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(30, 0, 30, 14),
-                        child: Text(
-                          _result!,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                        ),
-                      ),
+                    : PaneNote(_result!),
               ),
               if (Coloured.supported) ...[
                 const SizedBox(height: 2),

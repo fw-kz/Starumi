@@ -3,7 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/services/player/external_playback_launcher.dart';
+import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/services/player/external_player.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_seek_controller.dart';
@@ -40,7 +41,6 @@ class PlayerController implements Disposable {
   late final PlayerSyncPlayController syncplay = PlayerSyncPlayController(
     bangumiId: () => bangumiId,
     currentEpisode: () => currentEpisode,
-    currentRoad: () => currentRoad,
     playing: () => playback.playing,
     currentPosition: () => playback.currentPosition,
     playerPosition: () => playback.playerPosition,
@@ -55,16 +55,9 @@ class PlayerController implements Disposable {
     play: play,
     onSeekCompleted: _onSeekCompleted,
   );
-  late final ExternalPlaybackLauncher externalPlayback =
-      ExternalPlaybackLauncher(
-    videoUrl: () => videoUrl,
-    referer: () => referer,
-  );
 
   late int bangumiId;
   late int currentEpisode;
-  late int currentRoad;
-  late String referer;
   String? coverUrl;
   String videoUrl = '';
   String _bangumiName = '';
@@ -123,11 +116,8 @@ class PlayerController implements Disposable {
   }
 
   /// Describes [videoUrl], not the episode the page may still be resolving.
-  String get mediaTitle {
-    final episode =
-        _episodeTitle.isNotEmpty ? _episodeTitle : 'Episode $currentEpisode';
-    return _bangumiName.isEmpty ? episode : '$_bangumiName · $episode';
-  }
+  String get mediaTitle =>
+      _bangumiName.isEmpty ? _episodeTitle : '$_bangumiName · $_episodeTitle';
 
   Future<bool> init(PlaybackInitParams params) async {
     if (_initializations.isClosed) {
@@ -136,13 +126,11 @@ class PlayerController implements Disposable {
     final initialization = _initializations.begin();
 
     videoUrl = params.videoUrl;
-    _bangumiName = params.bangumiName ?? '';
-    _episodeTitle = params.episodeTitle.trim();
+    _bangumiName = params.bangumiName;
+    _episodeTitle = params.episodeTitle;
     isLocalPlayback = params.isLocalPlayback;
     bangumiId = params.bangumiId;
     currentEpisode = params.episode;
-    currentRoad = params.currentRoad;
-    referer = params.referer;
 
     KazumiLogger().i(
         'PlayerController: ${params.isLocalPlayback ? "local" : "online"} playback, url: ${params.videoUrl}');
@@ -169,11 +157,9 @@ class PlayerController implements Disposable {
     final Player? player;
     try {
       player = await playback.createVideoController(
-        params.httpHeaders,
-        params.adBlockerEnabled,
         canInstall: () => initialization.isActive,
         offset: params.offset,
-        videoSourceFormat: params.videoSourceFormat,
+        subtitleFolder: params.subtitleFolder,
       );
     } catch (e) {
       if (initialization.isStale) {
@@ -393,14 +379,17 @@ class PlayerController implements Disposable {
   }
 
   Future<void> launchExternalPlayer() async {
-    await externalPlayback.launch();
+    KazumiDialog.showToast(message: 'Opening Apple\'s player');
+    if (await ExternalPlayer.open(videoUrl)) {
+      await pause();
+    } else {
+      KazumiDialog.showToast(
+          message: 'Apple\'s player can\'t open this kind of video');
+    }
   }
 
-  Future<void> createSyncPlayRoom(
-      String room,
-      String username,
-      Future<void> Function(int episode, {int currentRoad, int offset})
-          changeEpisode) async {
+  Future<void> createSyncPlayRoom(String room, String username,
+      Future<void> Function(int episode) changeEpisode) async {
     await syncplay.createRoom(
       room,
       username,

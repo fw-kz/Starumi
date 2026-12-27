@@ -6,7 +6,6 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/card/continue_card.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
-import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/genre_pill.dart';
 import 'package:kazumi/bean/widget/load_failed_view.dart';
@@ -22,9 +21,8 @@ import 'package:kazumi/pages/popular/discover_controller.dart';
 import 'package:kazumi/pages/popular/discover_rows.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
 import 'package:kazumi/pages/popular/featured_card.dart';
-import 'package:kazumi/services/player/history_playback_service.dart';
-import 'package:kazumi/services/plugin/rule_engine_models.dart'
-    show RuleCancelToken;
+import 'package:kazumi/pages/videos/play_episode.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
 
@@ -34,20 +32,20 @@ class PopularPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.historyController,
-    required this.playbackService,
+    required this.videosController,
     required this.news,
   });
 
   final DiscoverController controller;
   final HistoryController historyController;
-  final HistoryPlaybackService playbackService;
+  final VideosController videosController;
   final EpisodeNews news;
 
   @override
   State<PopularPage> createState() => _PopularPageState();
 }
 
-class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
+class _PopularPageState extends State<PopularPage> {
   late final ScrollController _scroll;
   final _scrolled = ValueNotifier<double>(0);
   final _glow = ValueNotifier<Color>(ShowPalette.neutral.glow);
@@ -94,31 +92,16 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
     _scrolled.value = _scroll.offset;
   }
 
-  Future<void> _resume(History history) async {
-    if (dialogs.isRunning) return;
-    await dialogs.run((task) async {
-      final cancelToken = RuleCancelToken();
-      final result = await task.loading(
-        message: 'Loading',
-        onCancel: cancelToken.cancel,
-        action: () =>
-            widget.playbackService.open(history, cancelToken: cancelToken),
-      );
-      switch (result) {
-        case HistoryPlaybackReady(:final args):
-          task.withContext(
-              (context) => context.pushNamed('/video/', arguments: args));
-        case HistoryPlaybackUnavailable(:final reason):
-          KazumiDialog.showToast(message: reason);
-      }
-    }, errorMessage: 'Can\'t resume right now. Try again later');
-  }
+  /// Which episode comes next of a show that was started.
+  int _nextOf(History history) => episodeToPlay(history,
+      widget.videosController.playableOf(history.bangumiItem.id))!;
+
+  void _resume(History history) => unawaited(playEpisode(
+      context, history.bangumiItem, episode: _nextOf(history)));
 
   /// Carries on where a started show was left, or opens its page.
   void _play(BangumiItem item) {
-    final started = widget.historyController.histories
-        .where((history) => history.bangumiItem.id == item.id)
-        .firstOrNull;
+    final started = widget.historyController.historyOf(item.id);
     if (started != null) {
       _resume(started);
     } else {
@@ -224,9 +207,12 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
                           itemCount: history.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(width: AppDesign.posterSpacing),
-                          itemBuilder: (_, index) => ContinueCard(
-                            history: history[index],
-                            onTap: () => _resume(history[index]),
+                          itemBuilder: (_, index) => Observer(
+                            builder: (context) => ContinueCard(
+                              show: history[index].bangumiItem,
+                              episode: _nextOf(history[index]),
+                              onTap: () => _resume(history[index]),
+                            ),
                           ),
                         ),
                       ),
@@ -357,9 +343,9 @@ class _TopBar extends StatelessWidget {
             const StarLogo(size: 42),
             const Spacer(),
             IconButton(
-              tooltip: 'Downloads',
-              onPressed: () => context.pushNamed('/settings/download/'),
-              icon: const SFIcon(SF.download, size: 27, color: Colors.white),
+              tooltip: 'My videos',
+              onPressed: () => context.pushNamed('/settings/videos/'),
+              icon: const SFIcon(SF.videos, size: 27, color: Colors.white),
             ),
             ListenableBuilder(
               listenable: news,

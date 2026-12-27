@@ -21,44 +21,27 @@ abstract class _HistoryController with Store {
     histories.addAll(temp);
   }
 
-  Future<void> updateHistory(
-    PlaybackHistoryIdentity identity,
-    Duration progress, {
+  Future<void> updateHistory({
+    required BangumiItem show,
+    required int episode,
+    required String episodeName,
+    required Duration progress,
     Duration duration = Duration.zero,
   }) async {
     await _historyRepository.updateHistory(
-      identity: identity,
+      show: show,
+      episode: episode,
+      episodeName: episodeName,
       progress: progress,
       duration: duration,
     );
     init();
   }
 
-  Progress? lastWatching(
-    BangumiItem bangumiItem,
-    String adapterName, {
-    String entryKind = HistoryEntryKind.online,
-  }) {
-    return _historyRepository.getLastWatchingProgress(
-      bangumiItem,
-      adapterName,
-      entryKind: entryKind,
-    );
-  }
+  History? historyOf(int showId) => _historyRepository.getHistory(showId);
 
-  Progress? findProgress(
-    BangumiItem bangumiItem,
-    String adapterName,
-    int episode, {
-    String entryKind = HistoryEntryKind.online,
-  }) {
-    return _historyRepository.findProgress(
-      bangumiItem,
-      adapterName,
-      episode,
-      entryKind: entryKind,
-    );
-  }
+  Progress? findProgress(int showId, int episode) =>
+      _historyRepository.findProgress(showId, episode);
 
   Future<void> deleteHistory(History history) async {
     await _historyRepository.deleteHistory(history);

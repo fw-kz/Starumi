@@ -27,7 +27,6 @@ class _HistoryListViewState extends State<HistoryListView> {
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _scrollController = ScrollController();
-  HistorySourceFilter _source = HistorySourceFilter.all;
   String _query = '';
 
   @override
@@ -38,31 +37,21 @@ class _HistoryListViewState extends State<HistoryListView> {
     super.dispose();
   }
 
-  void _updateFilters(VoidCallback update) {
-    setState(update);
+  void _search(String query) {
+    setState(() => _query = query);
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
 
   void _clearSearch() {
     _searchController.clear();
-    _updateFilters(() => _query = '');
-  }
-
-  void _resetFilters() {
-    _searchController.clear();
-    _updateFilters(() {
-      _query = '';
-      _source = HistorySourceFilter.all;
-    });
-    _searchFocus.unfocus();
+    _search('');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final groups =
-        groupHistoryEntries(widget.entries, query: _query, source: _source);
+    final groups = groupHistoryEntries(widget.entries, query: _query);
     // Separate sliver delegates eagerly lay out the first card of every date.
     final rows = <_HistoryListRow>[
       for (final group in groups) ...[
@@ -76,8 +65,7 @@ class _HistoryListViewState extends State<HistoryListView> {
     };
     final count =
         groups.fold<int>(0, (total, group) => total + group.entries.length);
-    final filtered =
-        _query.trim().isNotEmpty || _source != HistorySourceFilter.all;
+    final filtered = _query.trim().isNotEmpty;
     final now = DateTime.now();
     const searchBorder = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(28)),
@@ -123,7 +111,7 @@ class _HistoryListViewState extends State<HistoryListView> {
                             focusNode: _searchFocus,
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
-                              hintText: 'Search by title or source',
+                              hintText: 'Search by title',
                               prefixIcon: const SFIcon(SF.search),
                               suffixIcon: _query.isEmpty
                                   ? null
@@ -144,18 +132,8 @@ class _HistoryListViewState extends State<HistoryListView> {
                                     BorderSide(color: colors.primary, width: 2),
                               ),
                             ),
-                            onChanged: (value) =>
-                                _updateFilters(() => _query = value),
+                            onChanged: _search,
                             onSubmitted: (_) => _searchFocus.unfocus(),
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final source in HistorySourceFilter.values)
-                                _filter(source),
-                            ],
                           ),
                           const SizedBox(height: 20),
                           Semantics(
@@ -232,61 +210,6 @@ class _HistoryListViewState extends State<HistoryListView> {
     );
   }
 
-  Widget _filter(HistorySourceFilter source) {
-    final theme = Theme.of(context);
-    final selected = _source == source;
-    final colors = theme.colorScheme;
-    final shape = BorderRadius.circular(selected ? 20 : 12);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 250),
-        curve: Curves.easeInOutCubicEmphasized,
-        decoration: BoxDecoration(
-          color:
-              selected ? colors.secondaryContainer : colors.surfaceContainerLow,
-          borderRadius: shape,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _updateFilters(() => _source = source),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (selected) ...[
-                      SFIcon(SF.check,
-                          size: 18, color: colors.onSecondaryContainer),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(source.label,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: selected
-                              ? colors.onSecondaryContainer
-                              : colors.onSurfaceVariant,
-                        )),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _emptyState(bool filtered) {
     return GeneralEmptyState(
       icon: filtered ? SF.searchNone : SF.history,
@@ -294,7 +217,10 @@ class _HistoryListViewState extends State<HistoryListView> {
       actions: [
         if (filtered)
           StateActionButton.tonal(
-            onPressed: _resetFilters,
+            onPressed: () {
+              _clearSearch();
+              _searchFocus.unfocus();
+            },
             text: 'Show all history',
           ),
       ],

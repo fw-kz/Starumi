@@ -41,16 +41,6 @@ const List<_SettingsGroup> _settingsGroups = [
         icon: SF.playCircle,
         path: '/settings/player',
       ),
-    ],
-  ),
-  _SettingsGroup(
-    title: 'Content',
-    categories: [
-      _SettingsCategory(
-        label: 'Community sources',
-        icon: SF.puzzle,
-        path: '/settings/plugin',
-      ),
       _SettingsCategory(
         label: 'Downloads',
         icon: SF.downloads,
@@ -86,11 +76,6 @@ const List<_SettingsGroup> _settingsGroups = [
   _SettingsGroup(
     title: 'Other',
     categories: [
-      _SettingsCategory(
-        label: 'Updates',
-        icon: SF.update,
-        path: '/settings/update',
-      ),
       _SettingsCategory(
         label: 'Storage and logs',
         icon: SF.storage,
@@ -296,7 +281,6 @@ class SettingsIndexPage extends StatelessWidget {
     ModalRoute.isCurrentOf(context);
     return {
         '/settings/theme': SettingsSummary.theme(),
-        '/settings/plugin': SettingsSummary.sources(),
         '/settings/download-settings': SettingsSummary.parallelDownloads(),
         '/settings/interface': SettingsSummary.library(),
         '/settings/sync': SettingsSummary.sync(),

@@ -4,7 +4,6 @@ import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/bangumi_relation.dart';
 import 'package:kazumi/modules/bangumi/bangumi_review.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
-import 'package:kazumi/modules/search/plugin_search_module.dart';
 import 'package:kazumi/request/apis/bangumi_api.dart';
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/utils/async_session.dart';
@@ -33,12 +32,6 @@ abstract class _InfoController with Store {
 
   @observable
   bool isLoading = false;
-
-  @observable
-  var pluginSearchResponseList = ObservableList<PluginSearchResponse>();
-
-  @observable
-  var pluginSearchStatus = ObservableMap<String, PluginSearchStatus>();
 
   @observable
   var commentsList = ObservableList<CommentItem>();

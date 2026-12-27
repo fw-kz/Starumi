@@ -9,8 +9,6 @@ class DioFactory {
 
   static Dio? _apiDio;
   static Dio? _bangumiDio;
-  static Dio? _rulesRepoDio;
-  static Dio? _pluginDio;
   static Dio? _downloadDio;
 
   static Dio get apiDio => _apiDio ??= _create(
@@ -22,20 +20,6 @@ class DioFactory {
     NetworkConfig.fromSettings(),
     defaultHeaders: {'referer': ''},
     ech: true,
-  );
-
-  static Dio get rulesRepoDio => _rulesRepoDio ??= _create(
-    NetworkConfig.fromSettings(),
-    defaultHeaders: {'user-agent': getRandomUA()},
-    ech: true,
-  );
-
-  static Dio get pluginDio => _pluginDio ??= _create(
-    NetworkConfig.fromSettings(),
-    defaultHeaders: {
-      'user-agent': getRandomUA(),
-      'accept-language': getRandomAcceptedLanguage(),
-    },
   );
 
   static Dio get downloadDio => _downloadDio ??= _create(
@@ -54,13 +38,9 @@ class DioFactory {
     // Retire old adapters without interrupting requests already in flight.
     _apiDio?.close();
     _bangumiDio?.close();
-    _rulesRepoDio?.close();
-    _pluginDio?.close();
     _downloadDio?.close();
     _apiDio = null;
     _bangumiDio = null;
-    _rulesRepoDio = null;
-    _pluginDio = null;
     _downloadDio = null;
   }
 

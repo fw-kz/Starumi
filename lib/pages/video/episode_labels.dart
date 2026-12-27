@@ -1,56 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/download/download_module.dart';
-import 'package:kazumi/modules/roads/road_module.dart';
 
-String serverName(List<Road> roads, int index) {
-  if (index < 0 || index >= roads.length) return 'No servers';
-  final name = roads[index].name.trim();
-  return name.isEmpty ? 'Server ${index + 1}' : name;
+/// "5. The Journey's End" where there is one line for an episode, or
+/// "Episode 5" when nobody has named it.
+String episodeLine(int number, String name) =>
+    name.isEmpty ? 'Episode $number' : '$number. $name';
+
+/// "Episode 5 · The Journey's End" where it stands by itself.
+String episodeTitle(int number, String name) =>
+    name.isEmpty ? 'Episode $number' : 'Episode $number · $name';
+
+/// [name] without the ones that only repeat the number, as the sources of
+/// before 0.8.1 wrote them.
+String properEpisodeName(int number, String name) {
+  final trimmed = name.trim();
+  return RegExp('^\\D*0*$number\\D*\$').hasMatch(trimmed) ? '' : trimmed;
 }
 
-/// What the source calls an episode, counted from 1.
-String episodeLabel(Road road, int episode) {
-  final index = episode - 1;
-  if (index >= 0 && index < road.identifier.length) {
-    final name = road.identifier[index].trim();
-    if (name.isNotEmpty) return name;
-  }
-  return 'Episode $episode';
-}
+int downloadPercent(DownloadEpisode episode) =>
+    (episode.progressPercent.clamp(0, 1) * 100).round();
 
-int downloadPercent(DownloadEpisode? download) =>
-    ((download?.progressPercent ?? 0).clamp(0, 1) * 100).round();
+(IconData, Color) downloadStatusIcon(int status, ColorScheme colors) =>
+    switch (status) {
+      DownloadStatus.completed => (SF.checkFill, colors.primary),
+      DownloadStatus.linked => (SF.link, colors.onSurfaceVariant),
+      DownloadStatus.failed => (SF.alert, colors.error),
+      DownloadStatus.paused => (SF.pauseCircle, colors.onSurfaceVariant),
+      _ => (SF.clock, colors.onSurfaceVariant),
+    };
 
-(IconData, Color) downloadStatusIcon(int status, ColorScheme colors) {
-  return switch (status) {
-    DownloadStatus.completed => (
-        SF.checkFill,
-        colors.primary,
-      ),
-    DownloadStatus.failed => (
-        SF.alert,
-        colors.error,
-      ),
-    DownloadStatus.paused => (
-        SF.pauseCircle,
-        colors.onSurfaceVariant,
-      ),
-    _ => (
-        SF.clock,
-        colors.onSurfaceVariant,
-      ),
-  };
-}
-
-String? downloadStatusLabel(int? status, DownloadEpisode? download) {
-  return switch (status) {
-    DownloadStatus.completed => 'Downloaded',
-    DownloadStatus.downloading => 'Downloading ${downloadPercent(download)}%',
-    DownloadStatus.failed => 'Download failed',
-    DownloadStatus.paused => 'Download paused',
-    DownloadStatus.pending => 'Waiting to download',
-    DownloadStatus.resolving => 'Finding video',
-    _ => null,
-  };
-}
+String downloadStatusLabel(DownloadEpisode episode) =>
+    switch (episode.status) {
+      DownloadStatus.completed => 'On this iPhone',
+      DownloadStatus.linked => 'Plays from a link',
+      DownloadStatus.downloading => 'Downloading ${downloadPercent(episode)}%',
+      DownloadStatus.failed => 'Download failed',
+      DownloadStatus.paused => 'Download paused',
+      _ => 'Waiting to download',
+    };

@@ -14,72 +14,15 @@ class HistoryEntryKind {
   HistoryEntryKind._();
 }
 
-class PlaybackHistoryIdentity {
-  const PlaybackHistoryIdentity({
-    required this.bangumiItem,
-    required this.pluginName,
-    required this.episodeNumber,
-    required this.episodeTitle,
-    required this.road,
-    required this.entryKind,
-    this.onlineBangumiSrc = '',
-    this.episodePageUrl = '',
-  });
-
-  final BangumiItem bangumiItem;
-  final String pluginName;
-  final int episodeNumber;
-  final String episodeTitle;
-  final int road;
-  final String entryKind;
-  final String onlineBangumiSrc;
-  final String episodePageUrl;
-
-  bool get canRecord => pluginName.isNotEmpty && episodeNumber > 0;
-
-  factory PlaybackHistoryIdentity.online({
-    required BangumiItem bangumiItem,
-    required String pluginName,
-    required int episodeNumber,
-    required String episodeTitle,
-    required int road,
-    required String onlineBangumiSrc,
-    required String episodePageUrl,
-  }) {
-    return PlaybackHistoryIdentity(
-      bangumiItem: bangumiItem,
-      pluginName: pluginName,
-      episodeNumber: episodeNumber,
-      episodeTitle: episodeTitle,
-      road: road,
-      entryKind: HistoryEntryKind.online,
-      onlineBangumiSrc: onlineBangumiSrc,
-      episodePageUrl: episodePageUrl,
-    );
-  }
-
-  factory PlaybackHistoryIdentity.offline({
-    required BangumiItem bangumiItem,
-    required String pluginName,
-    required int episodeNumber,
-    required String episodeTitle,
-    required int road,
-    required String episodePageUrl,
-  }) {
-    return PlaybackHistoryIdentity(
-      bangumiItem: bangumiItem,
-      pluginName: pluginName,
-      episodeNumber: episodeNumber,
-      episodeTitle: episodeTitle,
-      road: road,
-      entryKind: HistoryEntryKind.offline,
-      episodePageUrl: episodePageUrl,
-    );
-  }
-}
-
+/// How far a show was watched.
+///
+/// There was an entry for every source a show was watched from until 0.8.1.
+/// `HistoryRepository` tells them as one.
 @HiveType(typeId: 1)
 class History {
+  /// The [adapterName] of everything watched since the sources went.
+  static const own = 'own';
+
   @HiveField(0)
   Map<int, Progress> progresses = {};
 

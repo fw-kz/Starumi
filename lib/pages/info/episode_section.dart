@@ -1,38 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/services/show_details_service.dart';
 
-/// How far through a show someone is.
-class WatchedEpisodes {
-  const WatchedEpisodes({this.watched = const {}, this.last});
-
-  final Set<int> watched;
-
-  /// The one watched most recently.
-  final int? last;
-}
-
-/// "Episodes · 28", then each one with a round play button.
+/// "Episodes · 28", then each one with a round button to play it, or to add a
+/// video first.
 class SliverEpisodes extends StatelessWidget {
   const SliverEpisodes({
     super.key,
     required this.episodes,
-    required this.watched,
+    required this.history,
+    required this.playable,
     required this.newestFirst,
     required this.inset,
     required this.onPlay,
     required this.onSort,
-    required this.onChangeSource,
+    required this.onAdd,
   });
 
   /// Null while loading.
   final List<EpisodeInfo>? episodes;
-  final WatchedEpisodes watched;
+
+  /// How far through the show someone is.
+  final History? history;
+
+  /// The episodes that have a video.
+  final Set<int> playable;
   final bool newestFirst;
   final double inset;
   final ValueChanged<int> onPlay;
   final VoidCallback onSort;
-  final VoidCallback onChangeSource;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -70,9 +68,9 @@ class SliverEpisodes extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Choose a source',
-                    onPressed: onChangeSource,
-                    icon: SFIcon(SF.swap, size: 21, color: colors.onSurface),
+                    tooltip: 'Add videos',
+                    onPressed: onAdd,
+                    icon: SFIcon(SF.plus, size: 22, color: colors.onSurface),
                   ),
                   IconButton(
                     tooltip: newestFirst ? 'Oldest first' : 'Newest first',
@@ -119,8 +117,10 @@ class SliverEpisodes extends StatelessWidget {
                     newestFirst ? episodes.length - 1 - index : index];
                 return _EpisodeRow(
                   episode: episode,
-                  watched: watched.watched.contains(episode.number),
-                  last: watched.last == episode.number,
+                  watched:
+                      history?.progresses.containsKey(episode.number) ?? false,
+                  last: history?.lastWatchEpisode == episode.number,
+                  playable: playable.contains(episode.number),
                   onPlay: () => onPlay(episode.number),
                 );
               },
@@ -136,12 +136,14 @@ class _EpisodeRow extends StatelessWidget {
     required this.episode,
     required this.watched,
     required this.last,
+    required this.playable,
     required this.onPlay,
   });
 
   final EpisodeInfo episode;
   final bool watched;
   final bool last;
+  final bool playable;
   final VoidCallback onPlay;
 
   @override
@@ -157,7 +159,7 @@ class _EpisodeRow extends StatelessWidget {
     ].join('  ·  ');
     return Semantics(
       button: true,
-      label: '${episode.label}. $note. Play',
+      label: '${episode.label}. $note. ${playable ? 'Play' : 'Add a video'}',
       excludeSemantics: true,
       onTap: onPlay,
       child: InkWell(
@@ -193,11 +195,14 @@ class _EpisodeRow extends StatelessWidget {
                 const SizedBox(width: 10),
               ],
               SFIcon(
-                SF.playCircleFill,
+                playable ? SF.playCircleFill : SF.plusCircle,
                 size: 29,
-                color: seen
-                    ? colors.primary.withValues(alpha: 0.55)
-                    : colors.primary,
+                color: switch ((playable, seen)) {
+                  (false, _) =>
+                    colors.onSurfaceVariant.withValues(alpha: 0.7),
+                  (true, true) => colors.primary.withValues(alpha: 0.55),
+                  (true, false) => colors.primary,
+                },
               ),
             ],
           ),

@@ -2,19 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
-import 'package:kazumi/modules/history/history_module.dart';
+import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 
-/// A wide card with the show's art, title and how far through it you are.
+/// A wide card with the show's art, its title and the episode to go on with.
 class ContinueCard extends StatelessWidget {
-  const ContinueCard({super.key, required this.history, required this.onTap});
+  const ContinueCard({
+    super.key,
+    required this.show,
+    required this.episode,
+    required this.onTap,
+  });
 
-  final History history;
+  final BangumiItem show;
+  final int episode;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final item = history.bangumiItem;
-    final banner = item.images['banner'] ?? '';
+    final banner = show.images['banner'] ?? '';
     return SizedBox(
       width: 268,
       child: ClipRRect(
@@ -23,7 +28,7 @@ class ContinueCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             NetworkImgLayer(
-              src: banner.isEmpty ? item.images['large'] : banner,
+              src: banner.isEmpty ? show.images['large'] : banner,
               width: 268,
               height: 168,
             ),
@@ -43,13 +48,13 @@ class ContinueCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TitleLogo(item: item, compact: true),
+                  TitleLogo(item: show, compact: true),
                   const SizedBox(height: 6),
                   Row(children: [
                     const SFIcon(SF.play,
                         size: 18, color: Colors.white),
                     const SizedBox(width: 4),
-                    Text('Episode ${history.lastWatchEpisode}',
+                    Text('Episode $episode',
                         style: const TextStyle(
                             color: Color(0xCCFFFFFF), fontSize: 13)),
                   ]),

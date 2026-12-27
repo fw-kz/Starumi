@@ -9,6 +9,7 @@ import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
+import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/logging/logger.dart';
@@ -17,7 +18,6 @@ import 'package:kazumi/services/player/playback_cache_policy.dart';
 import 'package:kazumi/services/player/player_error_mapper.dart';
 import 'package:kazumi/services/player/upscaled_size.dart';
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/services/video_source/video_source_format.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mobx/mobx.dart';
@@ -71,6 +71,9 @@ abstract class _PlayerPlaybackController with Store {
     currentPlayer: () => mediaPlayer,
   );
 
+  /// Its sound and subtitles.
+  final tracks = PlayerTracksController();
+
   _OwnedPlayer? _ownedPlayer;
   Player? get mediaPlayer => _ownedPlayer?.player;
   VideoController? videoController;
@@ -114,6 +117,10 @@ abstract class _PlayerPlaybackController with Store {
   bool isBuffering = true;
   @observable
   bool completed = false;
+
+  /// Why the video can't be played, in words for the screen.
+  @observable
+  String? failure;
   @observable
   Duration currentPosition = Duration.zero;
   @observable
@@ -150,6 +157,7 @@ abstract class _PlayerPlaybackController with Store {
     buffer = Duration.zero;
     duration = Duration.zero;
     completed = false;
+    failure = null;
     startOffset = 0;
   }
 
@@ -238,12 +246,10 @@ abstract class _PlayerPlaybackController with Store {
     }
   }
 
-  Future<Player?> createVideoController(
-    Map<String, String> httpHeaders,
-    bool adBlockerEnabled, {
+  Future<Player?> createVideoController({
     required bool Function() canInstall,
     int offset = 0,
-    VideoSourceFormat videoSourceFormat = VideoSourceFormat.auto,
+    String? subtitleFolder,
   }) async {
     startOffset = offset;
     superResolutionMode = SuperResolutionMode.fromStorageValue(
@@ -263,7 +269,8 @@ abstract class _PlayerPlaybackController with Store {
           bufferSize: cachePolicy.bufferSize,
           osc: false,
           logLevel: MPVLogLevel.values[debug.playerLogLevel],
-          adBlocker: adBlockerEnabled,
+          // mpv draws the subtitles, in the style and the places they ask for.
+          libass: true,
         ),
       ),
     );
@@ -302,6 +309,13 @@ abstract class _PlayerPlaybackController with Store {
       await cachePolicy.apply();
       if (!isCurrentPlayer(player)) {
         return await _discardIfNotCurrent(candidate);
+      }
+      if (isLocalPlayback()) {
+        // It would copy the whole file to another place on the phone.
+        await pp.setProperty('cache', 'no');
+        if (!isCurrentPlayer(player)) {
+          return await _discardIfNotCurrent(candidate);
+        }
       }
       await pp.setProperty("af", "scaletempo2=max-speed=8");
       if (!isCurrentPlayer(player)) {
@@ -353,13 +367,13 @@ abstract class _PlayerPlaybackController with Store {
       bool showPlayerError = GStorage.getSetting(SettingsKeys.showPlayerError);
       player.stream.error.listen((event) {
         if (isCurrentPlayer(player)) {
-          final actionableMessage = PlayerErrorMapper.toActionableMessage(
+          final reason = PlayerErrorMapper.whyNotOpened(
             event,
-            isBuffering: playerBuffering,
+            isFile: isLocalPlayback(),
           );
-          if (actionableMessage != null) {
-            KazumiDialog.showToast(
-                message: actionableMessage, showActionButton: true);
+          // Once it is open, a part that is missing doesn't end it.
+          if (reason != null && player.state.tracks.video.length <= 2) {
+            failure = reason;
           } else if (showPlayerError) {
             KazumiDialog.showToast(
                 message: 'Player error ${event.toString()} ${videoUrl()}',
@@ -378,16 +392,13 @@ abstract class _PlayerPlaybackController with Store {
         }
       }
 
-      if (videoSourceFormat == VideoSourceFormat.hls) {
-        await pp.setProperty('demuxer-lavf-format', 'hls');
-        if (!isCurrentPlayer(player)) {
-          return await _discardIfNotCurrent(candidate);
-        }
+      await tracks.prepare(player, subtitleFolder: subtitleFolder);
+      if (!isCurrentPlayer(player)) {
+        return await _discardIfNotCurrent(candidate);
       }
 
       await player.open(
-        Media(videoUrl(),
-            start: Duration(seconds: offset), httpHeaders: httpHeaders),
+        Media(videoUrl(), start: Duration(seconds: offset)),
         play: autoPlay,
       );
       if (!isCurrentPlayer(player)) {
@@ -402,6 +413,7 @@ abstract class _PlayerPlaybackController with Store {
     } catch (error, stackTrace) {
       if (identical(_ownedPlayer, candidate)) {
         cachePolicy.stopWatching();
+        tracks.release();
         _forgetDrawnSize();
         _ownedPlayer = null;
         videoController = null;
@@ -656,6 +668,7 @@ abstract class _PlayerPlaybackController with Store {
 
   Future<void> stop() async {
     cachePolicy.stopWatching();
+    tracks.release();
     _forgetDrawnSize();
     final ownedPlayer = _ownedPlayer;
     _ownedPlayer = null;

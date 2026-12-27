@@ -9,6 +9,14 @@ part of 'video_controller.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$VideoPageController on _VideoPageController, Store {
+  Computed<List<ShowVideo>>? _$videosComputed;
+
+  @override
+  List<ShowVideo> get videos => (_$videosComputed ??= Computed<List<ShowVideo>>(
+    () => super.videos,
+    name: '_VideoPageController.videos',
+  )).value;
+
   late final _$episodeCommentsListAtom = Atom(
     name: '_VideoPageController.episodeCommentsList',
     context: context,
@@ -73,13 +81,13 @@ mixin _$VideoPageController on _VideoPageController, Store {
   );
 
   @override
-  VideoEpisodeSelection get selectedEpisode {
+  int get selectedEpisode {
     _$selectedEpisodeAtom.reportRead();
     return super.selectedEpisode;
   }
 
   @override
-  set selectedEpisode(VideoEpisodeSelection value) {
+  set selectedEpisode(int value) {
     _$selectedEpisodeAtom.reportWrite(value, super.selectedEpisode, () {
       super.selectedEpisode = value;
     });
@@ -91,13 +99,13 @@ mixin _$VideoPageController on _VideoPageController, Store {
   );
 
   @override
-  VideoEpisodeSelection? get playingEpisode {
+  int? get playingEpisode {
     _$playingEpisodeAtom.reportRead();
     return super.playingEpisode;
   }
 
   @override
-  set playingEpisode(VideoEpisodeSelection? value) {
+  set playingEpisode(int? value) {
     _$playingEpisodeAtom.reportWrite(value, super.playingEpisode, () {
       super.playingEpisode = value;
     });
@@ -139,57 +147,23 @@ mixin _$VideoPageController on _VideoPageController, Store {
     });
   }
 
-  late final _$historyOffsetAtom = Atom(
-    name: '_VideoPageController.historyOffset',
+  late final _$_namesAtom = Atom(
+    name: '_VideoPageController._names',
     context: context,
   );
 
-  @override
-  int get historyOffset {
-    _$historyOffsetAtom.reportRead();
-    return super.historyOffset;
+  Map<int, String> get names {
+    _$_namesAtom.reportRead();
+    return super._names;
   }
 
   @override
-  set historyOffset(int value) {
-    _$historyOffsetAtom.reportWrite(value, super.historyOffset, () {
-      super.historyOffset = value;
-    });
-  }
-
-  late final _$isOfflineModeAtom = Atom(
-    name: '_VideoPageController.isOfflineMode',
-    context: context,
-  );
+  Map<int, String> get _names => names;
 
   @override
-  bool get isOfflineMode {
-    _$isOfflineModeAtom.reportRead();
-    return super.isOfflineMode;
-  }
-
-  @override
-  set isOfflineMode(bool value) {
-    _$isOfflineModeAtom.reportWrite(value, super.isOfflineMode, () {
-      super.isOfflineMode = value;
-    });
-  }
-
-  late final _$roadListAtom = Atom(
-    name: '_VideoPageController.roadList',
-    context: context,
-  );
-
-  @override
-  ObservableList<Road> get roadList {
-    _$roadListAtom.reportRead();
-    return super.roadList;
-  }
-
-  @override
-  set roadList(ObservableList<Road> value) {
-    _$roadListAtom.reportWrite(value, super.roadList, () {
-      super.roadList = value;
+  set _names(Map<int, String> value) {
+    _$_namesAtom.reportWrite(value, super._names, () {
+      super._names = value;
     });
   }
 
@@ -197,18 +171,6 @@ mixin _$VideoPageController on _VideoPageController, Store {
     name: '_VideoPageController',
     context: context,
   );
-
-  @override
-  void resetEpisodeState({int episode = 1, int road = 0}) {
-    final _$actionInfo = _$_VideoPageControllerActionController.startAction(
-      name: '_VideoPageController.resetEpisodeState',
-    );
-    try {
-      return super.resetEpisodeState(episode: episode, road: road);
-    } finally {
-      _$_VideoPageControllerActionController.endAction(_$actionInfo);
-    }
-  }
 
   @override
   void applyPlaybackArgs(VideoPlaybackArgs args) {
@@ -223,48 +185,12 @@ mixin _$VideoPageController on _VideoPageController, Store {
   }
 
   @override
-  void _initForOfflinePlayback({
-    required BangumiItem bangumiItem,
-    required String pluginName,
-    required int episodeNumber,
-    required int road,
-    required List<DownloadEpisode> downloadedEpisodes,
-  }) {
-    final _$actionInfo = _$_VideoPageControllerActionController.startAction(
-      name: '_VideoPageController._initForOfflinePlayback',
-    );
-    try {
-      return super._initForOfflinePlayback(
-        bangumiItem: bangumiItem,
-        pluginName: pluginName,
-        episodeNumber: episodeNumber,
-        road: road,
-        downloadedEpisodes: downloadedEpisodes,
-      );
-    } finally {
-      _$_VideoPageControllerActionController.endAction(_$actionInfo);
-    }
-  }
-
-  @override
-  void _beginEpisodeSwitch(VideoEpisodeSelection selection) {
+  void _beginEpisodeSwitch(int episode) {
     final _$actionInfo = _$_VideoPageControllerActionController.startAction(
       name: '_VideoPageController._beginEpisodeSwitch',
     );
     try {
-      return super._beginEpisodeSwitch(selection);
-    } finally {
-      _$_VideoPageControllerActionController.endAction(_$actionInfo);
-    }
-  }
-
-  @override
-  void _applyResolvedSelection(EpisodeRef resolvedEpisode) {
-    final _$actionInfo = _$_VideoPageControllerActionController.startAction(
-      name: '_VideoPageController._applyResolvedSelection',
-    );
-    try {
-      return super._applyResolvedSelection(resolvedEpisode);
+      return super._beginEpisodeSwitch(episode);
     } finally {
       _$_VideoPageControllerActionController.endAction(_$actionInfo);
     }
@@ -330,9 +256,7 @@ selectedEpisode: ${selectedEpisode},
 playingEpisode: ${playingEpisode},
 commentsEpisode: ${commentsEpisode},
 isCommentsAscending: ${isCommentsAscending},
-historyOffset: ${historyOffset},
-isOfflineMode: ${isOfflineMode},
-roadList: ${roadList}
+videos: ${videos}
     ''';
   }
 }

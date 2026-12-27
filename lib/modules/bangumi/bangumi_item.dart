@@ -41,6 +41,10 @@ class BangumiItem {
   final List<String> metaTags;
   BangumiInterest? interest;
 
+  /// How many episodes there are in all, null while that isn't known.
+  int? get episodeCount => int.tryParse(
+      RegExp(r'^(\d+) episodes').firstMatch(info)?.group(1) ?? '');
+
   BangumiItem({
     required this.id,
     required this.type,

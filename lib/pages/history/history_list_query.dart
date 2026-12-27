@@ -1,23 +1,5 @@
 import 'package:kazumi/modules/history/history_module.dart';
 
-enum HistorySourceFilter {
-  all('All'),
-  online('Online'),
-  offline('Downloaded');
-
-  const HistorySourceFilter(this.label);
-
-  final String label;
-
-  bool _matches(History history) => switch (this) {
-        all => true,
-        online => HistoryEntryKind.normalize(history.entryKind) ==
-            HistoryEntryKind.online,
-        offline => HistoryEntryKind.normalize(history.entryKind) ==
-            HistoryEntryKind.offline,
-      };
-}
-
 class HistoryDateGroup {
   HistoryDateGroup._(this.date, this.entries);
 
@@ -37,14 +19,12 @@ class HistoryDateGroup {
 List<HistoryDateGroup> groupHistoryEntries(
   Iterable<History> entries, {
   String query = '',
-  HistorySourceFilter source = HistorySourceFilter.all,
 }) {
   final keyword = query.trim().toLowerCase();
   final filtered = entries.where((entry) {
-    if (!source._matches(entry)) return false;
     final item = entry.bangumiItem;
     return keyword.isEmpty ||
-        [item.name, item.nameCn, ...item.alias, entry.adapterName]
+        [item.name, item.nameCn, ...item.alias]
             .any((value) => value.toLowerCase().contains(keyword));
   }).toList()
     ..sort((a, b) => b.lastWatchTime.compareTo(a.lastWatchTime));

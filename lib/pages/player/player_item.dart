@@ -12,11 +12,10 @@ import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
-import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/pages/player/player_item_surface.dart';
 import 'package:mobx/mobx.dart' as mobx;
@@ -40,8 +39,7 @@ class PlayerItem extends StatefulWidget {
   final VideoPageController videoPageController;
   final bool fillsWindow;
   final ValueChanged<PlayerPane> openPane;
-  final Future<void> Function(int episode, {int currentRoad, int offset})
-      changeEpisode;
+  final Future<void> Function(int episode) changeEpisode;
   final VoidCallback onBackPressed;
   final FocusNode keyboardFocus;
   final bool disableAnimations;
@@ -58,7 +56,6 @@ class _PlayerItemState extends State<PlayerItem>
   late final PlayerController playerController;
   late final VideoPageController videoPageController =
       widget.videoPageController;
-  final HistoryController historyController = inject<HistoryController>();
   AudioController get _audioController => playerController.audioController;
   late final Map<String, PlayerShortcutAction> keyboardActions;
   late final Map<String, PlayerLongPressShortcutActions>
@@ -108,8 +105,8 @@ class _PlayerItemState extends State<PlayerItem>
       'playorpause': () => playerController.playOrPause(),
       'forward': handleShortcutForwardDown,
       'rewind': handleShortcutRewind,
-      'next': () => handlePreNextEpisode('next'),
-      'prev': () => handlePreNextEpisode('prev'),
+      'next': _playNext,
+      'prev': _playPrevious,
       'volumeup': () => handleShortcutVolumeChange('up'),
       'volumedown': () => handleShortcutVolumeChange('down'),
       'togglemute': () => handleShortcutVolumeChange('mute'),
@@ -131,39 +128,29 @@ class _PlayerItemState extends State<PlayerItem>
     };
   }
 
-  Future<void> handlePreNextEpisode(String direction) async {
+  void _playNext() {
     if (videoPageController.loading) return;
-    final selection = videoPageController.selectedEpisode;
-    final currentRoad = selection.road;
-    final episodes = videoPageController.roadList[currentRoad].data;
-    int targetEpisode;
-    if (direction == 'next') {
-      targetEpisode = selection.episode + 1;
-    } else if (direction == 'prev') {
-      targetEpisode = selection.episode - 1;
-    } else {
+    final next =
+        videoPageController.episodeAfter(videoPageController.selectedEpisode);
+    if (next == null) {
+      KazumiDialog.showToast(message: 'This is the last video you\'ve added');
       return;
     }
-
-    if (targetEpisode > episodes.length) {
-      KazumiDialog.showToast(message: 'This is the latest episode');
-      return;
-    }
-    if (targetEpisode <= 0) {
-      KazumiDialog.showToast(message: 'This is the first episode');
-      return;
-    }
-
-    final targetSelection = VideoEpisodeSelection(
-      episode: targetEpisode,
-      road: currentRoad,
-    );
-    final targetRef = videoPageController.resolveEpisode(targetSelection);
-    if (targetRef != null) {
-      KazumiDialog.showToast(message: 'Loading ${targetRef.displayTitle}');
-    }
-    widget.changeEpisode(targetEpisode, currentRoad: currentRoad);
+    _playOther(next);
   }
+
+  void _playPrevious() {
+    if (videoPageController.loading) return;
+    final previous =
+        videoPageController.episodeBefore(videoPageController.selectedEpisode);
+    if (previous == null) {
+      KazumiDialog.showToast(message: 'This is the first video you\'ve added');
+      return;
+    }
+    _playOther(previous);
+  }
+
+  void _playOther(int episode) => unawaited(widget.changeEpisode(episode));
 
   Future<void> handleShortcutRewind() async {
     try {
@@ -292,8 +279,8 @@ class _PlayerItemState extends State<PlayerItem>
       await _audioController.bindCallbacks(
         onPlay: () => playerController.play(),
         onPause: () => playerController.pause(),
-        onSkipToNext: () => handlePreNextEpisode('next'),
-        onSkipToPrevious: () => handlePreNextEpisode('prev'),
+        onSkipToNext: () async => _playNext(),
+        onSkipToPrevious: () async => _playPrevious(),
         onSeek: (position) => playerController.seek(position),
         artworkUrl: videoPageController.bangumiItem.images['large'],
       );
@@ -305,37 +292,15 @@ class _PlayerItemState extends State<PlayerItem>
 
   void _syncAudioServiceState() {
     try {
-      final selection = videoPageController.playbackEpisode;
-      final currentRoad = selection.road;
-      final currentEpisode = selection.episode;
-      if (videoPageController.roadList.isEmpty ||
-          currentRoad < 0 ||
-          currentRoad >= videoPageController.roadList.length) {
-        return;
-      }
-      final currentRoadData = videoPageController.roadList[currentRoad];
-      if (currentEpisode <= 0 || currentRoadData.data.isEmpty) return;
-      final episodeRef = videoPageController.resolveEpisode(selection);
-      if (episodeRef == null) return;
-      final queueIndex = episodeRef.listIndex - 1;
-
       if (playerController.playback.duration <= Duration.zero) return;
-
-      final canSkipToPrevious = currentEpisode > 1;
-      final canSkipToNext = currentEpisode < currentRoadData.data.length;
-      final bangumiTitle = videoPageController.bangumiItem.nameCn.isNotEmpty
-          ? videoPageController.bangumiItem.nameCn
-          : videoPageController.bangumiItem.name;
+      final episode = videoPageController.playbackEpisode;
+      final videos = videoPageController.videos;
 
       unawaited(
         _audioController.updateSession(
-          mediaId:
-              '${videoPageController.bangumiItem.id}_${currentRoad}_$currentEpisode',
-          title: bangumiTitle,
-          album: videoPageController.isOfflineMode
-              ? videoPageController.offlinePluginName
-              : videoPageController.currentPlugin.name,
-          artist: episodeRef.displayTitle,
+          mediaId: '${videoPageController.bangumiItem.id}_$episode',
+          title: videoPageController.title,
+          artist: episodeTitle(episode, videoPageController.nameOf(episode)),
           duration: playerController.playback.duration,
           playing: playerController.playback.playing,
           loading: playerController.playback.loading,
@@ -344,9 +309,9 @@ class _PlayerItemState extends State<PlayerItem>
           updatePosition: playerController.playback.currentPosition,
           bufferedPosition: playerController.playback.buffer,
           speed: playerController.playback.playerSpeed,
-          queueIndex: queueIndex,
-          canSkipToNext: canSkipToNext,
-          canSkipToPrevious: canSkipToPrevious,
+          queueIndex: videos.indexWhere((video) => video.number == episode),
+          canSkipToNext: videoPageController.episodeAfter(episode) != null,
+          canSkipToPrevious: videoPageController.episodeBefore(episode) != null,
         ),
       );
     } catch (e) {
@@ -620,40 +585,24 @@ class _PlayerItemState extends State<PlayerItem>
           playerController.panel.brightness = value;
         });
       }
-      final historyIdentity = videoPageController.currentHistoryIdentity;
-      if (playerController.playback.playerPlaying &&
-          !videoPageController.loading &&
-          historyIdentity != null &&
-          historyIdentity.canRecord) {
-        historyController.updateHistory(
-          historyIdentity,
+      if (playerController.playback.playerPlaying) {
+        videoPageController.rememberProgress(
           playerController.playback.playerPosition,
-          duration: playerController.playback.playerDuration,
+          of: playerController.playback.playerDuration,
         );
       }
-      final playingSelection = videoPageController.playbackEpisode;
-      final playingRoadData =
-          videoPageController.roadList[playingSelection.road];
       if (playerController.playback.completed && !videoPageController.loading) {
+        final next = videoPageController.playbackEpisode + 1;
         if (playerController.playback.resumedNearEnd) {
           // Replay stale near-end resumes instead of advancing to the next episode.
           unawaited(playerController.playback.restartFromBeginning());
-        } else if (playingSelection.episode < playingRoadData.data.length &&
-            autoPlayNext) {
-          final nextSelection = VideoEpisodeSelection(
-            episode: playingSelection.episode + 1,
-            road: playingSelection.road,
-          );
-          // Let the controller report resolution failures without retrying every tick.
-          final nextRef = videoPageController.resolveEpisode(nextSelection);
-          if (nextRef != null) {
-            KazumiDialog.showToast(message: 'Loading ${nextRef.displayTitle}');
-          }
-          try {
-            playerTimer!.cancel();
-          } catch (_) {}
-          widget.changeEpisode(playingSelection.episode + 1,
-              currentRoad: playingSelection.road);
+        } else if (autoPlayNext &&
+            // A gap would give away what happens in between.
+            videoPageController
+                    .episodeAfter(videoPageController.playbackEpisode) ==
+                next) {
+          playerTimer?.cancel();
+          _playOther(next);
         }
       }
       playerController.setSyncPlayCurrentPosition();
@@ -814,7 +763,7 @@ class _PlayerItemState extends State<PlayerItem>
                       handleScreenShot: handleScreenshot,
                       handleProgressBarDragStart: handleProgressBarDragStart,
                       handleProgressBarDragEnd: handleProgressBarDragEnd,
-                      onNextEpisode: () => handlePreNextEpisode('next'),
+                      onNextEpisode: _playNext,
                       panelVisibilityController: _panelVisibilityController,
                       keyboardFocus: widget.keyboardFocus,
                       acquirePlayerPanelHold: acquirePlayerPanelHold,

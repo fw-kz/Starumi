@@ -7,11 +7,13 @@ class MediaErrorWidget extends StatelessWidget {
     required this.title,
     required this.errMsg,
     required this.icon,
+    this.actions = const [],
   });
 
   final String title;
   final String errMsg;
   final IconData icon;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +30,7 @@ class MediaErrorWidget extends StatelessWidget {
         title: title,
         errMsg: errMsg,
         icon: icon,
+        actions: actions,
         compact: true,
       ),
     );

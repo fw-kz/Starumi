@@ -18,9 +18,8 @@ import 'package:kazumi/pages/search/browse_art.dart';
 import 'package:kazumi/pages/search/search_module.dart';
 import 'package:kazumi/pages/settings/settings_module.dart';
 import 'package:kazumi/pages/video/video_module.dart';
-import 'package:kazumi/plugins/plugins_controller.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
-import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 
 final _imagePreviewTransition = CustomTransition(
@@ -64,19 +63,16 @@ final indexModule = createModule(
       ..route(
         '/',
         child: (context, state) => InitPage(
-          pluginsController: inject<PluginsController>(),
           collectController: inject<CollectController>(),
           shaderAssetService: inject<ShaderAssetService>(),
-          downloadController: inject<DownloadController>(),
+          videosController: inject<VideosController>(),
           discoverStore: inject<DiscoverStore>(),
         ),
         transition: TransitionType.none,
       )
       ..route(
         '/onboarding',
-        child: (context, state) => OnboardingPage(
-          pluginsController: inject<PluginsController>(),
-        ),
+        child: (context, state) => const OnboardingPage(),
         transition: TransitionType.none,
       )
       ..route(

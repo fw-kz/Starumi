@@ -5,30 +5,26 @@ import 'package:kazumi/pages/router.dart';
 import 'package:kazumi/services/sync/bangumi_sync_service.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
-import 'package:kazumi/pages/download/download_controller.dart';
-import 'package:kazumi/pages/plugin_editor/plugin_update_actions.dart';
 import 'package:kazumi/pages/popular/discover_controller.dart';
 import 'package:kazumi/pages/popular/discover_store.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
 
 class InitPage extends StatefulWidget {
   const InitPage({
     super.key,
-    required this.pluginsController,
     required this.collectController,
     required this.shaderAssetService,
-    required this.downloadController,
+    required this.videosController,
     required this.discoverStore,
   });
 
-  final PluginsController pluginsController;
   final CollectController collectController;
   final ShaderAssetService shaderAssetService;
-  final DownloadController downloadController;
+  final VideosController videosController;
   final DiscoverStore discoverStore;
 
   @override
@@ -36,10 +32,8 @@ class InitPage extends StatefulWidget {
 }
 
 class _InitPageState extends State<InitPage> {
-  PluginsController get pluginsController => widget.pluginsController;
   CollectController get collectController => widget.collectController;
   ShaderAssetService get shaderAssetService => widget.shaderAssetService;
-  DownloadController get downloadController => widget.downloadController;
 
   @override
   void initState() {
@@ -54,20 +48,16 @@ class _InitPageState extends State<InitPage> {
     _bangumiInit();
     final discover = widget.discoverStore.prepare(DiscoverController.opening);
     try {
-      await downloadController.init();
+      await widget.videosController.init();
     } catch (e) {
-      KazumiLogger().e('InitPage: downloadController.init() failed', error: e);
+      KazumiLogger().e('InitPage: videosController.init() failed', error: e);
     }
     await discover;
-
-    await _pluginInit();
 
     if (!mounted) {
       return;
     }
-    // Installs that predate the flag already have rules; don't re-onboard them.
-    if (!GStorage.getSetting(SettingsKeys.onboardingCompleted) &&
-        pluginsController.pluginList.isEmpty) {
+    if (!GStorage.getSetting(SettingsKeys.onboardingCompleted)) {
       context.navigate('/onboarding');
       return;
     }
@@ -132,44 +122,6 @@ class _InitPageState extends State<InitPage> {
               'Bangumi isn\'t connected. Your sync settings were kept: ${BangumiSyncService.describeError(e)}',
         );
       }
-    }
-  }
-
-  Future<void> _pluginInit() async {
-    try {
-      await pluginsController.init();
-      unawaited(_pluginUpdate());
-    } catch (error, stackTrace) {
-      KazumiLogger().e(
-        'Plugin: failed to initialize rules',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-  }
-
-  Future<void> _pluginUpdate() async {
-    final checkOnStartup =
-        GStorage.getSetting(SettingsKeys.checkPluginUpdateOnStartup);
-    late final int count;
-    try {
-      count = await pluginsController.checkPluginUpdatesOnStartup(
-        enabled: checkOnStartup,
-      );
-    } catch (_) {
-      return;
-    }
-    if (count != 0) {
-      KazumiDialog.showToast(
-        message: '$count source updates available',
-        showActionButton: true,
-        actionLabel: 'Update all',
-        onActionPressed: () => updateAllPluginsWithFeedback(
-          pluginsController,
-          ensureCatalog: false,
-        ),
-        duration: const Duration(seconds: 5),
-      );
     }
   }
 

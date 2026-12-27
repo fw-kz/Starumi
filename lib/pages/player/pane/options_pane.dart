@@ -19,18 +19,20 @@ class OptionsPane extends StatelessWidget {
     required this.onWatchTogether,
     required this.onCast,
     required this.onTimerExpired,
-    this.withPicture = false,
+    this.tracks,
   });
 
   final PlayerController playerController;
   final VoidCallback onVideoDetails;
   final VoidCallback onWatchTogether;
-  final VoidCallback onCast;
+
+  /// Null for a file, which only this phone can play.
+  final VoidCallback? onCast;
   final VoidCallback onTimerExpired;
 
-  /// Also upscaling, speed and aspect ratio, for a player without room for
-  /// their buttons.
-  final bool withPicture;
+  /// The page for sound and subtitles. It comes with upscaling, speed and
+  /// aspect ratio, for a player without room for their buttons.
+  final Widget? tracks;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,7 @@ class OptionsPane extends StatelessWidget {
     return PanePage(
       title: 'Options',
       children: [
-        if (withPicture)
+        if (tracks case final tracks?)
           Observer(
             builder: (context) => PaneSection(
               children: [
@@ -64,6 +66,12 @@ class OptionsPane extends StatelessWidget {
                   leadsOn: true,
                   onPressed: () => navigator
                       .push(SpeedPane(playerController: playerController)),
+                ),
+                PaneRow(
+                  icon: SF.captions,
+                  title: 'Audio and subtitles',
+                  leadsOn: true,
+                  onPressed: () => navigator.push(tracks),
                 ),
                 PaneRow(
                   icon: SF.aspect,
@@ -98,12 +106,13 @@ class OptionsPane extends StatelessWidget {
         ),
         PaneSection(
           children: [
-            PaneRow(
-              icon: SF.cast,
-              title: 'Cast',
-              leadsOn: true,
-              onPressed: leave(onCast),
-            ),
+            if (onCast case final onCast?)
+              PaneRow(
+                icon: SF.cast,
+                title: 'Cast',
+                leadsOn: true,
+                onPressed: leave(onCast),
+              ),
             PaneRow(
               icon: SF.openOut,
               title: 'Apple player and AirPlay',

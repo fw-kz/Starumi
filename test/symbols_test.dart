@@ -23,8 +23,8 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(
       home: AlertDialog(
-        icon: SFIcon(SF.warning),
-        title: Text('Skip adding sources?'),
+        icon: SFIcon(SF.alert),
+        title: Text('Delete all videos?'),
       ),
     ));
 

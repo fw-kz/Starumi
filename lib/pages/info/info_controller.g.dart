@@ -27,46 +27,6 @@ mixin _$InfoController on _InfoController, Store {
     });
   }
 
-  late final _$pluginSearchResponseListAtom = Atom(
-    name: '_InfoController.pluginSearchResponseList',
-    context: context,
-  );
-
-  @override
-  ObservableList<PluginSearchResponse> get pluginSearchResponseList {
-    _$pluginSearchResponseListAtom.reportRead();
-    return super.pluginSearchResponseList;
-  }
-
-  @override
-  set pluginSearchResponseList(ObservableList<PluginSearchResponse> value) {
-    _$pluginSearchResponseListAtom.reportWrite(
-      value,
-      super.pluginSearchResponseList,
-      () {
-        super.pluginSearchResponseList = value;
-      },
-    );
-  }
-
-  late final _$pluginSearchStatusAtom = Atom(
-    name: '_InfoController.pluginSearchStatus',
-    context: context,
-  );
-
-  @override
-  ObservableMap<String, PluginSearchStatus> get pluginSearchStatus {
-    _$pluginSearchStatusAtom.reportRead();
-    return super.pluginSearchStatus;
-  }
-
-  @override
-  set pluginSearchStatus(ObservableMap<String, PluginSearchStatus> value) {
-    _$pluginSearchStatusAtom.reportWrite(value, super.pluginSearchStatus, () {
-      super.pluginSearchStatus = value;
-    });
-  }
-
   late final _$commentsListAtom = Atom(
     name: '_InfoController.commentsList',
     context: context,
@@ -230,8 +190,6 @@ mixin _$InfoController on _InfoController, Store {
   String toString() {
     return '''
 isLoading: ${isLoading},
-pluginSearchResponseList: ${pluginSearchResponseList},
-pluginSearchStatus: ${pluginSearchStatus},
 commentsList: ${commentsList},
 characterList: ${characterList},
 staffList: ${staffList},

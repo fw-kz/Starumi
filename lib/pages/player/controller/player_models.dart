@@ -1,43 +1,31 @@
-import 'package:kazumi/services/video_source/video_source_format.dart';
-
+/// What the player opens.
 class PlaybackInitParams {
-  final String videoUrl;
-  final int offset;
-  final bool isLocalPlayback;
-  final VideoSourceFormat videoSourceFormat;
-  final int bangumiId;
-  final String pluginName;
-  final int episode;
-  final String pageUrl;
-
-  /// Parsed title number online, downloaded episode number offline.
-  final int? sortNumber;
-  final Map<String, String> httpHeaders;
-  final bool adBlockerEnabled;
-  final String episodeTitle;
-  final String referer;
-  final int currentRoad;
-  final String? coverUrl;
-  final String? bangumiName;
-
   const PlaybackInitParams({
     required this.videoUrl,
-    required this.offset,
     required this.isLocalPlayback,
+    required this.offset,
     required this.bangumiId,
-    required this.pluginName,
+    required this.bangumiName,
     required this.episode,
-    required this.httpHeaders,
-    required this.adBlockerEnabled,
     required this.episodeTitle,
-    required this.referer,
-    required this.currentRoad,
-    this.videoSourceFormat = VideoSourceFormat.auto,
-    this.pageUrl = '',
-    this.sortNumber,
+    this.subtitleFolder,
     this.coverUrl,
-    this.bangumiName,
   });
+
+  /// The path of a file, or a link.
+  final String videoUrl;
+  final bool isLocalPlayback;
+
+  /// Where to start, in seconds.
+  final int offset;
+  final int bangumiId;
+  final String bangumiName;
+  final int episode;
+  final String episodeTitle;
+
+  /// Every subtitle file in here goes with the video.
+  final String? subtitleFolder;
+  final String? coverUrl;
 }
 
 class SyncPlayChatMessage {
@@ -55,4 +43,4 @@ class SyncPlayChatMessage {
 }
 
 /// What can open over the picture in place of the controls.
-enum PlayerPane { upscaling, speed, episodes, options }
+enum PlayerPane { upscaling, speed, tracks, episodes, options }

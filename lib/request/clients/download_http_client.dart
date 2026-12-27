@@ -30,7 +30,6 @@ class DownloadHttpClient {
 
   Future<String> getPlain(
     String url, {
-    Map<String, dynamic> headers = const {},
     Duration? receiveTimeout,
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
@@ -39,7 +38,6 @@ class DownloadHttpClient {
       final response = await DioFactory.downloadDio.get<String>(
         url,
         options: Options(
-          headers: headers,
           responseType: ResponseType.plain,
           receiveTimeout: receiveTimeout,
         ),
@@ -55,7 +53,6 @@ class DownloadHttpClient {
   Future<void> download(
     String url,
     String savePath, {
-    Map<String, dynamic> headers = const {},
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -63,7 +60,6 @@ class DownloadHttpClient {
       await DioFactory.downloadDio.download(
         url,
         savePath,
-        options: Options(headers: headers),
         cancelToken: cancelToken,
         onReceiveProgress: onReceiveProgress,
       );

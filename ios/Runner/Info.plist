@@ -37,11 +37,9 @@
 		<string>????</string>
 		<key>CFBundleVersion</key>
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
-		<key>LSApplicationQueriesSchemes</key>
-		<array>
-			<string>vlc-x-callback</string>
-		</array>
 		<key>LSRequiresIPhoneOS</key>
+		<true/>
+		<key>LSSupportsOpeningDocumentsInPlace</key>
 		<true/>
 		<key>NSAppTransportSecurity</key>
 		<dict>
@@ -49,7 +47,7 @@
 			<true/>
 		</dict>
 		<key>NSLocalNetworkUsageDescription</key>
-		<string>Starumi looks for TVs on your Wi-Fi when you choose Cast.</string>
+		<string>Starumi looks for TVs on your Wi-Fi when you choose Cast, and plays videos from your other devices when you add their link.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
 		<string>Starumi saves screenshots and covers to Photos when you ask it to.</string>
 		<key>UIApplicationSceneManifest</key>
@@ -79,6 +77,8 @@
 		<array>
 			<string>audio</string>
 		</array>
+		<key>UIFileSharingEnabled</key>
+		<true/>
 		<key>UILaunchStoryboardName</key>
 		<string>LaunchScreen</string>
 		<key>UIMainStoryboardFile</key>

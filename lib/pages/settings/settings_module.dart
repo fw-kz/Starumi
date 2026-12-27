@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/about/about_module.dart';
-import 'package:kazumi/pages/download/download_page_module.dart';
 import 'package:kazumi/pages/history/history_module.dart';
 import 'package:kazumi/pages/logs/logs_page.dart';
-import 'package:kazumi/pages/plugin_editor/plugin_module.dart';
 import 'package:kazumi/pages/settings/decoder_settings.dart';
 import 'package:kazumi/pages/settings/download_settings.dart';
 import 'package:kazumi/pages/settings/interface_settings.dart';
@@ -18,7 +16,7 @@ import 'package:kazumi/pages/settings/sync/sync_settings_page.dart';
 import 'package:kazumi/pages/settings/sync/webdav_server_page.dart';
 import 'package:kazumi/pages/settings/sync/webdav_sync_page.dart';
 import 'package:kazumi/pages/settings/theme_settings_page.dart';
-import 'package:kazumi/pages/settings/update_settings.dart';
+import 'package:kazumi/pages/videos/videos_module.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 
 final settingsModule = createModule(
@@ -37,10 +35,6 @@ final settingsModule = createModule(
               child: (context, state) => const WebDavSyncPage())
           ..route('/webdav/editor',
               child: (context, state) => const WebDavServerPage())
-          ..route(
-            '/update',
-            child: (context, state) => const UpdateSettingsPage(),
-          )
           ..route('/storage',
               child: (context, state) => const StorageSettingsPage())
           ..route('/storage/logs', child: (context, state) => const LogsPage())
@@ -62,7 +56,6 @@ final settingsModule = createModule(
             child: (context, state) => const SuperResolutionSettings(),
           )
           ..module(aboutModule)
-          ..module(pluginModule)
           ..route(
             '/download-settings',
             child: (context, state) => const DownloadSettingsPage(),
@@ -80,6 +73,6 @@ final settingsModule = createModule(
         ),
       )
       ..module(historyModule)
-      ..module(downloadModule);
+      ..module(videosModule);
   },
 );

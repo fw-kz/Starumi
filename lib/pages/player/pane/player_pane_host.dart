@@ -111,8 +111,9 @@ class _PlayerPaneHostState extends State<PlayerPaneHost>
   /// Where the middle of the button is: across the pane from -1 to 1, and in
   /// points from the edge that the pane grows out of.
   static ({double x, double y}) _originOf(PlayerPane pane) => switch (pane) {
-        PlayerPane.upscaling => (x: -0.385, y: -82),
-        PlayerPane.speed => (x: -0.12, y: -82),
+        PlayerPane.upscaling => (x: -0.65, y: -82),
+        PlayerPane.speed => (x: -0.385, y: -82),
+        PlayerPane.tracks => (x: -0.12, y: -82),
         PlayerPane.episodes => (x: 0.51, y: -82),
         PlayerPane.options => (x: 0.78, y: 27),
       };

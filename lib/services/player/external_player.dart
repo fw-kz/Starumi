@@ -7,13 +7,13 @@ class ExternalPlayer {
 
   static const _platform = MethodChannel('com.predidit.kazumi/intent');
 
-  static Future<bool> launchUrlWithReferer(String url, String referer) async {
+  /// Opens a file by its path or a video by its address. Returns false for one
+  /// that Apple's player can't read, such as an MKV.
+  static Future<bool> open(String address) async {
     try {
-      await _platform.invokeMethod(
-          'openWithReferer', <String, String>{'url': url, 'referer': referer});
-      return true;
+      return await _platform.invokeMethod<bool>('openVideo', address) ?? false;
     } on PlatformException catch (e) {
-      KazumiLogger().e("ExternalPlayer: failed to open with referer", error: e);
+      KazumiLogger().e('ExternalPlayer: failed to open a video', error: e);
       return false;
     }
   }

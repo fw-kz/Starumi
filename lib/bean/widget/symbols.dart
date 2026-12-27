@@ -16,7 +16,6 @@ abstract final class SF {
   static const close = CupertinoIcons.xmark;
   static const clear = CupertinoIcons.xmark_circle_fill;
   static const sync = CupertinoIcons.arrow_2_circlepath;
-  static const puzzle = CupertinoIcons.square_stack_3d_up;
   static const alert = CupertinoIcons.exclamationmark_circle;
   static const search = CupertinoIcons.search;
   static const refresh = CupertinoIcons.arrow_clockwise;
@@ -25,19 +24,18 @@ abstract final class SF {
   static const searchNone = CupertinoIcons.doc_text_search;
   static const play = CupertinoIcons.play_fill;
   static const plus = CupertinoIcons.plus;
+  static const minus = CupertinoIcons.minus;
   static const info = CupertinoIcons.info_circle;
   static const imageSearch = CupertinoIcons.camera_viewfinder;
   static const history = CupertinoIcons.time;
   static const chevronDown = CupertinoIcons.chevron_down;
   static const chevronUpDown = CupertinoIcons.chevron_up_chevron_down;
   static const chevronUp = CupertinoIcons.chevron_up;
-  static const collapse = CupertinoIcons.chevron_compact_up;
   static const download = CupertinoIcons.arrow_down_to_line;
   static const downloads = CupertinoIcons.arrow_down_circle;
   static const logs = CupertinoIcons.doc_plaintext;
   static const more = CupertinoIcons.ellipsis;
   static const cloud = CupertinoIcons.cloud;
-  static const arrowRight = CupertinoIcons.arrow_right;
   static const videos = CupertinoIcons.play_rectangle;
   static const palette = CupertinoIcons.paintbrush;
   static const trash = CupertinoIcons.trash;
@@ -62,14 +60,11 @@ abstract final class SF {
   static const bookmarks = CupertinoIcons.square_stack;
   static const bookmarkFill = CupertinoIcons.bookmark_fill;
   static const aspect = CupertinoIcons.rectangle;
-  static const warning = CupertinoIcons.exclamationmark_triangle;
   static const list = CupertinoIcons.list_bullet;
-  static const shield = CupertinoIcons.checkmark_shield;
   static const swap = CupertinoIcons.arrow_right_arrow_left;
   static const speed = CupertinoIcons.speedometer;
   static const next = CupertinoIcons.forward_end_fill;
   static const smile = CupertinoIcons.smiley;
-  static const flask = CupertinoIcons.lab_flask;
   static const reset = CupertinoIcons.arrow_counterclockwise;
   static const person = CupertinoIcons.person;
   static const personCircle = CupertinoIcons.person_crop_circle;
@@ -115,12 +110,10 @@ abstract final class SF {
   static const volumeLow = CupertinoIcons.speaker_1_fill;
   static const volumeOff = CupertinoIcons.speaker_slash_fill;
   static const videoOff = CupertinoIcons.video_camera;
-  static const update = CupertinoIcons.arrow_clockwise_circle;
   static const title = CupertinoIcons.textformat;
   static const timer = CupertinoIcons.timer;
   static const syncProblem = CupertinoIcons.exclamationmark_octagon;
   static const swipe = CupertinoIcons.hand_draw;
-  static const stop = CupertinoIcons.stop_fill;
   static const gear = CupertinoIcons.gear_alt;
   static const scanner = CupertinoIcons.barcode;
   static const save = CupertinoIcons.tray_arrow_down;
@@ -131,32 +124,29 @@ abstract final class SF {
   static const people = CupertinoIcons.person_2;
   static const groups = CupertinoIcons.person_3;
   static const arrowUpLeft = CupertinoIcons.arrow_up_left;
-  static const location = CupertinoIcons.location;
   static const book = CupertinoIcons.book;
   static const chip = CupertinoIcons.cube_box;
   static const lock = CupertinoIcons.lock;
   static const unlock = CupertinoIcons.lock_open;
   static const bulb = CupertinoIcons.lightbulb;
   static const lan = CupertinoIcons.link_circle;
-  static const share = CupertinoIcons.share;
   static const home = CupertinoIcons.house;
   static const headphones = CupertinoIcons.headphones;
   static const agree = CupertinoIcons.hand_thumbsup;
   static const fullscreen = CupertinoIcons.fullscreen;
   static const fullscreenExit = CupertinoIcons.fullscreen_exit;
   static const quote = CupertinoIcons.text_quote;
+  static const captions = CupertinoIcons.captions_bubble;
   static const app = CupertinoIcons.app;
   static const filterOff = CupertinoIcons.line_horizontal_3_decrease_circle;
   static const file = CupertinoIcons.folder;
   static const heartFill = CupertinoIcons.heart_fill;
   static const heart = CupertinoIcons.heart;
-  static const drag = CupertinoIcons.line_horizontal_3;
   static const calendar = CupertinoIcons.calendar;
   static const moon = CupertinoIcons.moon;
   static const contrast = CupertinoIcons.circle_lefthalf_fill;
   static const cloudUpload = CupertinoIcons.cloud_upload;
   static const clearAll = CupertinoIcons.text_badge_xmark;
-  static const checklist = CupertinoIcons.text_badge_checkmark;
   static const sunHigh = CupertinoIcons.sun_max_fill;
   static const sunLow = CupertinoIcons.sun_min_fill;
   static const balance = CupertinoIcons.doc_append;
@@ -187,7 +177,6 @@ abstract final class SF {
     close: 'xmark',
     clear: 'xmark.circle.fill',
     sync: 'arrow.triangle.2.circlepath',
-    puzzle: 'puzzlepiece.extension',
     alert: 'exclamationmark.circle',
     search: 'magnifyingglass',
     refresh: 'arrow.clockwise',
@@ -196,19 +185,18 @@ abstract final class SF {
     searchNone: 'text.magnifyingglass',
     play: 'play.fill',
     plus: 'plus',
+    minus: 'minus',
     info: 'info.circle',
     imageSearch: 'camera.viewfinder',
     history: 'clock.arrow.circlepath',
     chevronDown: 'chevron.down',
     chevronUpDown: 'chevron.up.chevron.down',
     chevronUp: 'chevron.up',
-    collapse: 'rectangle.compress.vertical',
     download: 'arrow.down.to.line',
     downloads: 'arrow.down.circle',
     logs: 'list.bullet.rectangle',
     more: 'ellipsis',
     cloud: 'icloud',
-    arrowRight: 'arrow.right',
     videos: 'play.rectangle.on.rectangle',
     palette: 'paintpalette',
     trash: 'trash',
@@ -233,14 +221,11 @@ abstract final class SF {
     bookmarks: 'bookmark',
     bookmarkFill: 'bookmark.fill',
     aspect: 'aspectratio',
-    warning: 'exclamationmark.triangle',
     list: 'list.bullet',
-    shield: 'checkmark.shield',
     swap: 'arrow.left.arrow.right',
     speed: 'gauge.with.dots.needle.67percent',
     next: 'forward.end.fill',
     smile: 'face.smiling',
-    flask: 'flask',
     reset: 'arrow.counterclockwise',
     person: 'person',
     personCircle: 'person.crop.circle',
@@ -286,12 +271,10 @@ abstract final class SF {
     volumeLow: 'speaker.wave.1.fill',
     volumeOff: 'speaker.slash.fill',
     videoOff: 'video.slash',
-    update: 'arrow.clockwise.circle',
     title: 'textformat',
     timer: 'timer',
     syncProblem: 'exclamationmark.arrow.triangle.2.circlepath',
     swipe: 'hand.draw',
-    stop: 'stop.fill',
     gear: 'gearshape',
     scanner: 'scanner',
     save: 'square.and.arrow.down',
@@ -302,32 +285,29 @@ abstract final class SF {
     people: 'person.2',
     groups: 'person.3',
     arrowUpLeft: 'arrow.up.left',
-    location: 'location',
     book: 'book',
     chip: 'cpu',
     lock: 'lock',
     unlock: 'lock.open',
     bulb: 'lightbulb',
     lan: 'cable.connector',
-    share: 'square.and.arrow.up',
     home: 'house',
     headphones: 'headphones',
     agree: 'hand.thumbsup',
     fullscreen: 'arrow.up.left.and.arrow.down.right',
     fullscreenExit: 'arrow.down.right.and.arrow.up.left',
     quote: 'text.quote',
+    captions: 'captions.bubble',
     app: 'app',
     filterOff: 'line.3.horizontal.decrease.circle',
     file: 'folder',
     heartFill: 'heart.fill',
     heart: 'heart',
-    drag: 'line.3.horizontal',
     calendar: 'calendar',
     moon: 'moon',
     contrast: 'circle.lefthalf.filled',
     cloudUpload: 'icloud.and.arrow.up',
     clearAll: 'text.badge.xmark',
-    checklist: 'checklist',
     sunHigh: 'sun.max.fill',
     sunLow: 'sun.min.fill',
     balance: 'scale.3d',

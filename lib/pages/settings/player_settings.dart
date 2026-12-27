@@ -33,7 +33,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   late bool privateMode;
   late bool playerDebugMode;
   late bool playerDisableAnimations;
-  late bool forceAdBlocker;
   late bool autoPlayNext;
   late bool backgroundPlayback;
   late bool brightnessVolumeGesture;
@@ -65,7 +64,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
         GStorage.getSetting<bool>(SettingsKeys.backgroundPlayback);
     playerDisableAnimations =
         GStorage.getSetting<bool>(SettingsKeys.playerDisableAnimations);
-    forceAdBlocker = GStorage.getSetting<bool>(SettingsKeys.forceAdBlocker);
     playerLogLevel = GStorage.getSetting<int>(SettingsKeys.playerLogLevel);
 
     brightnessVolumeGesture =
@@ -310,17 +308,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 },
                 title: Text('Autoplay next episode'),
                 initialValue: autoPlayNext,
-              ),
-              SettingsTile.switchTile(
-                leading: SF.block,
-                onToggle: (value) async {
-                  forceAdBlocker = value ?? !forceAdBlocker;
-                  await GStorage.putSetting<bool>(
-                      SettingsKeys.forceAdBlocker, forceAdBlocker);
-                  setState(() {});
-                },
-                title: Text('Skip adverts in streams'),
-                initialValue: forceAdBlocker,
               ),
               SettingsTile.switchTile(
                 leading: SF.motion,

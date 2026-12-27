@@ -3,7 +3,6 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
-import 'package:kazumi/utils/theme.dart';
 
 class PlayerItemSurface extends StatefulWidget {
   const PlayerItemSurface({
@@ -18,31 +17,6 @@ class PlayerItemSurface extends StatefulWidget {
 }
 
 class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
-  static final _subtitles = SubtitleViewConfiguration(
-    style: TextStyle(
-      fontFamily: AppleFont.display,
-      color: Colors.pink,
-      fontSize: 48.0,
-      background: Paint()..color = Colors.transparent,
-      decoration: TextDecoration.none,
-      fontWeight: FontWeight.bold,
-      shadows: const [
-        Shadow(
-          offset: Offset(1.0, 1.0),
-          blurRadius: 3.0,
-          color: Color.fromARGB(255, 255, 255, 255),
-        ),
-        Shadow(
-          offset: Offset(-1.0, -1.0),
-          blurRadius: 3.0,
-          color: Color.fromARGB(125, 255, 255, 255),
-        ),
-      ],
-    ),
-    textAlign: TextAlign.center,
-    padding: const EdgeInsets.all(24.0),
-  );
-
   @override
   Widget build(BuildContext context) {
     final playerController = widget.playerController;
@@ -77,7 +51,6 @@ class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
                 ? Colors.black
                 : Colors.transparent,
             fit: aspectRatioMode.fit,
-            subtitleViewConfiguration: _subtitles,
           ),
         );
       });

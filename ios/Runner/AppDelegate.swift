@@ -14,6 +14,7 @@ import app_links
         AppLinks.shared.urlHandledCallBack = { url in
             url.scheme?.lowercased() == "kazumi"
         }
+        keepVideosOutOfBackup()
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
     }
 
@@ -26,17 +27,13 @@ import app_links
             binaryMessenger: engineBridge.applicationRegistrar.messenger()
         )
         channel.setMethodCallHandler { [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) in
-            if call.method == "openWithReferer" {
-                guard let args = call.arguments else { return }
-                if let myArgs = args as? [String: Any],
-                   let url = myArgs["url"] as? String,
-                   let referer = myArgs["referer"] as? String {
-                    self?.openVideoWithReferer(url: url, referer: referer)
-                }
-                result(nil)
-            } else {
+            guard call.method == "openVideo", let address = call.arguments as? String else {
                 result(FlutterMethodNotImplemented)
+                return
             }
+            // A file comes as its path.
+            let url = address.hasPrefix("/") ? URL(fileURLWithPath: address) : URL(string: address)
+            self?.openInApplesPlayer(url, result: result)
         }
 
         let storageChannel = FlutterMethodChannel(
@@ -62,38 +59,40 @@ import app_links
             }
         }
     }
-    
-    // TODO: ADD VLC SUPPORT
-    // VLC can be downloaded from iOS App Store, but don't know how to build selectable app lists, while checking if it is installled.
-    // VLC supports more video formats than AVPlayer but does not support referer while AVPlayer does
-    private func openVideoWithReferer(url: String, referer: String) {
-        guard let videoUrl = URL(string: url) else { return }
 
-        let headers: [String: String] = [
-            "Referer": referer,
-        ]
-        let asset = AVURLAsset(url: videoUrl, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
-        let playerItem = AVPlayerItem(asset: asset)
-        let player = AVPlayer(playerItem: playerItem)
-        let playerViewController = AVPlayerViewController()
-        playerViewController.player = player
-        playerViewController.videoGravity = AVLayerVideoGravity.resizeAspect
-
-        // Use UIScene API instead of deprecated keyWindow
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let rootViewController = windowScene.windows.first?.rootViewController else {
+    /// Videos can be added again, and would fill up the iCloud backup.
+    private func keepVideosOutOfBackup() {
+        let files = FileManager.default
+        guard let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return
         }
+        var videos = support.appendingPathComponent("downloads", isDirectory: true)
+        try? files.createDirectory(at: videos, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? videos.setResourceValues(values)
+    }
 
-        rootViewController.present(playerViewController, animated: true) {
-            playerViewController.player?.play()
+    /// Answers false for what Apple's player can't read, such as an MKV.
+    private func openInApplesPlayer(_ url: URL?, result: @escaping FlutterResult) {
+        guard let url else {
+            result(false)
+            return
         }
-
-//        guard let appURL = URL(string: "vlc-x-callback://x-callback-url/stream?url=" + url) else {
-//            return
-//        }
-//        if UIApplication.shared.canOpenURL(appURL) && referer.isEmpty {
-//            UIApplication.shared.open(appURL, options: [:], completionHandler: nil)
-//        }
+        Task { @MainActor in
+            let asset = AVURLAsset(url: url)
+            let playable = (try? await asset.load(.isPlayable)) ?? false
+            let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+            guard playable, let root = scene?.windows.first?.rootViewController else {
+                result(false)
+                return
+            }
+            let controller = AVPlayerViewController()
+            controller.player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+            root.present(controller, animated: true) {
+                controller.player?.play()
+            }
+            result(true)
+        }
     }
 }
