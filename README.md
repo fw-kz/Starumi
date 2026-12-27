@@ -1,6 +1,6 @@
 # Starumi
 
-An iPhone app for browsing anime and playing it from community sources you add yourself, with live Anime4K upscaling. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out.
+An iPhone app for browsing anime and playing your own videos of it, with live Anime4K upscaling. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out.
 
 Starumi is a modified version of [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0), changed in December 2026. Its look is inspired by [Vesper](https://github.com/DjangoCustard225/Vesper); no Vesper code is used. It is not affiliated with either project. Starumi is released under the GPL-3.0 (see `LICENSE`), so if you share the app you must share its source code too.
 
@@ -15,20 +15,17 @@ Starumi is a modified version of [Kazumi](https://github.com/Predidit/Kazumi) (G
 
 If the build fails, copy the red error text from the run.
 
-## Community sources
+## Your videos
 
-Starumi comes with no sources and contacts no source list until you add one.
+Starumi comes with no videos and doesn't look for any. You add your own to a show, and **Play** opens them:
 
-- **Settings > Community sources > Source repository** takes a link to a folder that holds an `index.json`.
-- **Add source** imports a single source from a link, a file or the clipboard, or lets you write one.
+- **Choose from Files** or **Photos** takes one video or several at once. The names of files say which episodes they are.
+- **From a computer** is for many or large files. Connect your iPhone with a cable, open [Apple Devices](https://support.apple.com/HT214072) on Windows or Finder on a Mac, choose your iPhone, click **Files** and add them to Starumi.
+- **Use a link** plays a video from its own address, such as one on your own computer or server. It can be downloaded as well.
 
-A repository is a folder with an `index.json` list and one JSON file per source, named after it:
+It plays MKV, MP4, WebM and most other kinds of video, with several sound tracks, and SRT, ASS and VTT subtitles from the video or from a file beside it. Subtitles that are pictures, as on Blu-rays (PGS), don't show.
 
-```json
-[{"name": "Example", "version": "1.0", "useNativePlayer": true, "author": "You", "lastUpdate": 0}]
-```
-
-Sources use the same format as Kazumi rules. Only add sources you trust, for content you have the right to watch.
+Only add videos you have the right to watch.
 
 ## Liquid Glass
 
@@ -50,11 +47,12 @@ Titles show their logo where one exists, English first. [ani.zip](https://api.an
 - Title pages coloured from their cover, with the episode list under Play
 - A tab bar that splits into two glass circles while scrolling, SF Symbols and an accent colour of your choice
 - Library and Search in the style of Apple's own apps, and pages that grow out of their poster and can be pulled back down
-- A glass player with panes for upscaling, speed, episodes and options, and eight colour looks with sliders
+- A glass player with panes for upscaling, speed, sound and subtitles, episodes and options, and eight colour looks with sliders
 - Upscaling that first cleans up compressed video, draws it at the size of the screen and sharpens the outlines
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
-- No built-in source list, schedule, live comments, app updater, Bangumi sync or Bangumi discussions
+- Your own videos instead of websites: Kazumi's rules, their web views and its search for videos are gone
+- No schedule, live comments, app updater, Bangumi sync or Bangumi discussions
 - Watch Together chat has its own message box, and messages show over the video
 - iPhone only: other devices' code, packages, settings and player controls removed
 - Needs iOS 15 or later
