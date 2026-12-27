@@ -7,7 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Kept in memory: on a busy Mac, reading it from the disk once took 40 seconds.
 with open(os.path.join(HERE, 'v.mp4'), 'rb') as f:
     VIDEO = f.read()
-MODULES = os.path.join(HERE, '..', 'starumi', 'docs', 'modules')
+MODULES = {}
+for name in os.listdir(os.path.join(HERE, '..', 'starumi', 'docs', 'modules')):
+    with open(os.path.join(HERE, '..', 'starumi', 'docs', 'modules', name), 'rb') as f:
+        MODULES[name] = f.read()
 TOKEN = '0123456789abcdef'
 SUBTITLES = '1\n00:00:00,500 --> 00:09:00,000\nThese subtitles come from the server ({})\n'
 SHOWS = [{'Id': 's1', 'Name': "Frieren: Beyond Journey's End", 'ProductionYear': 2023, 'Type': 'Series'}]
@@ -67,11 +70,8 @@ class Site(http.server.BaseHTTPRequestHandler):
         """What Jellyfin says, or None for everything else here."""
         parts = [unquote(p) for p in path.strip('/').split('/')]
         if parts[0] == 'modules':
-            try:
-                with open(os.path.join(MODULES, os.path.basename(parts[-1])), 'rb') as f:
-                    return self.answer(200, f.read()) or True
-            except OSError:
-                return self.answer(404, {}) or True
+            file = MODULES.get(parts[-1])
+            return self.answer(200 if file else 404, file or {}) or True
         if parts[0] not in ('Items', 'Shows', 'Videos'):
             return None
         if TOKEN not in (self.headers.get('Authorization') or ''):

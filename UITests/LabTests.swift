@@ -428,10 +428,23 @@ final class LabTests: XCTestCase {
         toModules(); shot("modules-empty"); tree("tree-modules-empty")
         tap("Add a module"); sleep(2); shot("add")
         fill("https://", "127.0.0.1:8765/modules/jellyfin.json"); shot("link-typed")
-        tap("Continue", wait: 3, exact: true, last: true); sleep(4); shot("preview"); tree("tree-preview")
-        tap("Continue", wait: 5, exact: true, last: true); sleep(2); shot("sign-in"); tree("tree-sign-in")
+        // On a busy Mac the server beside the phone may take too long at first.
+        for _ in 0..<6 where !starts("Plays from", within: 1) {
+            tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+        }
+        shot("preview"); tree("tree-preview")
+        for _ in 0..<3 where !starts("Sign in to", within: 1) {
+            tap("Continue", wait: 5, exact: true, last: true); _ = starts("Sign in to", within: 6)
+        }
+        shot("sign-in"); tree("tree-sign-in")
         signIn()
-        for _ in 0..<6 where !holding("Jellyfin", "On") { sleep(1) }
+        // The server has no https, so somebody has to agree to go on.
+        for _ in 0..<5 where !named("Connect").exists && !holding("Jellyfin", "On") {
+            if starts("Sign in", within: 1) && !starts("Connect without", within: 12) { tap("Sign in", wait: 2, exact: true, last: true) }
+        }
+        shot("doubt"); tree("tree-doubt")
+        if named("Connect").exists { tap("Connect", wait: 2, exact: true) }
+        for _ in 0..<10 where !holding("Jellyfin", "On") { sleep(2) }
         shot("added"); tree("tree-added")
         tapHolding("Jellyfin", "On"); sleep(2); shot("module"); tree("tree-module")
         tap("Test it"); sleep(6); shot("tested"); tree("tree-tested")
@@ -489,7 +502,7 @@ final class LabTests: XCTestCase {
     private func signIn() {
         // The key at the bottom right goes on to the password. A tap on its name
         // could hit "Passwords" above the keyboard instead.
-        fill("Server", "127.0.0.1:8765"); fill("Username", "kaito", submit: true); sleep(2); shot("account-typed")
+        fill("Server", "https://127.0.0.1:8765"); fill("Username", "kaito", submit: true); sleep(2); shot("account-typed")
         // Nobody can see what is in a field for a password, a test neither.
         app.typeText("pass word"); sleep(1); shot("password-typed")
         app.typeText("\n"); sleep(5)

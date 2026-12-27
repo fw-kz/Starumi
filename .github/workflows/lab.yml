@@ -46,7 +46,7 @@ jobs:
           # there the picture of the simulated iPhone stood still.
           # Twice, because some of the Macs stand still now and then.
           - { ref: v0.8.3-modules, test: test15Modules, film: 'no' }
-          - { ref: 8ab61f1cbf3608543a63c07c8395e3f1c2d6a92f, test: test15Modules, film: 'no' }
+          - { ref: b1127a87ccb02d71d11d52c10922a26f31171ae1, test: test15Modules, film: 'no' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -79,6 +79,10 @@ jobs:
       - name: Phone
         run: |
           mkdir -p out
+          # What this Mac would do beside, and nobody needs here.
+          sudo mdutil -a -i off > /dev/null 2>&1 || true
+          launchctl unload -w /System/Library/LaunchAgents/com.apple.ReportCrash.plist 2> /dev/null || true
+          sudo launchctl unload -w /System/Library/LaunchDaemons/com.apple.ReportCrash.Root.plist 2> /dev/null || true
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; import re; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and re.search(r'SimRuntime.iOS-[0-9-]+$', x['identifier'])]; r.sort(key=lambda x:[int(v) for v in x['version'].split('.')]); print(r[-1]['identifier'])")
           for t in iPhone-18-Pro iPhone-17-Pro iPhone-16-Pro iPhone-17; do ID=$(xcrun simctl create lab com.apple.CoreSimulator.SimDeviceType.$t $RT) && echo "using $t" && break; done
           echo "ID=$ID" >> $GITHUB_ENV
@@ -111,7 +115,13 @@ jobs:
             at "add a video to Photos"
             xcrun simctl addmedia $ID ../Site/photo.mp4
           fi
-          at "ready"
+          # A phone that has just started has a lot to do for a while.
+          for i in $(seq 24); do
+            LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            [ "$LOAD" -lt 6 ] && break
+            sleep 10
+          done
+          at "ready, load $LOAD"
       - name: Test
         run: |
           python3 Site/server.py > out/site.log 2>&1 & SITE=$!
