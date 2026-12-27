@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -256,8 +257,9 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
                     : 'assets/images/loading.png',
                 width: width,
                 height: height,
-                cacheWidth: width.cacheSize(context),
-                cacheHeight: height.cacheSize(context),
+                // Both sides together would squeeze it into the shape of the
+                // cover.
+                cacheWidth: min(width, height).cacheSize(context),
               ),
             ),
     );
