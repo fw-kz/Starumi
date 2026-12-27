@@ -40,6 +40,7 @@ class PlayerController implements Disposable {
     shownAddress: () => shownAddress,
     shownOf: (text) => isPrivate ? withoutAddresses(text) : text,
     isLocalPlayback: () => isLocalPlayback,
+    isPrivate: () => isPrivate,
   );
   late final PlayerSyncPlayController syncplay = PlayerSyncPlayController(
     bangumiId: () => bangumiId,

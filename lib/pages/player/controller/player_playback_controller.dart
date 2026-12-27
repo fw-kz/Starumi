@@ -65,6 +65,7 @@ abstract class _PlayerPlaybackController with Store {
     required this.shownAddress,
     required this.shownOf,
     required this.isLocalPlayback,
+    required this.isPrivate,
   });
 
   final ShaderAssetService shaderAssetService;
@@ -78,6 +79,9 @@ abstract class _PlayerPlaybackController with Store {
   /// The same for whatever the player says, null for what may not be seen.
   final String? Function(String text) shownOf;
   final bool Function() isLocalPlayback;
+
+  /// Whether it comes from a module.
+  final bool Function() isPrivate;
   late final PlaybackCachePolicy cachePolicy = PlaybackCachePolicy(
     isLocalPlayback: isLocalPlayback,
     currentPlayer: () => mediaPlayer,
@@ -384,6 +388,7 @@ abstract class _PlayerPlaybackController with Store {
         final reason = PlayerErrorMapper.whyNotOpened(
           event,
           isFile: isLocalPlayback(),
+          isFromServer: isPrivate(),
         );
         final shown = shownOf(event) ?? 'about what the server is told';
         // Once it is open, a part that is missing doesn't end it.

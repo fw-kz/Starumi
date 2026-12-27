@@ -3,16 +3,26 @@ class PlayerErrorMapper {
 
   /// What the player's words mean for a video it couldn't open. Null for
   /// everything else it complains about.
-  static String? whyNotOpened(Object error, {required bool isFile}) {
+  ///
+  /// It says the same about a server that goes quiet halfway as about a page
+  /// that isn't a video. [isFromServer] tells them apart: a module has asked its
+  /// server for the video just before.
+  static String? whyNotOpened(
+    Object error, {
+    required bool isFile,
+    required bool isFromServer,
+  }) {
     final message = '$error';
     if (message.contains('Failed to recognize file format')) {
-      return isFile
-          ? 'This file isn\'t a video Starumi can play'
+      if (isFile) return 'This file isn\'t a video Starumi can play';
+      return isFromServer
+          ? 'The server didn\'t send the video. Try again'
           : 'This link doesn\'t lead to a video';
     }
     if (message.contains('Failed to open')) {
-      return isFile
-          ? 'The file couldn\'t be opened. Add it again'
+      if (isFile) return 'The file couldn\'t be opened. Add it again';
+      return isFromServer
+          ? 'The server stopped answering. Try again'
           : 'The link didn\'t answer. Check that it still works';
     }
     return null;
