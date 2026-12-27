@@ -7,7 +7,7 @@ import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/download/download_module.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/episode_range_strip.dart';
-import 'package:kazumi/pages/videos/videos_controller.dart';
+import 'package:kazumi/pages/videos/playable_episode.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
 /// The videos of the show, opened at the one that plays. It is a pane over the
@@ -16,7 +16,7 @@ class EpisodesPane extends StatefulWidget {
   const EpisodesPane({
     super.key,
     required this.title,
-    required this.videos,
+    required this.episodes,
     required this.nameOf,
     required this.playing,
     required this.onSelected,
@@ -25,8 +25,8 @@ class EpisodesPane extends StatefulWidget {
 
   final String title;
 
-  /// In the order of the episodes.
-  final List<ShowVideo> videos;
+  /// In order.
+  final List<PlayableEpisode> episodes;
 
   /// The name of an episode, empty without one.
   final String Function(int episode) nameOf;
@@ -50,8 +50,8 @@ class _EpisodesPaneState extends State<EpisodesPane> {
 
   /// Where the video that plays is in the list, or -1.
   int get _playing =>
-      widget.videos.indexWhere((video) => video.number == widget.playing);
-  EpisodeRanges get _ranges => EpisodeRanges(widget.videos.length);
+      widget.episodes.indexWhere((episode) => episode.number == widget.playing);
+  EpisodeRanges get _ranges => EpisodeRanges(widget.episodes.length);
 
   /// Counted from 1.
   EpisodeRange get _shown => _ranges.boundsOf(_range);
@@ -113,7 +113,7 @@ class _EpisodesPaneState extends State<EpisodesPane> {
   Widget build(BuildContext context) => PanePage.scrolling(
         title: widget.title.trim().isEmpty ? 'Episodes' : widget.title.trim(),
         actions: [
-          if (widget.videos.isNotEmpty)
+          if (widget.episodes.isNotEmpty)
             PaneButton(
               icon: _grid ? SF.list : SF.grid,
               label: _grid ? 'Show as a list' : 'Show as a grid',
@@ -138,7 +138,7 @@ class _EpisodesPaneState extends State<EpisodesPane> {
           SliverToBoxAdapter(
             child: SizedBox(
               height: _headingHeight,
-              child: PaneHeading(switch (widget.videos.length) {
+              child: PaneHeading(switch (widget.episodes.length) {
                 0 => 'No videos',
                 1 => '1 video',
                 final count => '$count videos',
@@ -153,8 +153,8 @@ class _EpisodesPaneState extends State<EpisodesPane> {
                   height: _rangesHeight - 10,
                   ranges: _ranges,
                   labelOf: (range) =>
-                      '${widget.videos[range.start - 1].number}–'
-                      '${widget.videos[range.end - 1].number}',
+                      '${widget.episodes[range.start - 1].number}–'
+                      '${widget.episodes[range.end - 1].number}',
                   selectedIndex: _range,
                   activeRangeIndex:
                       _playing < 0 ? null : _ranges.indexOf(_playing + 1),
@@ -165,7 +165,7 @@ class _EpisodesPaneState extends State<EpisodesPane> {
                 ),
               ),
             ),
-          if (widget.videos.isNotEmpty)
+          if (widget.episodes.isNotEmpty)
             SliverPadding(
               padding: PaneSection.margin +
                   EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
@@ -174,7 +174,8 @@ class _EpisodesPaneState extends State<EpisodesPane> {
         ],
       );
 
-  ShowVideo _videoAt(int index) => widget.videos[_shown.start - 1 + index];
+  PlayableEpisode _episodeAt(int index) =>
+      widget.episodes[_shown.start - 1 + index];
 
   Widget _rows() {
     final count = _shownCount;
@@ -187,8 +188,9 @@ class _EpisodesPaneState extends State<EpisodesPane> {
         itemExtent: _rowHeight,
         itemCount: count,
         itemBuilder: (context, index) {
-          final video = _videoAt(index);
-          final playing = video.number == widget.playing;
+          final episode = _episodeAt(index);
+          final video = episode.video?.episode;
+          final playing = episode.number == widget.playing;
           Radius corner(bool rounded) =>
               Radius.circular(rounded ? PaneSection.radius : 0);
           return Material(
@@ -203,15 +205,15 @@ class _EpisodesPaneState extends State<EpisodesPane> {
                 Positioned.fill(
                   child: PaneRow(
                     title: episodeLine(
-                        video.number, widget.nameOf(video.number)),
+                        episode.number, widget.nameOf(episode.number)),
                     note: playing
                         ? 'Playing'
-                        : video.episode.status == DownloadStatus.downloading
-                            ? '${downloadPercent(video.episode)}%'
+                        : video?.status == DownloadStatus.downloading
+                            ? '${downloadPercent(video!)}%'
                             : null,
-                    trailing: _mark(video, size: 18),
+                    trailing: _mark(episode, size: 18),
                     selected: playing,
-                    onPressed: () => widget.onSelected(video.number),
+                    onPressed: () => widget.onSelected(episode.number),
                   ),
                 ),
                 if (index > 0)
@@ -241,13 +243,13 @@ class _EpisodesPaneState extends State<EpisodesPane> {
       ),
       itemCount: _shownCount,
       itemBuilder: (context, index) {
-        final video = _videoAt(index);
-        final playing = video.number == widget.playing;
-        void select() => widget.onSelected(video.number);
+        final episode = _episodeAt(index);
+        final playing = episode.number == widget.playing;
+        void select() => widget.onSelected(episode.number);
         return Semantics(
           button: true,
           selected: playing,
-          label: episodeTitle(video.number, widget.nameOf(video.number)),
+          label: episodeTitle(episode.number, widget.nameOf(episode.number)),
           excludeSemantics: true,
           onTap: select,
           child: Material(
@@ -260,14 +262,14 @@ class _EpisodesPaneState extends State<EpisodesPane> {
                 children: [
                   Center(
                     child: Text(
-                      '${video.number}',
+                      '${episode.number}',
                       maxLines: 1,
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: playing ? colors.surface : colors.onSurface,
                       ),
                     ),
                   ),
-                  if (_mark(video, size: 11) case final mark? when !playing)
+                  if (_mark(episode, size: 11) case final mark? when !playing)
                     Positioned(top: 5, right: 6, child: mark),
                 ],
               ),
@@ -279,12 +281,19 @@ class _EpisodesPaneState extends State<EpisodesPane> {
   }
 
   /// Only for what isn't simply a file on this phone.
-  Widget? _mark(ShowVideo video, {required double size}) {
-    if (video.episode.status == DownloadStatus.completed) return null;
-    final (icon, color) = downloadStatusIcon(
-        video.episode.status, Theme.of(context).colorScheme);
+  Widget? _mark(PlayableEpisode episode, {required double size}) {
+    final colors = Theme.of(context).colorScheme;
+    if (episode.module case final module?) {
+      return Semantics(
+        label: 'Plays from ${module.name}',
+        child: SFIcon(SF.modules, size: size, color: colors.onSurfaceVariant),
+      );
+    }
+    final video = episode.video?.episode;
+    if (video == null || video.status == DownloadStatus.completed) return null;
+    final (icon, color) = downloadStatusIcon(video.status, colors);
     return Semantics(
-      label: downloadStatusLabel(video.episode),
+      label: downloadStatusLabel(video),
       child: SFIcon(icon, size: size, color: color),
     );
   }

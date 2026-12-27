@@ -148,6 +148,10 @@ class WantedShow {
         final format => format == 'MOVIE',
       };
 
+  /// Libraries often keep those with the show they belong to, as season 0.
+  bool get _mayBeSpecial => const {'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'}
+      .contains(show.images['format']);
+
   /// The name shown in the app comes first, then the Japanese ones. Others that
   /// people have collected may be about the whole series.
   Iterable<ShowName> get _mainNames => _names.take(3);
@@ -257,6 +261,7 @@ class WantedShow {
       return ModuleListing(
         show: found,
         episodes: {1: ?episodes.firstOrNull},
+        isClear: true,
         isSure: fit == Fit.same && isFilm != false && !_isAnotherYear(found),
       );
     }
@@ -275,6 +280,12 @@ class WantedShow {
       show: found,
       season: season,
       episodes: byNumber,
+      isClear: isProven ||
+          {
+                for (final episode in episodes)
+                  if (episode.season != 0 || _mayBeSpecial) episode.season,
+              }.length <
+              2,
       isSure: byNumber.isNotEmpty &&
           isFilm != true &&
           switch (fit) {
@@ -293,6 +304,7 @@ class ModuleListing {
     required this.show,
     required this.episodes,
     this.season,
+    this.isClear = false,
     this.isSure = false,
   });
 
@@ -321,7 +333,10 @@ class ModuleListing {
   final int? season;
   final Map<int, ModuleEpisode> episodes;
 
-  /// Whether there is no need to ask if it is the right one.
+  /// Whether there is no need to ask which season of [show] it is.
+  final bool isClear;
+
+  /// Whether there is no need to ask if [show] is the right one.
   final bool isSure;
 
   Map<String, dynamic> toJson() => {

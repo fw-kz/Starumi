@@ -294,7 +294,7 @@ class _PlayerItemState extends State<PlayerItem>
     try {
       if (playerController.playback.duration <= Duration.zero) return;
       final episode = videoPageController.playbackEpisode;
-      final videos = videoPageController.videos;
+      final episodes = videoPageController.episodes;
 
       unawaited(
         _audioController.updateSession(
@@ -309,7 +309,7 @@ class _PlayerItemState extends State<PlayerItem>
           updatePosition: playerController.playback.currentPosition,
           bufferedPosition: playerController.playback.buffer,
           speed: playerController.playback.playerSpeed,
-          queueIndex: videos.indexWhere((video) => video.number == episode),
+          queueIndex: episodes.indexWhere((other) => other.number == episode),
           canSkipToNext: videoPageController.episodeAfter(episode) != null,
           canSkipToPrevious: videoPageController.episodeBefore(episode) != null,
         ),

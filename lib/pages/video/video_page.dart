@@ -7,6 +7,8 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
 import 'package:kazumi/navigation.dart';
+import 'package:kazumi/pages/modules/add_module_sheet.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/player/episode_comments_sheet.dart';
 import 'package:kazumi/pages/player/pane/episodes_pane.dart';
 import 'package:kazumi/pages/player/pane/options_pane.dart';
@@ -150,7 +152,10 @@ class _VideoPageState extends State<VideoPage>
               playerController: playerController,
               changeEpisode: changeEpisode,
             ),
-            onCast: playerController.isLocalPlayback ? null : _cast,
+            onCast: playerController.isLocalPlayback ||
+                    playerController.isPrivate
+                ? null
+                : _cast,
             onTimerExpired: pauseForTimedShutdown,
           ),
       };
@@ -163,7 +168,7 @@ class _VideoPageState extends State<VideoPage>
   Widget get _episodes => Observer(
         builder: (context) => EpisodesPane(
           title: videoPageController.title,
-          videos: videoPageController.videos,
+          episodes: videoPageController.episodes,
           nameOf: videoPageController.nameOf,
           playing: videoPageController.selectedEpisode,
           onSelected: (episode) {
@@ -195,7 +200,18 @@ class _VideoPageState extends State<VideoPage>
           episode: episode),
     );
     final selected = videoPageController.selectedEpisode;
-    if (added.contains(selected)) await changeEpisode(selected);
+    // It can also be that a module has it now.
+    final isThere = videoPageController.errorMessage != null &&
+        videoPageController.canPlay(selected);
+    if (added.contains(selected) || isThere) await changeEpisode(selected);
+  }
+
+  Future<void> _signIn(AddedModule module) async {
+    await showModuleSignIn(
+        context, videoPageController.modulesController, module);
+    if (videoPageController.signedOut == null) {
+      await changeEpisode(videoPageController.selectedEpisode);
+    }
   }
 
   /// Subtitles from a file stay with the video for the next time.
@@ -206,9 +222,12 @@ class _VideoPageState extends State<VideoPage>
     if (episode == null) return;
     try {
       final file = await _whilePaused(VideoFiles.pickSubtitles);
+      if (file == null) return;
       final video = videos.videoOf(show, episode);
-      if (file == null || video == null) return;
-      final path = await videos.addSubtitles(video, file);
+      // Those of a module can't be kept, as the video isn't here either.
+      final path = video == null || !videos.canPlay(video)
+          ? file.path
+          : await videos.addSubtitles(video, file);
       if (videoPageController.playingEpisode != episode) return;
       await playerController.playback.tracks.addSubtitles(path);
     } on NotSubtitlesException {
@@ -280,9 +299,9 @@ class _VideoPageState extends State<VideoPage>
   }
 
   Widget _buildPlayerBody(bool fillsWindow) {
-    // Either there is no video, or the player can't open the one there is.
-    final missing = videoPageController.errorMessage;
-    final failure = missing ?? playerController.playback.failure;
+    // Either there is no video, or it can't be opened.
+    final failure =
+        videoPageController.errorMessage ?? playerController.playback.failure;
     final episode = videoPageController.selectedEpisode;
     if (failure == null && !playerController.playback.loading) {
       return PlayerItem(
@@ -303,26 +322,35 @@ class _VideoPageState extends State<VideoPage>
               ? const Center(
                   child: CircularProgressIndicator(color: Colors.white),
                 )
-              : MediaErrorWidget(
-                  title: missing == null ? 'Can\'t play this video' : 'No video',
-                  errMsg: failure,
-                  icon: SF.videoOff,
-                  actions: [
-                    if (missing == null)
-                      StateActionButton(
-                        text: 'Try again',
-                        onPressed: () => changeEpisode(episode),
-                      ),
-                    StateActionButton.tonal(
-                      text: missing == null
-                          ? 'Choose another video'
-                          : 'Add a video',
-                      onPressed: () => _addVideos(episode: episode),
-                    ),
-                  ],
-                ),
+              : _buildFailure(failure, episode),
         ),
         _buildLoadingButtons(fillsWindow),
+      ],
+    );
+  }
+
+  Widget _buildFailure(String failure, int episode) {
+    final signedOut = videoPageController.signedOut;
+    final isThere = videoPageController.canPlay(episode) || signedOut != null;
+    return MediaErrorWidget(
+      title: isThere ? 'Can\'t play this video' : 'No video',
+      errMsg: failure,
+      icon: SF.videoOff,
+      actions: [
+        if (signedOut != null)
+          StateActionButton(
+            text: 'Sign in to ${signedOut.name}',
+            onPressed: () => _signIn(signedOut),
+          )
+        else if (isThere)
+          StateActionButton(
+            text: 'Try again',
+            onPressed: () => changeEpisode(episode),
+          ),
+        StateActionButton.tonal(
+          text: isThere ? 'Choose another video' : 'Add a video',
+          onPressed: () => _addVideos(episode: episode),
+        ),
       ],
     );
   }

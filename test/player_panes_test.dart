@@ -5,16 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/modules/download/download_module.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_panel_controller.dart';
 import 'package:kazumi/pages/player/pane/episodes_pane.dart';
 import 'package:kazumi/pages/player/pane/player_pane_host.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
+import 'package:kazumi/pages/videos/playable_episode.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
+import 'package:kazumi/services/modules/module_definition.dart';
 import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import 'support/fake_modules.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child,
     {Size size = const Size(400, 400)}) async {
@@ -137,16 +142,20 @@ void main() {
   });
 
   group('the episodes', () {
-    ShowVideo video(int episode, {int status = DownloadStatus.completed}) =>
-        ShowVideo(
-          'own_1',
-          DownloadEpisode(episode, '', 0, status, 0.4, 0, 0, '', '', '', null,
-              '', 0, ''),
+    PlayableEpisode video(int episode,
+            {int status = DownloadStatus.completed}) =>
+        PlayableEpisode(
+          episode,
+          video: ShowVideo(
+            'own_1',
+            DownloadEpisode(episode, '', 0, status, 0.4, 0, 0, '', '', '',
+                null, '', 0, ''),
+          ),
         );
 
     Future<List<Object>> open(
       WidgetTester tester,
-      List<ShowVideo> videos, {
+      List<PlayableEpisode> episodes, {
       required int playing,
       Map<int, String> names = const {},
     }) async {
@@ -157,7 +166,7 @@ void main() {
           onClose: () {},
           child: EpisodesPane(
             title: 'A show',
-            videos: videos,
+            episodes: episodes,
             nameOf: (episode) => names[episode] ?? '',
             playing: playing,
             onSelected: chosen.add,
@@ -203,10 +212,15 @@ void main() {
           video(3),
           video(7, status: DownloadStatus.linked),
           video(12, status: DownloadStatus.downloading),
+          PlayableEpisode(13,
+              module: AddedModule(
+                  ModuleDefinition.read(exampleModule('jellyfin')))),
         ],
         playing: 7,
       );
-      expect(find.text('3 videos'), findsOneWidget);
+      expect(find.text('4 videos'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Plays from Jellyfin')),
+          findsOneWidget);
       expect(find.text('Episode 4'), findsNothing);
       expect(find.text('40%'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Plays from a link')),

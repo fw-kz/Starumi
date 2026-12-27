@@ -24,8 +24,8 @@ import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/info/episode_section.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
-import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
@@ -71,7 +71,7 @@ class _InfoPageState extends State<InfoPage>
   bool _showBangumiInfoSkeleton = false;
 
   final _historyController = inject<HistoryController>();
-  final _videosController = inject<VideosController>();
+  final _modulesController = inject<ModulesController>();
   List<EpisodeInfo>? _episodes;
   bool _newestFirst = false;
 
@@ -321,7 +321,10 @@ class _InfoPageState extends State<InfoPage>
     final episodes =
         await ShowDetailsService.episodes(item.id, total: item.episodeCount);
     await _opened;
-    if (mounted) setState(() => _episodes = episodes);
+    if (!mounted) return;
+    setState(() => _episodes = episodes);
+    // What a module has of the show is marked once it is known.
+    if (_modulesController.canPlay) await _modulesController.search(item);
   }
 
   int get _showId => infoController.bangumiItem.id;
@@ -488,7 +491,7 @@ class _InfoPageState extends State<InfoPage>
             episodeList: SliverLayoutBuilder(
               builder: (_, constraints) => Observer(
                 builder: (context) {
-                  final playable = {..._videosController.playableOf(_showId)};
+                  final playable = {...playableNumbers(_showId)};
                   return SliverEpisodes(
                     episodes: _listed(playable),
                     history: _history,
@@ -515,8 +518,7 @@ class _InfoPageState extends State<InfoPage>
   String get _playLabel {
     final history = _history;
     if (history == null) return 'Play';
-    final episode =
-        episodeToPlay(history, _videosController.playableOf(_showId))!;
+    final episode = episodeToPlay(history, playableNumbers(_showId))!;
     return episode == history.lastWatchEpisode && !isWatched(history, episode)
         ? 'Resume episode $episode'
         : 'Play episode $episode';

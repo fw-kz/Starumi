@@ -68,6 +68,9 @@ void main() {
     return modules.moduleWith(id)!;
   }
 
+  List<int> playable(int showId) =>
+      modules.sourceOf(showId)?.listing.episodes.keys.toList() ?? const [];
+
   setUp(() async {
     jellyfin = await FakeJellyfin.start();
     store = FakeStore();
@@ -127,13 +130,13 @@ void main() {
     await modules.search(frieren);
     expect(store.shows, isEmpty);
     await modules.play(frieren, 2);
-    expect(store.shows.keys, [1]);
+    expect(store.shows, [1]);
 
     modules = await start();
     final asked = jellyfin.asked.length;
     expect(modules.sources, isEmpty);
-    expect(modules.playableOf(1), [1, 2, 3]);
-    expect(modules.playableOf(2), isEmpty);
+    expect(playable(1), [1, 2, 3]);
+    expect(playable(2), isEmpty);
     await modules.play(frieren, 3);
     // Only for the address of the video.
     expect(jellyfin.asked, hasLength(asked + 1));
@@ -148,21 +151,49 @@ void main() {
       ],
     };
     jellyfin.missing = {'e1', 'e2', 'e3'};
-    modules = await start();
-    expect('${(await modules.play(frieren, 1)).address}',
-        contains('/Videos/new1/'));
+    // Both for those who were in the app all along and those who weren't.
+    for (final before in [modules, await start()]) {
+      modules = before;
+      expect('${(await modules.play(frieren, 1)).address}',
+          contains('/Videos/new1/'));
+      await expectLater(
+          modules.play(frieren, 2), throwsA(isA<ModuleFailure>()));
+    }
 
     // One that is off has nothing to play.
     modules = await start();
     await modules.setOn(modules.modules.single, false);
-    expect(modules.playableOf(1), isEmpty);
+    expect(playable(1), isEmpty);
     await modules.setOn(modules.modules.single, true);
-    expect(modules.playableOf(1), [1]);
+    expect(playable(1), [1]);
 
     jellyfin.shows = [];
     await modules.search(frieren);
-    expect(modules.playableOf(1), isEmpty);
+    expect(playable(1), isEmpty);
     expect(store.shows, isEmpty);
+  });
+
+  test('looks for a show that is played without having been looked for',
+      () async {
+    await addJellyfin();
+    expect('${(await modules.play(frieren, 2)).address}', contains('/e2/'));
+    // One that isn't in the library any more is only looked for once more.
+    jellyfin.missing = {'e3'};
+    final asked = jellyfin.asked.length;
+    await expectLater(
+      modules.play(frieren, 3),
+      throwsA(isA<ModuleFailure>()
+          .having((failure) => failure.isMissing, 'isMissing', isTrue)),
+    );
+    expect(jellyfin.asked.length - asked, lessThan(5));
+
+    await jellyfin.stop();
+    await expectLater(
+      modules.play(show(8, 'Something else'), 1),
+      throwsA(isA<ModuleFailure>().having((failure) => failure.message,
+          'message', contains('doesn\'t answer'))),
+    );
+    jellyfin = await FakeJellyfin.start();
   });
 
   test('asks only once in a while, and again after a change', () async {
@@ -186,7 +217,7 @@ void main() {
     await addJellyfin();
     final search = await modules.search(show(2, 'Something else'));
     expect(search.source, isNull);
-    expect(search.found, isEmpty);
+    expect(search.hasCandidates, isFalse);
     expect(search.problems, isEmpty);
   });
 
@@ -232,12 +263,14 @@ void main() {
     final cutie = show(3, 'Cutie Honey');
     final search = await modules.search(cutie);
     expect(search.source, isNull);
-    expect(search.found.map((found) => found.$2.id), ['b']);
+    expect(search.hasCandidates, isTrue);
 
-    final (module, found) = search.found.single;
-    expect(await modules.seasonsOf(module, found), {1: 3, 2: 3});
+    final module = modules.modules.single;
+    final found = (await modules.candidates(module, cutie)).single;
+    expect(found.id, 'b');
+    expect(await modules.seasonsToChoose(cutie, module, found), {1: 3, 2: 3});
     final chosen = await modules.choose(cutie, module, found, season: 2);
-    expect(chosen.source!.listing.episodes[1]!.values['id'], 'b2-1');
+    expect(chosen.source!.listing.episodes[1]!.id, 'b2-1');
 
     modules = await start();
     expect((await modules.search(cutie)).source!.listing.season, 2);
@@ -245,6 +278,50 @@ void main() {
     jellyfin.episodes = {};
     modules = await start();
     expect((await modules.search(cutie)).source, isNull);
+  });
+
+  test('finds by another name, and only asks for a season if need be',
+      () async {
+    jellyfin.shows = [
+      {'Id': 'x', 'Name': 'The Fourth Season', 'Type': 'Series'},
+      {'Id': 's1', 'Name': 'Sousou no Frieren', 'Type': 'Series'},
+    ];
+    final module = await addJellyfin();
+    final other = show(4, 'Journey');
+    expect(await modules.candidates(module, other), isEmpty);
+    final [found] =
+        await modules.candidates(module, other, title: 'no frieren');
+    expect(found.id, 's1');
+    expect(await modules.seasonsToChoose(other, module, found), isEmpty);
+    // It could be the special that the library keeps with the show.
+    expect(
+      await modules.seasonsToChoose(
+          show(5, 'Journey', format: 'SPECIAL'), module, found),
+      {0: 1, 1: 3},
+    );
+    await modules.choose(other, module, found);
+    expect(playable(4), [1, 2, 3]);
+
+    jellyfin.episodes = {};
+    await expectLater(modules.seasonsToChoose(other, module, found),
+        throwsA(isA<ModuleFailure>()));
+  });
+
+  test('a show can be in none of them', () async {
+    final module = await addJellyfin();
+    await modules.play(frieren, 1);
+    expect((await modules.chooseNone(frieren)).source, isNull);
+    expect(playable(1), isEmpty);
+    expect(modules.isNowhere(1), isTrue);
+    expect(modules.isNowhere(2), isFalse);
+
+    modules = await start();
+    expect(modules.isNowhere(1), isTrue);
+    expect((await modules.search(frieren)).source, isNull);
+    final [found] = await modules.candidates(module, frieren);
+    await modules.choose(frieren, module, found);
+    expect(modules.isNowhere(1), isFalse);
+    expect(playable(1), [1, 2, 3]);
   });
 
   test('notices when it has to sign in again', () async {
@@ -268,7 +345,10 @@ void main() {
     final module = await addJellyfin();
     await modules.choose(
         frieren, module, const ModuleShow({'id': 's1', 'title': 'Frieren'}));
+    await modules.play(frieren, 1);
+    expect(store.shows, [1]);
     await modules.remove(module);
+    expect(store.shows, isEmpty);
     expect(modules.modules, isEmpty);
     expect(accounts.values, isEmpty);
     expect(jsonDecode(store.text!)['choices'], isEmpty);

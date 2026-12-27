@@ -8,12 +8,10 @@ import 'package:kazumi/pages/popular/episode_news.dart';
 import 'package:kazumi/pages/popular/news_page.dart';
 import 'package:kazumi/pages/popular/popular_page.dart';
 import 'package:kazumi/pages/route_error_page.dart';
-import 'package:kazumi/pages/videos/videos_controller.dart';
 
 Widget buildDiscoverTab() => PopularPage(
       controller: inject<DiscoverController>(),
       historyController: inject<HistoryController>(),
-      videosController: inject<VideosController>(),
       news: inject<EpisodeNews>(),
     );
 

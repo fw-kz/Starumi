@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kazumi/bean/widget/number_stepper.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/videos/add_videos_sheet.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/repositories/download_repository.dart';
@@ -17,11 +18,15 @@ import 'package:kazumi/services/storage/storage.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import 'support/fake_modules.dart';
+
 void main() {
   late Directory root;
   late _Picker picker;
   late _Server server;
   late _Videos videos;
+  final modules =
+      ModulesController(store: FakeStore(), accounts: FakeAccounts());
   /// What the sheet has returned. Null while it is open.
   List<int>? added;
   var showId = 0;
@@ -63,7 +68,10 @@ void main() {
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async => added = await showAddVideos(context,
-              show: _show(showId), videos: videos, episode: episode),
+              show: _show(showId),
+              videos: videos,
+              modules: modules,
+              episode: episode),
           child: const Text('Open'),
         ),
       ),

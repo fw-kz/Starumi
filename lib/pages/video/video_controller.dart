@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_playback_args.dart';
+import 'package:kazumi/pages/videos/playable_episode.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/modules/module_client.dart' show ModuleStream;
+import 'package:kazumi/services/modules/module_server.dart' show ModuleFailure;
 import 'package:kazumi/modules/bangumi/episode_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/comments/comment_response.dart';
@@ -26,10 +30,12 @@ class VideoPageController = _VideoPageController with _$VideoPageController;
 /// Plays the videos of one show. Episodes go by their numbers, and only those
 /// with a video count.
 abstract class _VideoPageController with Store implements Disposable {
-  _VideoPageController(this.historyController, this.videosController);
+  _VideoPageController(
+      this.historyController, this.videosController, this.modulesController);
 
   final HistoryController historyController;
   final VideosController videosController;
+  final ModulesController modulesController;
 
   late BangumiItem bangumiItem;
   EpisodeInfo episodeInfo = EpisodeInfo.fromTemplate();
@@ -95,32 +101,40 @@ abstract class _VideoPageController with Store implements Disposable {
 
   /// What can be played, in the order of the episodes.
   @computed
-  List<ShowVideo> get videos => [
-        for (final video in videosController.videosOf(bangumiItem.id))
-          if (videosController.canPlay(video)) video,
-      ];
+  List<PlayableEpisode> get episodes => playableEpisodes(
+        bangumiItem.id,
+        videos: videosController,
+        modules: modulesController,
+      );
+
+  bool canPlay(int episode) =>
+      episodes.any((other) => other.number == episode);
+
+  /// The module that has forgotten who is signed in, if one has.
+  AddedModule? get signedOut => modulesController.signedOut;
 
   /// What [episode] is called. Empty when nobody has named it.
   String nameOf(int episode) {
     final name = _names[episode];
     if (name != null) return name;
-    final video = videosController.videoOf(bangumiItem.id, episode);
-    return properEpisodeName(episode, video?.episode.episodeName ?? '');
+    final show = bangumiItem.id;
+    return properEpisodeName(
+      episode,
+      videosController.videoOf(show, episode)?.episode.episodeName ??
+          modulesController.sourceOf(show)?.listing.episodes[episode]?.title ??
+          '',
+    );
   }
 
-  int? episodeAfter(int episode) {
-    for (final video in videos) {
-      if (video.number > episode) return video.number;
-    }
-    return null;
-  }
+  int? episodeAfter(int episode) => episodes
+      .map((other) => other.number)
+      .where((number) => number > episode)
+      .firstOrNull;
 
-  int? episodeBefore(int episode) {
-    for (final video in videos.reversed) {
-      if (video.number < episode) return video.number;
-    }
-    return null;
-  }
+  int? episodeBefore(int episode) => episodes
+      .map((other) => other.number)
+      .where((number) => number < episode)
+      .lastOrNull;
 
   /// Where [episode] was left, in seconds.
   int _offsetOf(int episode) {
@@ -186,36 +200,71 @@ abstract class _VideoPageController with Store implements Disposable {
     }
 
     final video = videosController.videoOf(bangumiItem.id, episode);
-    if (video == null || !videosController.canPlay(video)) {
+    final PlaybackInitParams playback;
+    if (video != null && videosController.canPlay(video)) {
+      final source = videosController.playable(video);
+      if (source == null) {
+        _failLoading('The file is gone. Add it again');
+        return;
+      }
+      KazumiLogger().i('VideoPageController: changed to episode $episode: '
+          '${source.address}');
+      playback = _playbackOf(
+        episode,
+        address: source.address,
+        isFile: source.isFile,
+        subtitleFolder: source.subtitleFolder,
+      );
+    } else if (modulesController.canPlay) {
+      try {
+        final stream = await modulesController.play(bangumiItem, episode);
+        if (session.isStale) return;
+        KazumiLogger().i('VideoPageController: changed to episode $episode, '
+            'from ${stream.address.host}');
+        playback = _playbackOf(
+          episode,
+          address: '${stream.address}',
+          stream: stream,
+        );
+      } on ModuleFailure catch (failure) {
+        if (session.isActive) _failLoading(failure.message);
+        return;
+      }
+    } else {
       _failLoading('Episode $episode has no video yet');
       return;
     }
-    final source = videosController.playable(video);
-    if (source == null) {
-      _failLoading('The file is gone. Add it again');
-      return;
-    }
     _finishLoading();
-    KazumiLogger().i(
-        'VideoPageController: changed to episode $episode: ${source.address}');
 
-    final initialized = await playerController.init(PlaybackInitParams(
-      videoUrl: source.address,
-      isLocalPlayback: source.isFile,
-      offset: _offsetOf(episode),
-      subtitleFolder: source.subtitleFolder,
-      bangumiId: bangumiItem.id,
-      bangumiName: title,
-      episode: episode,
-      episodeTitle: episodeTitle(episode, nameOf(episode)),
-      coverUrl: bangumiItem.images['large'],
-    ));
+    final initialized = await playerController.init(playback);
     if (session.isActive && initialized) {
       playingEpisode = episode;
     } else if (session.isActive) {
       _playbackSessions.cancel();
     }
   }
+
+  PlaybackInitParams _playbackOf(
+    int episode, {
+    required String address,
+    bool isFile = false,
+    String? subtitleFolder,
+    ModuleStream? stream,
+  }) =>
+      PlaybackInitParams(
+        videoUrl: address,
+        isLocalPlayback: isFile,
+        isPrivate: stream != null,
+        headers: stream?.headers ?? const {},
+        subtitles: stream?.subtitles ?? const [],
+        subtitleFolder: subtitleFolder,
+        offset: _offsetOf(episode),
+        bangumiId: bangumiItem.id,
+        bangumiName: title,
+        episode: episode,
+        episodeTitle: episodeTitle(episode, nameOf(episode)),
+        coverUrl: bangumiItem.images['large'],
+      );
 
   void _resetEpisodeComments() {
     _commentSessions.cancel();

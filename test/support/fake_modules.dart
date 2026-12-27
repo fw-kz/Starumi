@@ -19,14 +19,17 @@ class FakeStore implements ModuleStore {
   @override
   Future<void> write(String state) async => text = state;
 
-  final shows = <int, String>{};
+  final _shows = <int, String>{};
 
   @override
-  String? readShow(int showId) => shows[showId];
+  List<int> get shows => _shows.keys.toList();
+
+  @override
+  String? readShow(int showId) => _shows[showId];
 
   @override
   Future<void> writeShow(int showId, String? text) async =>
-      text == null ? shows.remove(showId) : shows[showId] = text;
+      text == null ? _shows.remove(showId) : _shows[showId] = text;
 }
 
 /// Takes the place of the Keychain.

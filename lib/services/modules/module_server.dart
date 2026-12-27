@@ -8,12 +8,19 @@ import 'package:kazumi/request/core/network_config.dart';
 
 /// Why a module couldn't do what it was asked for, in words for the person.
 class ModuleFailure implements Exception {
-  const ModuleFailure(this.message, {this.needsSignIn = false});
+  const ModuleFailure(
+    this.message, {
+    this.needsSignIn = false,
+    this.isMissing = false,
+  });
 
   final String message;
 
   /// Whether signing in again is what helps.
   final bool needsSignIn;
+
+  /// Whether the server answered, but doesn't have it.
+  final bool isMissing;
 
   @override
   String toString() => message;
@@ -265,8 +272,10 @@ class ModuleServer {
       >= 200 && < 300 => null,
       401 => const ModuleFailure('Sign in again', needsSignIn: true),
       403 => const ModuleFailure('This account isn\'t allowed to do that'),
-      404 => const ModuleFailure('The server doesn\'t have what the module '
-          'asks for. Its address may be wrong'),
+      404 || 410 => const ModuleFailure(
+          'The server doesn\'t have what the module asks for. Its address may '
+          'be wrong',
+          isMissing: true),
       429 => const ModuleFailure('The server has too much to do. Try again '
           'in a minute'),
       >= 500 => ModuleFailure('The server has a problem of its own '

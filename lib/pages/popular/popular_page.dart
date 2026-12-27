@@ -22,7 +22,6 @@ import 'package:kazumi/pages/popular/discover_rows.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
 import 'package:kazumi/pages/popular/featured_card.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
-import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
 
@@ -32,13 +31,11 @@ class PopularPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.historyController,
-    required this.videosController,
     required this.news,
   });
 
   final DiscoverController controller;
   final HistoryController historyController;
-  final VideosController videosController;
   final EpisodeNews news;
 
   @override
@@ -93,11 +90,11 @@ class _PopularPageState extends State<PopularPage> {
   }
 
   /// Which episode comes next of a show that was started.
-  int _nextOf(History history) => episodeToPlay(history,
-      widget.videosController.playableOf(history.bangumiItem.id))!;
+  int _nextOf(History history) =>
+      episodeToPlay(history, playableNumbers(history.bangumiItem.id))!;
 
-  void _resume(History history) => unawaited(playEpisode(
-      context, history.bangumiItem, episode: _nextOf(history)));
+  void _resume(History history) =>
+      unawaited(playEpisode(context, history.bangumiItem));
 
   /// Carries on where a started show was left, or opens its page.
   void _play(BangumiItem item) {

@@ -11,6 +11,8 @@ import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
+import 'package:kazumi/pages/modules/play_from_sheet.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
@@ -20,12 +22,15 @@ import 'package:kazumi/services/video_link.dart';
 import 'package:kazumi/utils/episode_number.dart';
 
 /// Asks for videos of [show] and adds them, a single one as [episode] when that
-/// is given. Returns the episodes that have a new video.
+/// is given, or lets them play from a module. Returns the episodes that have a
+/// new video.
 Future<List<int>> showAddVideos(
   BuildContext context, {
   required BangumiItem show,
   required VideosController videos,
+  required ModulesController modules,
   int? episode,
+  String? problem,
 }) async {
   final added = <int>[];
   await showPaneSheet(
@@ -33,7 +38,9 @@ Future<List<int>> showAddVideos(
     AddVideosPage(
       show: show,
       videos: videos,
+      modules: modules,
       episode: episode,
+      problem: problem,
       onAdded: added.add,
     ),
   );
@@ -46,13 +53,19 @@ class AddVideosPage extends StatefulWidget {
     super.key,
     required this.show,
     required this.videos,
+    required this.modules,
     required this.onAdded,
     this.episode,
+    this.problem,
   });
 
   final BangumiItem show;
   final VideosController videos;
+  final ModulesController modules;
   final int? episode;
+
+  /// Why there is nothing to play from a module.
+  final String? problem;
 
   /// Called for each episode once its video is there.
   final ValueChanged<int> onAdded;
@@ -79,7 +92,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
 
   /// Where the phone is still fetching videos from.
   _Place? _busy;
-  String? _problem;
+  late String? _problem = widget.problem;
 
   @override
   void initState() {
@@ -259,6 +272,21 @@ class _AddVideosPageState extends State<AddVideosPage> {
             ],
           ),
           if (_problem case final problem?) PaneNote(problem, isProblem: true),
+          if (widget.modules.canPlay)
+            PaneSection(
+              children: [
+                PaneRow(
+                  icon: SF.modules,
+                  title: 'Play from a module',
+                  note: widget.modules.sourceOf(widget.show.id)?.module.name,
+                  leadsOn: true,
+                  onPressed: () => PaneNavigator.of(context).push(PlayFromPage(
+                    show: widget.show,
+                    modules: widget.modules,
+                  )),
+                ),
+              ],
+            ),
           const PaneNote('Starumi keeps its own copy of a file, so you can '
               'delete the original afterwards.'),
         ],

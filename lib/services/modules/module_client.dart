@@ -63,6 +63,7 @@ class ModuleEpisode {
   /// Null when the library has no seasons.
   final int? season;
 
+  String get id => values['id']!;
   String get title => values['title'] ?? '';
   DateTime? get aired => DateTime.tryParse(values['aired'] ?? '');
 
@@ -221,7 +222,8 @@ class ModuleClient {
     }
     final address = _addressOf(play.address, values);
     if (address == null) {
-      throw const ModuleFailure('The server doesn\'t say where the video is');
+      throw const ModuleFailure('The server doesn\'t say where the video is',
+          isMissing: true);
     }
     await server.addresses.check(address);
     if (!_mayGoTo(address, play.address, values)) {
