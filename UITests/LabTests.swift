@@ -501,7 +501,8 @@ final class LabTests: XCTestCase {
     private func hit(_ those: XCUIElementQuery, all: Bool = false) {
         let frames = (0..<(all ? those.count : min(1, those.count))).compactMap { try? those.element(boundBy: $0).snapshot().frame }
         for f in frames {
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+            // On the picture. The name beneath it doesn't open anything.
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.minY + f.height * 0.3)).tap()
             sleep(2)
         }
     }

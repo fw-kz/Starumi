@@ -42,8 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: v0.8.3-modules, test: test15Modules }
-          - { ref: v0.8.3-modules, test: test14Sideways }
+          - { ref: v0.8.3-modules, test: test10Pickers }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
