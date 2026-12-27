@@ -76,7 +76,7 @@ jobs:
       - name: App
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
-          xcrun simctl boot $ID || true
+          # The phone starts after the build: side by side, both take forever.
           if [ -d starumi/build/ios/iphonesimulator/Runner.app ]; then
             brew install xcodegen > brew.log 2>&1 || { cat brew.log; exit 1; }
           else
