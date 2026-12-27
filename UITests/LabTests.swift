@@ -227,7 +227,7 @@ final class LabTests: XCTestCase {
         fill("https://", "127.0.0.1:8765/watch"); sleep(1); shot("link-typed")
         tap("Add video", wait: 3, exact: true); sleep(3); shot("link-web-page"); tree("tree-link")
         tap("Clear text", wait: 3, exact: true); sleep(1)
-        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4\n"); sleep(6); shot("link-added")
+        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4", submit: true); sleep(12); shot("link-added")
         toShow(); shot("title-with-link")
         // Back to Discover, and on from there.
         for _ in 0..<4 where !named("My videos").exists { at(0.09, 0.09).tap(); sleep(3) }
@@ -248,6 +248,57 @@ final class LabTests: XCTestCase {
         // Everything is still there after a restart.
         app.terminate(); app.launch(); sleep(6); drag(0.7, 0.45); sleep(2); shot("restarted"); tree("tree-restarted")
         tapHolding("Frieren", "Episode"); sleep(8); shot("restarted-plays")
+    }
+
+    /// What the first tour with videos left open: subtitles from a file of their
+    /// own in the list, the way back from full screen, a link, and deleting.
+    func test11Links() {
+        n = 600; openShow(); shot("title")
+        tap("Play", exact: true); sleep(2)
+        tap("From a computer"); sleep(2)
+        tap("Add 3 videos", wait: 6); sleep(2)
+        tap("Add 3 videos", wait: 6, last: true); sleep(8); shot("first")
+        // Into full screen, and on to the second one.
+        for _ in 0..<4 where !wide { wake(); tap("Full screen", wait: 2, exact: true); sleep(4) }
+        shot("wide")
+        wake(); tap("Next episode", wait: 3, exact: true); sleep(3)
+        // Held, so that it is still the second one when the list is open.
+        for _ in 0..<5 where !named("Play").exists { wake(); tap("Pause", wait: 1, exact: true); sleep(1) }
+        shot("second-held"); tree("tree-second-held")
+        control("Audio and subtitles"); shot("second-tracks"); tree("tree-second-tracks")
+        tap("Off", wait: 3, exact: true); sleep(2); shot("second-tracks-off")
+        tap("English", wait: 3); sleep(2); shot("second-tracks-on"); beside()
+        // Out of it again. The phone is upright, so the app should be too.
+        for _ in 0..<4 where wide { wake(); if tap("Back", wait: 1, exact: true) { sleep(1); shot("leaving"); sleep(3) } }
+        shot(wide ? "still-wide" : "upright-again")
+        toShow(); shot("title-after-player")
+        // A page to watch it on won't do, the video itself will.
+        drag(0.75, 0.35); sleep(2)
+        tap("Add videos", exact: true); sleep(2)
+        tap("Use a link"); sleep(2)
+        fill("https://", "127.0.0.1:8765/watch"); shot("link-typed"); tree("tree-link-typed")
+        app.typeText("\n"); sleep(4); shot("link-web-page"); tree("tree-link-web-page")
+        tap("Clear text", wait: 3, exact: true); sleep(1)
+        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4"); shot("link-again")
+        app.typeText("\n"); sleep(1); shot("link-asks"); sleep(12); shot("link-added"); tree("tree-link-added")
+        toShow(); shot("title-with-link")
+        for _ in 0..<4 where !named("My videos").exists { tap("Back", wait: 2, exact: true); sleep(3) }
+        tap("My videos", wait: 4, exact: true); sleep(3); shot("my-videos")
+        tapHolding("Frieren", "video"); sleep(3); shot("my-videos-show"); tree("tree-my-videos-show")
+        tapHolding("7. "); sleep(8); shot("link-plays"); wake(); shot("link-plays-controls")
+        control("More options"); shot("link-options")
+        tap("Apple player and AirPlay", wait: 3); sleep(6); shot("apple"); tree("tree-apple")
+        for name in ["Close", "Done"] where named(name).exists { tap(name, wait: 2, exact: true) }
+        sleep(3); shot("apple-closed")
+        for _ in 0..<4 where !starts("More for episode") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
+        tap("More for episode 7", wait: 5); sleep(2); shot("link-menu"); tree("tree-link-menu")
+        tap("Download", wait: 5); sleep(1); shot("downloading"); sleep(8); shot("downloaded"); tree("tree-downloaded")
+        tapHolding("7. "); sleep(6); shot("downloaded-plays")
+        for _ in 0..<4 where !starts("More for episode") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
+        tap("More for episode 2", wait: 5); sleep(2); shot("delete-menu"); tree("tree-delete-menu")
+        tap("Delete", wait: 5, exact: true, last: true); sleep(2); shot("delete-asks"); tree("tree-delete-asks")
+        tap("Delete", wait: 5, exact: true, last: true); sleep(3); shot("deleted"); tree("tree-deleted")
+        app.terminate(); app.launch(); sleep(8); drag(0.7, 0.45); sleep(2); shot("restarted")
     }
 
     /// Videos from Apple's Files and Photos. Both windows belong to other apps
@@ -286,23 +337,43 @@ final class LabTests: XCTestCase {
         drag(0.75, 0.35); sleep(2); shot("episodes-after"); tree("tree-episodes-after")
     }
 
+    /// By way of Search. The app may still be busy with its first start, so
+    /// every step is tried again until it has worked.
     private func openShow() {
+        // Without this the phone doesn't know which way up it is, and an app that
+        // was turned stays that way.
+        XCUIDevice.shared.orientation = .portrait
         open()
-        at(0.879, 0.944).tap(); sleep(3)
-        fill("Shows and films", "frieren\n"); sleep(6)
-        at(0.2, 0.5).tap(); sleep(6)
+        for _ in 0..<5 where !starts("Overview") {
+            if !named("Filters").exists { tap("Search", wait: 15, exact: true, last: true); sleep(3) }
+            fill("Shows and films", "frieren", submit: true)
+            if starts("Frieren: Beyond", within: 20) {
+                tap("Frieren: Beyond", wait: 2)
+                _ = starts("Overview", within: 15); sleep(3)
+            }
+        }
     }
 
-    /// Types into the field called [label]. On a new phone, iOS puts a page of
-    /// tips where the keyboard goes, which swallows what is typed.
-    private func fill(_ label: String, _ text: String) {
-        tap(label); sleep(2)
-        if named("Continue").exists { shot("tips"); tap("Continue", wait: 2, exact: true); sleep(2) }
-        guard app.keyboards.firstMatch.waitForExistence(timeout: 3) else {
-            shot("no-keyboard-for-\(label)"); tree("tree-no-keyboard")
-            return
+    /// Types into the field called [label], and again if it didn't arrive. On a
+    /// new phone, iOS puts a page of tips where the keyboard goes, which swallows
+    /// what is typed.
+    private func fill(_ label: String, _ text: String, submit: Bool = false) {
+        for _ in 0..<3 {
+            tap(label); sleep(2)
+            if named("Continue").exists { shot("tips"); tap("Continue", wait: 2, exact: true); sleep(2) }
+            guard app.keyboards.firstMatch.waitForExistence(timeout: 8) else {
+                shot("no-keyboard-for-\(label)")
+                continue
+            }
+            app.typeText(text)
+            let field = app.textFields.matching(NSPredicate(format: "value == %@", text)).firstMatch
+            if field.waitForExistence(timeout: 6) {
+                if submit { app.typeText("\n") }
+                return
+            }
+            shot("not-typed"); tree("tree-not-typed")
+            if named("Clear text").exists { tap("Clear text", wait: 1, exact: true); sleep(1) }
         }
-        app.typeText(text)
     }
 
     /// Closes whatever is in front of the page of the show.
@@ -316,8 +387,9 @@ final class LabTests: XCTestCase {
         }
     }
 
-    private func starts(_ words: String) -> Bool {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch.exists
+    private func starts(_ words: String, within seconds: Double = 0) -> Bool {
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+        return seconds > 0 ? first.waitForExistence(timeout: seconds) : first.exists
     }
 
     /// Asks the shell beside the tests for something the tests can't do.
