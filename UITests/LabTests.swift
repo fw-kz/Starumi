@@ -54,6 +54,19 @@ final class LabTests: XCTestCase {
 
     private func bar(_ x: CGFloat) { at(x, 0.944).tap(); sleep(2) }
 
+    /// A tab by its name. Before 0.8.2 the bar has none that a test can see, so
+    /// there it goes by its place.
+    private func bar(_ label: String, at x: CGFloat) {
+        if named(label).waitForExistence(timeout: 12) { tap(label, wait: 1, exact: true, last: true) } else { at(x, 0.944).tap() }
+        sleep(2)
+    }
+
+    /// The big button of a show's page, whatever it says by now.
+    private func play() {
+        for word in ["Resume", "Play"] where starts(word) { tap(word, wait: 2); return }
+        shot("nothing-to-play")
+    }
+
     /// Into a show and back, from the big card and from a poster, and the
     /// bar on the way down and up.
     func test1Moves() {
@@ -315,7 +328,7 @@ final class LabTests: XCTestCase {
         toShow(); shot("show-\(side())")
         XCUIDevice.shared.orientation = .portrait; sleep(2)
         // As most people watch: the phone is turned as well.
-        tap("Play", wait: 4); sleep(6); hold()
+        play(); sleep(6); hold()
         intoFullScreen(); XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); shot("held-sideways-\(side())")
         leave("sideways-out")
         XCUIDevice.shared.orientation = .portrait; sleep(3); shot("held-upright-\(side())")
@@ -325,6 +338,20 @@ final class LabTests: XCTestCase {
         // Twice back, quickly.
         intoFullScreen(); wake()
         tap("Back", wait: 2, exact: true); tap("Back", wait: 2, exact: true); sleep(4); shot("left-\(side())")
+    }
+
+    /// What iOS opens over the app has the mode chosen in the app, not the one
+    /// of the phone, which is dark here.
+    func test13Light() {
+        n = 800; open()
+        bar("Settings", at: 0.6); shot("settings")
+        tap("Appearance"); sleep(2)
+        tap("Theme"); sleep(1); shot("modes"); tap("Light", exact: true); sleep(2); shot("light")
+        guard openShow() else { return }
+        shot("title"); drag(0.75, 0.35); sleep(2)
+        tap("Add videos", exact: true); sleep(2); shot("sheet")
+        tap("Choose from Files"); sleep(3)
+        _ = named("Recents").waitForExistence(timeout: 90); sleep(3); shot("files")
     }
 
     /// Videos from Apple's Files and Photos. Both windows belong to other apps
@@ -372,8 +399,7 @@ final class LabTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         open()
         for _ in 0..<4 {
-            // The bar calls it "Search, tab 4 of 4".
-            if !named("Filters").exists { tap("Search", wait: 15, last: true); sleep(3) }
+            if !named("Filters").exists { bar("Search", at: 0.83); sleep(1) }
             fill("Shows and films", "frieren", submit: true)
             if starts("Frieren: Beyond", within: 20) {
                 tap("Frieren: Beyond", wait: 2)

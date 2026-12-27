@@ -42,8 +42,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: v0.8.1, test: test12Turning }
-          - { ref: v0.8.1, test: test10Pickers }
+          - { ref: v0.8.2, test: test12Turning, also: test13Light }
+          - { ref: v0.8.2, test: test11Links }
+          - { ref: v0.8.2, test: test10Pickers }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -121,7 +122,7 @@ jobs:
           done > signals.txt 2>&1) & SIGNALS=$!
           xcodegen
           xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} ${{ matrix.also && format('-only-testing:LabUITests/LabTests/{0}', matrix.also) || '' }} -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
           kill -INT $REC; wait $REC || true
           kill $SITE $SIGNALS
           cp /tmp/lab-signals/signals.txt out/ || true
