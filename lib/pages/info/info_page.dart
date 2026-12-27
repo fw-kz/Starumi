@@ -342,7 +342,8 @@ class _InfoPageState extends State<InfoPage>
     ]..sort((a, b) => a.number.compareTo(b.number));
   }
 
-  void _play([int? episode]) => unawaited(
+  /// [context] has the colours of the show, for the sheet that may open.
+  void _play(BuildContext context, [int? episode]) => unawaited(
       playEpisode(context, infoController.bangumiItem, episode: episode));
 
   /// AniList gives most covers a colour; the rest are read from the picture.
@@ -409,9 +410,7 @@ class _InfoPageState extends State<InfoPage>
                 ),
                 title: innerBoxIsScrolled
                     ? Text(
-                        infoController.bangumiItem.nameCn == ''
-                            ? infoController.bangumiItem.name
-                            : infoController.bangumiItem.nameCn,
+                        infoController.bangumiItem.title,
                         style: Theme.of(context).textTheme.titleMedium,
                       )
                     : null,
@@ -443,7 +442,7 @@ class _InfoPageState extends State<InfoPage>
                         item: infoController.bangumiItem,
                         showRating: showRating,
                         playLabel: _playLabel,
-                        onPlay: _play,
+                        onPlay: () => _play(context),
                       ),
                     ),
                   ),
@@ -497,7 +496,7 @@ class _InfoPageState extends State<InfoPage>
                     newestFirst: _newestFirst,
                     inset: ((constraints.crossAxisExtent - 950) / 2)
                         .clamp(AppDesign.pageInset, double.infinity),
-                    onPlay: _play,
+                    onPlay: (episode) => _play(context, episode),
                     onSort: () =>
                         setState(() => _newestFirst = !_newestFirst),
                     onAdd: () => unawaited(

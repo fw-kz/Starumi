@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kazumi/bean/widget/pane.dart';
-import 'package:kazumi/modules/roads/road_module.dart';
+import 'package:kazumi/modules/download/download_module.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_panel_controller.dart';
 import 'package:kazumi/pages/player/pane/episodes_pane.dart';
 import 'package:kazumi/pages/player/pane/player_pane_host.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
-import 'package:kazumi/pages/video/video_controller.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -137,25 +137,31 @@ void main() {
   });
 
   group('the episodes', () {
-    Road road(String name, int count) => Road(
-          name: name,
-          data: [for (var i = 1; i <= count; i++) 'https://$name.test/$i'],
-          identifier: [for (var i = 1; i <= count; i++) 'Episode $i'],
+    ShowVideo video(int episode, {int status = DownloadStatus.completed}) =>
+        ShowVideo(
+          'own_1',
+          DownloadEpisode(episode, '', 0, status, 0.4, 0, 0, '', '', '', null,
+              '', 0, ''),
         );
 
-    Future<List<(int, int)>> open(WidgetTester tester, List<Road> roads,
-        VideoEpisodeSelection playing) async {
-      final chosen = <(int, int)>[];
+    Future<List<Object>> open(
+      WidgetTester tester,
+      List<ShowVideo> videos, {
+      required int playing,
+      Map<int, String> names = const {},
+    }) async {
+      final chosen = <Object>[];
       await _pump(
         tester,
         PaneNavigator(
           onClose: () {},
           child: EpisodesPane(
             title: 'A show',
-            roads: roads,
+            videos: videos,
+            nameOf: (episode) => names[episode] ?? '',
             playing: playing,
-            downloads: const {},
-            onSelected: (episode, road) => chosen.add((episode, road)),
+            onSelected: chosen.add,
+            onAdd: () => chosen.add('add'),
           ),
         ),
         size: const Size(348, 400),
@@ -164,40 +170,50 @@ void main() {
     }
 
     testWidgets('open at the one that plays', (tester) async {
-      final chosen = await open(tester, [road('one', 24)],
-          const VideoEpisodeSelection(episode: 15, road: 0));
-      expect(find.text('24 episodes').hitTestable(), findsNothing);
+      final chosen = await open(
+        tester,
+        [for (var i = 1; i <= 24; i++) video(i)],
+        playing: 15,
+        names: {16: 'The Way Back'},
+      );
+      expect(find.text('24 videos').hitTestable(), findsNothing);
       expect(find.text('Episode 15').hitTestable(), findsOneWidget);
       expect(find.text('Playing'), findsOneWidget);
-      await tester.tap(find.text('Episode 16'));
-      expect(chosen, [(16, 0)]);
+      await tester.tap(find.text('16. The Way Back'));
+      expect(chosen, [16]);
     });
 
     testWidgets('come fifty at a time', (tester) async {
-      final chosen = await open(tester, [road('one', 120)],
-          const VideoEpisodeSelection(episode: 2, road: 0));
+      final chosen = await open(
+          tester, [for (var i = 1; i <= 120; i++) video(i)],
+          playing: 2);
       expect(find.text('Episode 2').hitTestable(), findsOneWidget);
       await tester.tap(find.textContaining('51'));
       await tester.pumpAndSettle();
       expect(find.text('Playing'), findsNothing);
       await tester.tap(find.text('Episode 51'));
-      expect(chosen, [(51, 0)]);
+      expect(chosen, [51]);
     });
 
-    testWidgets('can come from another server', (tester) async {
+    testWidgets('are the ones with a video, whatever their numbers',
+        (tester) async {
       final chosen = await open(
-          tester,
-          [road('one', 3), road('two', 4)],
-          const VideoEpisodeSelection(episode: 2, road: 0));
-      expect(find.text('3 episodes'), findsOneWidget);
-      await tester.tap(find.text('Server'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('two'));
-      await tester.pumpAndSettle();
-      expect(find.text('4 episodes'), findsOneWidget);
-      expect(find.text('Playing'), findsNothing);
-      await tester.tap(find.text('Episode 2'));
-      expect(chosen, [(2, 1)]);
+        tester,
+        [
+          video(3),
+          video(7, status: DownloadStatus.linked),
+          video(12, status: DownloadStatus.downloading),
+        ],
+        playing: 7,
+      );
+      expect(find.text('3 videos'), findsOneWidget);
+      expect(find.text('Episode 4'), findsNothing);
+      expect(find.text('40%'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Plays from a link')),
+          findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Add videos'));
+      await tester.tap(find.text('Episode 12'));
+      expect(chosen, ['add', 12]);
     });
   });
 

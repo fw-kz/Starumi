@@ -23,8 +23,7 @@ class _TitleLogoState extends State<TitleLogo> {
   bool _waiting = true;
   bool _failed = false;
 
-  String get _name =>
-      widget.item.nameCn.isEmpty ? widget.item.name : widget.item.nameCn;
+  String get _name => widget.item.title;
 
   @override
   void initState() {

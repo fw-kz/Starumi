@@ -23,9 +23,7 @@ class InfoActionsMenu extends StatefulWidget {
 class _InfoActionsMenuState extends State<InfoActionsMenu> {
   bool _savingCover = false;
 
-  String get _title => widget.bangumiItem.nameCn.trim().isEmpty
-      ? widget.bangumiItem.name
-      : widget.bangumiItem.nameCn;
+  String get _title => widget.bangumiItem.title;
 
   void _notify(String message) {
     if (mounted) KazumiDialog.showToast(context: context, message: message);

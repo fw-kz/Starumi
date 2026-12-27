@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/pages/popular/discover_controller.dart';
 import 'package:kazumi/pages/popular/discover_store.dart';

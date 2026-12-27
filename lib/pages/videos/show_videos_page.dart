@@ -109,7 +109,7 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
   Future<void> _deleteAll() async {
     final sure = await _confirm(
       'Delete all videos?',
-      'Every video of ${widget.show.name} is deleted from this iPhone.',
+      'Every video of ${widget.show.title} is deleted from this iPhone.',
     );
     if (sure) await _run(() => _controller.deleteAll(widget.show.id));
   }
@@ -124,7 +124,7 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
-        title: Text(widget.show.name),
+        title: Text(widget.show.title),
         large: true,
         body: Observer(
           builder: (context) {
@@ -136,15 +136,17 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
                   unawaited(addVideos(context, widget.show)),
             );
             if (videos.isEmpty) {
-              return GeneralEmptyState(
-                icon: SF.videos,
-                title: 'No videos',
-                actions: [
-                  FilledButton(
-                    onPressed: () => addVideos(context, widget.show),
-                    child: const Text('Add videos'),
-                  ),
-                ],
+              return EmptySettingsList(
+                child: GeneralEmptyState(
+                  icon: SF.videos,
+                  title: 'No videos',
+                  actions: [
+                    FilledButton(
+                      onPressed: () => addVideos(context, widget.show),
+                      child: const Text('Add videos'),
+                    ),
+                  ],
+                ),
               );
             }
             return SettingsList(

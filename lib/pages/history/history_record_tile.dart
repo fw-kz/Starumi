@@ -47,9 +47,7 @@ class HistoryRecordTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final title = history.bangumiItem.nameCn.isEmpty
-        ? history.bangumiItem.name
-        : history.bangumiItem.nameCn;
+    final title = history.bangumiItem.title;
     final number = history.lastWatchEpisode;
     final episode = episodeTitle(
         number, properEpisodeName(number, history.lastWatchEpisodeName));

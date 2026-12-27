@@ -119,22 +119,15 @@ void main() {
     int? pauseAt,
     DownloadManager? downloader,
   }) async {
-    final request = DownloadRequest(
-      recordKey: 'record',
-      bangumiId: 1,
-      pluginName: 'test',
-      episodeNumber: 1,
-      m3u8Url: 'http://127.0.0.1:${server.port}/video.mp4',
-      httpHeaders: {},
-      adBlockerEnabled: false,
-      episode: episode,
-    );
+    final record = DownloadRecord(
+        1, 'show', '', DownloadRecord.own, {1: episode}, DateTime(2026));
+    episode.networkM3u8Url = 'http://127.0.0.1:${server.port}/video.mp4';
     final manager = downloader ?? DownloadManager();
     final done = Completer<void>();
     manager.onProgress = (_, _, current, _) {
       if (current.status == DownloadStatus.downloading &&
           current.totalBytes == pauseAt) {
-        manager.pause('record', 1);
+        manager.pause(record.key, 1);
       }
       if (!done.isCompleted &&
           (current.status == DownloadStatus.completed ||
@@ -147,10 +140,8 @@ void main() {
       if (!await getFile('video.mp4.tmp').exists()) {
         await getFile('video.mp4.tmp').writeAsBytes(payload.sublist(0, block));
       }
-      await manager.resume(request);
-    } else {
-      await manager.enqueue(request);
     }
+    await manager.enqueue(DownloadRequest(record, episode));
     await done.future.timeout(const Duration(seconds: 15));
   }
 
@@ -515,7 +506,7 @@ void main() {
           if (response.data case final ResponseBody body) {
             body.stream = body.stream.map((chunk) {
               if (pause) {
-                manager.pause('record', 1);
+                manager.pause('own_1', 1);
                 throw const SocketException('connection closed');
               }
               throw DioException.receiveTimeout(

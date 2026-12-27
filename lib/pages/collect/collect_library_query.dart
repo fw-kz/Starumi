@@ -56,10 +56,7 @@ class CollectLibraryQuery {
     return result;
   }
 
-  static String titleOf(CollectedBangumi entry) {
-    final item = entry.bangumiItem;
-    return item.nameCn.trim().isNotEmpty ? item.nameCn : item.name;
-  }
+  static String titleOf(CollectedBangumi entry) => entry.bangumiItem.title;
 
   static DateTime _airDate(CollectedBangumi entry) =>
       DateTime.tryParse(entry.bangumiItem.airDate) ?? DateTime(0);

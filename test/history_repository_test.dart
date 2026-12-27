@@ -33,252 +33,191 @@ void main() {
     }
   });
 
-  group('HistoryRepository source metadata', () {
-    test('keeps online source isolated from offline history', () async {
-      final repository = HistoryRepository(
+  HistoryRepository create({HistoryProgressSyncAppender? appendProgress}) =>
+      HistoryRepository(
         historiesBox: historiesBox,
         privateModeReader: () => privateMode,
-        progressSyncAppender: _noopHistorySync,
+        progressSyncAppender: appendProgress ?? _noopHistorySync,
         deleteSyncAppender: _noopDeleteSync,
         clearSyncAppender: _noopClearSync,
       );
-      final item = _item(1);
 
-      await repository.updateHistory(
-        identity: PlaybackHistoryIdentity.online(
-          bangumiItem: item,
-          pluginName: 'plugin',
-          episodeNumber: 1,
-          episodeTitle: 'EP1',
-          road: 0,
-          onlineBangumiSrc: 'https://example.com/source',
-          episodePageUrl: '/online/1',
-        ),
-        progress: const Duration(seconds: 10),
-      );
+  test('writes down how far an episode was watched', () async {
+    final repository = create();
+    final show = _item(1);
+    await repository.updateHistory(
+      show: show,
+      episode: 1,
+      episodeName: 'The Start',
+      progress: const Duration(seconds: 10),
+    );
+    await repository.updateHistory(
+      show: show,
+      episode: 2,
+      episodeName: '',
+      progress: const Duration(seconds: 30),
+    );
 
-      await repository.updateHistory(
-        identity: PlaybackHistoryIdentity.offline(
-          bangumiItem: item,
-          pluginName: 'plugin',
-          episodeNumber: 1,
-          episodeTitle: 'EP1 local',
-          road: 0,
-          episodePageUrl: '/offline/1',
-        ),
-        progress: const Duration(seconds: 20),
-      );
+    expect(historiesBox.length, 1);
+    final history = repository.getHistory(show.id)!;
+    expect(history.lastWatchEpisode, 2);
+    expect(history.lastWatchEpisodeName, isEmpty);
+    expect(repository.findProgress(show.id, 1)!.progress.inSeconds, 10);
+    expect(repository.findProgress(show.id, 2)!.progress.inSeconds, 30);
+    expect(repository.findProgress(show.id, 3), isNull);
+    expect(repository.getHistory(2), isNull);
+  });
 
-      final online = repository.getHistory(
-        'plugin',
-        item,
-        entryKind: HistoryEntryKind.online,
-      );
-      final offline = repository.getHistory(
-        'plugin',
-        item,
-        entryKind: HistoryEntryKind.offline,
-      );
+  group('entries from before 0.8.1', () {
+    History old(int showId, String source, DateTime watched,
+        Map<int, (int, int)> progresses,
+        {String kind = HistoryEntryKind.online}) {
+      final history = History(_item(showId), progresses.keys.last, source,
+          watched, 'https://example.com/$source', '第1话',
+          entryKind: kind, episodePageUrl: '/1');
+      for (final MapEntry(key: episode, value: (seconds, updatedAt))
+          in progresses.entries) {
+        history.progresses[episode] =
+            Progress(episode, 1, seconds * 1000, updatedAtMs: updatedAt);
+      }
+      return history;
+    }
 
-      expect(online, isNotNull);
-      expect(offline, isNotNull);
-      expect(online!.lastSrc, 'https://example.com/source');
-      expect(online.episodePageUrl, '/online/1');
-      expect(online.progresses[1]!.progress.inSeconds, 10);
-      expect(offline!.lastSrc, isEmpty);
-      expect(offline.episodePageUrl, '/offline/1');
-      expect(offline.progresses[1]!.progress.inSeconds, 20);
-      expect(online.key, History.getKey('plugin', item));
+    Future<void> store(List<History> entries) async {
+      for (final entry in entries) {
+        await historiesBox.put(entry.key, entry);
+      }
+    }
+
+    test('are told as one, each episode as it was watched last', () async {
+      await store([
+        old(1, 'one', DateTime(2026, 3, 1), {1: (100, 10), 2: (200, 20)}),
+        old(1, 'two', DateTime(2026, 5, 1), {2: (50, 30), 3: (300, 25)}),
+        old(1, 'two', DateTime(2026, 4, 1), {3: (10, 5)},
+            kind: HistoryEntryKind.offline),
+        old(2, 'one', DateTime(2026, 6, 1), {7: (70, 0)}),
+      ]);
+      final histories = create().getAllHistories();
+
+      expect(histories.map((history) => history.bangumiItem.id), [2, 1]);
+      final joined = histories.last;
+      expect(joined.lastWatchEpisode, 3);
+      expect(joined.lastWatchTime, DateTime(2026, 5, 1));
       expect(
-        offline.key,
-        History.getKey(
-          'plugin',
-          item,
-          entryKind: HistoryEntryKind.offline,
-        ),
+        joined.progresses.map((episode, progress) =>
+            MapEntry(episode, progress.progress.inSeconds)),
+        {1: 100, 2: 50, 3: 300},
       );
     });
 
-    test('does not overwrite existing online source with an empty value',
-        () async {
-      final repository = HistoryRepository(
-        historiesBox: historiesBox,
-        privateModeReader: () => privateMode,
-        progressSyncAppender: _noopHistorySync,
-        deleteSyncAppender: _noopDeleteSync,
-        clearSyncAppender: _noopClearSync,
-      );
-      final item = _item(2);
-
+    test('go on in the entry of today', () async {
+      await store([
+        old(1, 'one', DateTime(2026, 3, 1), {4: (400, 10)}),
+      ]);
+      final repository = create();
       await repository.updateHistory(
-        identity: PlaybackHistoryIdentity.online(
-          bangumiItem: item,
-          pluginName: 'plugin',
-          episodeNumber: 1,
-          episodeTitle: 'EP1',
-          road: 0,
-          onlineBangumiSrc: 'https://example.com/source',
-          episodePageUrl: '/online/1',
-        ),
-        progress: const Duration(seconds: 10),
+        show: _item(1),
+        episode: 5,
+        episodeName: '',
+        progress: const Duration(seconds: 5),
       );
 
-      await repository.updateHistory(
-        identity: PlaybackHistoryIdentity.online(
-          bangumiItem: item,
-          pluginName: 'plugin',
-          episodeNumber: 2,
-          episodeTitle: 'EP2',
-          road: 1,
-          onlineBangumiSrc: '',
-          episodePageUrl: '/online/2',
-        ),
-        progress: const Duration(seconds: 30),
-      );
-
-      final history = repository.getHistory(
-        'plugin',
-        item,
-        entryKind: HistoryEntryKind.online,
-      );
-
-      expect(history, isNotNull);
-      expect(history!.lastSrc, 'https://example.com/source');
-      expect(history.lastWatchEpisode, 2);
-      expect(history.lastWatchEpisodeName, 'EP2');
-      expect(history.episodePageUrl, '/online/2');
-      expect(history.progresses[2]!.progress.inSeconds, 30);
+      expect(historiesBox.length, 2);
+      final history = repository.getAllHistories().single;
+      expect(history.lastWatchEpisode, 5);
+      expect(history.progresses.keys, unorderedEquals([4, 5]));
     });
 
-    test('does not record history when private mode is enabled', () async {
-      privateMode = true;
-      final repository = HistoryRepository(
-        historiesBox: historiesBox,
-        privateModeReader: () => privateMode,
-        progressSyncAppender: _noopHistorySync,
-        deleteSyncAppender: _noopDeleteSync,
-        clearSyncAppender: _noopClearSync,
-      );
-      final item = _item(3);
+    test('are deleted together', () async {
+      await store([
+        old(1, 'one', DateTime(2026, 3, 1), {1: (100, 10)}),
+        old(1, 'two', DateTime(2026, 5, 1), {2: (50, 30)}),
+        old(2, 'one', DateTime(2026, 6, 1), {7: (70, 0)}),
+      ]);
+      final repository = create();
+      await repository.deleteHistory(repository.getHistory(1)!);
 
-      await repository.updateHistory(
-        identity: PlaybackHistoryIdentity.online(
-          bangumiItem: item,
-          pluginName: 'plugin',
-          episodeNumber: 1,
-          episodeTitle: 'EP1',
-          road: 0,
-          onlineBangumiSrc: 'https://example.com/source',
-          episodePageUrl: '/online/1',
-        ),
-        progress: const Duration(seconds: 10),
-      );
-
-      expect(historiesBox.values, isEmpty);
-      expect(repository.getHistory('plugin', item), isNull);
+      expect(repository.getHistory(1), isNull);
+      expect(historiesBox.values.single.bangumiItem.id, 2);
     });
+  });
 
-    test('stores zero progress when position is near the end of the video',
-        () async {
-      final repository = HistoryRepository(
-        historiesBox: historiesBox,
-        privateModeReader: () => privateMode,
-        progressSyncAppender: _noopHistorySync,
-        deleteSyncAppender: _noopDeleteSync,
-        clearSyncAppender: _noopClearSync,
-      );
-      final item = _item(5);
-      final identity = PlaybackHistoryIdentity.online(
-        bangumiItem: item,
-        pluginName: 'plugin',
-        episodeNumber: 1,
-        episodeTitle: 'EP1',
-        road: 0,
-        onlineBangumiSrc: 'https://example.com/source',
-        episodePageUrl: '/online/1',
-      );
+  test('does not record history when private mode is enabled', () async {
+    privateMode = true;
+    final repository = create();
+    await repository.updateHistory(
+      show: _item(3),
+      episode: 1,
+      episodeName: '',
+      progress: const Duration(seconds: 10),
+    );
 
+    expect(historiesBox.values, isEmpty);
+    expect(repository.getHistory(3), isNull);
+  });
+
+  test('stores zero progress when position is near the end of the video',
+      () async {
+    final repository = create();
+    Future<Duration> watch(Duration progress, {Duration? of}) async {
       await repository.updateHistory(
-        identity: identity,
-        progress: const Duration(minutes: 23, seconds: 57),
-        duration: const Duration(minutes: 24),
+        show: _item(5),
+        episode: 1,
+        episodeName: '',
+        progress: progress,
+        duration: of ?? Duration.zero,
       );
-      var history = repository.getHistory('plugin', item);
-      expect(history!.progresses[1]!.progress, Duration.zero);
+      return repository.findProgress(5, 1)!.progress;
+    }
 
-      await repository.updateHistory(
-        identity: identity,
-        progress: const Duration(minutes: 20),
-        duration: const Duration(minutes: 24),
-      );
-      history = repository.getHistory('plugin', item);
-      expect(history!.progresses[1]!.progress, const Duration(minutes: 20));
+    const end = Duration(minutes: 23, seconds: 57);
+    const total = Duration(minutes: 24);
+    expect(await watch(end, of: total), Duration.zero);
+    expect(await watch(const Duration(minutes: 20), of: total),
+        const Duration(minutes: 20));
+    expect(await watch(end), end);
+  });
 
-      await repository.updateHistory(
-        identity: identity,
-        progress: const Duration(minutes: 23, seconds: 57),
-      );
-      history = repository.getHistory('plugin', item);
-      expect(
-        history!.progresses[1]!.progress,
-        const Duration(minutes: 23, seconds: 57),
-      );
+  test('serializes repository writes with snapshot reconciliation', () async {
+    final appendStarted = Completer<void>();
+    final allowAppendToFinish = Completer<void>();
+    final repository = create(
+      appendProgress: ({
+        required history,
+        required episode,
+        required progressMs,
+        required updatedAt,
+      }) async {
+        appendStarted.complete();
+        await allowAppendToFinish.future;
+      },
+    );
+
+    final update = repository.updateHistory(
+      show: _item(4),
+      episode: 1,
+      episodeName: '',
+      progress: const Duration(seconds: 10),
+    );
+    await appendStarted.future;
+
+    var reconciliationStarted = false;
+    final reconciliation = HistoryStorageCoordinator().run(() async {
+      reconciliationStarted = true;
     });
+    await Future<void>.delayed(Duration.zero);
+    expect(reconciliationStarted, isFalse);
 
-    test('serializes repository writes with snapshot reconciliation', () async {
-      final appendStarted = Completer<void>();
-      final allowAppendToFinish = Completer<void>();
-      final repository = HistoryRepository(
-        historiesBox: historiesBox,
-        privateModeReader: () => privateMode,
-        progressSyncAppender: ({
-          required history,
-          required episode,
-          required road,
-          required progressMs,
-          required updatedAt,
-        }) async {
-          appendStarted.complete();
-          await allowAppendToFinish.future;
-        },
-        deleteSyncAppender: _noopDeleteSync,
-        clearSyncAppender: _noopClearSync,
-      );
-      final item = _item(4);
-
-      final update = repository.updateHistory(
-        identity: PlaybackHistoryIdentity.online(
-          bangumiItem: item,
-          pluginName: 'plugin',
-          episodeNumber: 1,
-          episodeTitle: 'EP1',
-          road: 0,
-          onlineBangumiSrc: 'https://example.com/source',
-          episodePageUrl: '/online/1',
-        ),
-        progress: const Duration(seconds: 10),
-      );
-      await appendStarted.future;
-
-      var reconciliationStarted = false;
-      final reconciliation = HistoryStorageCoordinator().run(() async {
-        reconciliationStarted = true;
-      });
-      await Future<void>.delayed(Duration.zero);
-      expect(reconciliationStarted, isFalse);
-
-      allowAppendToFinish.complete();
-      await update;
-      await reconciliation;
-      expect(reconciliationStarted, isTrue);
-    });
+    allowAppendToFinish.complete();
+    await update;
+    await reconciliation;
+    expect(reconciliationStarted, isTrue);
   });
 }
 
 Future<void> _noopHistorySync({
   required History history,
   required int episode,
-  required int road,
   required int progressMs,
   required int updatedAt,
 }) async {}

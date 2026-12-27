@@ -15,7 +15,11 @@ String episodeTitle(int number, String name) =>
 /// before 0.8.1 wrote them.
 String properEpisodeName(int number, String name) {
   final trimmed = name.trim();
-  return RegExp('^\\D*0*$number\\D*\$').hasMatch(trimmed) ? '' : trimmed;
+  final onlyNumber = RegExp(
+    '^(?:第|episode|ep\\.?|e|#)?\\s*0*$number\\s*[话話集回]?\$',
+    caseSensitive: false,
+  );
+  return onlyNumber.hasMatch(trimmed) ? '' : trimmed;
 }
 
 int downloadPercent(DownloadEpisode episode) =>

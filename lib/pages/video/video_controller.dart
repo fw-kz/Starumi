@@ -73,8 +73,7 @@ abstract class _VideoPageController with Store implements Disposable {
   final AsyncSessionOwner _playbackSessions = AsyncSessionOwner();
   final AsyncSessionOwner _commentSessions = AsyncSessionOwner();
 
-  String get title =>
-      bangumiItem.nameCn.isNotEmpty ? bangumiItem.nameCn : bangumiItem.name;
+  String get title => bangumiItem.title;
 
   @readonly
   Map<int, String> _names = const {};

@@ -57,4 +57,20 @@ void main() {
     expect(episodeNumbersFor(['a.mkv', 'b.mkv'], first: 7), [7, 8]);
     expect(episodeNumbersFor(['Show - 05.mkv', 'Show - 05v2.mkv']), [5, 5]);
   });
+
+  test('a season that counts on from the one before starts over', () {
+    expect(
+      episodeNumbersFor(['Show - 25.mkv', 'Show - 26.mkv', 'Extra.mkv'],
+          total: 12),
+      [1, 2, 3],
+    );
+    expect(
+      episodeNumbersFor(['Show - 29.mkv', 'Show - 30.mkv'],
+          first: 5, total: 12),
+      [5, 6],
+    );
+    expect(episodeNumbersFor(['Show - 11.mkv', 'Show - 12.mkv'], total: 12),
+        [11, 12]);
+    expect(episodeNumbersFor(['Show - 25.mkv']), [25]);
+  });
 }

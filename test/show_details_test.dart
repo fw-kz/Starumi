@@ -1,8 +1,6 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kazumi/modules/roads/road_module.dart';
 import 'package:kazumi/pages/popular/discover_rows.dart';
-import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/request/apis/anilist_api.dart';
 import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/utils/show_palette.dart';
@@ -25,17 +23,6 @@ void main() {
   test('lists a finished show from its count alone', () {
     expect(ShowDetailsService.parseEpisodes(const {}, total: 3, now: now).length, 3);
     expect(ShowDetailsService.parseEpisodes(const {}, now: now), isEmpty);
-  });
-
-  test('finds an episode by its title, then by its place', () {
-    final roads = [
-      Road(name: 'a', data: ['x0', 'x1', 'x2'], identifier: ['PV', 'Episode 1', 'Episode 2']),
-      Road(name: 'b', data: ['y13', 'y14'], identifier: ['第13话', '第14话']),
-    ];
-    expect(locateEpisode(roads, 2), (episode: 3, road: 0));
-    expect(locateEpisode(roads, 14), (episode: 2, road: 1));
-    expect(locateEpisode([roads[1]], 1), (episode: 1, road: 0));
-    expect(locateEpisode(roads, 99), isNull);
   });
 
   test('builds one request for several lists', () {

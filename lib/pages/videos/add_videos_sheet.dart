@@ -75,7 +75,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
 
   /// Copies the phone has made of what was chosen.
   final _copies = <File>[];
-  Future<void>? _adding;
+  Future<bool>? _adding;
 
   /// Where the phone is still fetching videos from.
   _Place? _busy;
@@ -94,7 +94,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
     _folderTimer.cancel();
     _inFolder.dispose();
     // Those that weren't added would only take up room.
-    unawaited((_adding ?? Future<void>.value())
+    unawaited((_adding ?? Future.value(false))
         .whenComplete(() => VideoFiles.forget(_copies)));
     super.dispose();
   }
@@ -171,7 +171,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
     ));
   }
 
-  Future<void> _add(Map<int, ChosenVideo> chosen) => _adding = _run(
+  Future<bool> _add(Map<int, ChosenVideo> chosen) => _adding = _run(
         () async {
           final names = await _knownNames();
           for (final episode in chosen.keys.toList()..sort()) {
@@ -188,7 +188,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
         },
       );
 
-  Future<void> _addLink(int episode, Uri address) => _run(() async {
+  Future<bool> _addLink(int episode, Uri address) => _run(() async {
         final names = await _knownNames();
         await widget.videos.addLink(widget.show, episode, address,
             name: names[episode] ?? '');
@@ -199,17 +199,20 @@ class _AddVideosPageState extends State<AddVideosPage> {
   Future<Map<int, String>> _knownNames() => _names
       .timeout(const Duration(seconds: 2), onTimeout: () => const {});
 
-  /// Closes the sheet when [work] is done.
-  Future<void> _run(Future<void> Function() work) async {
+  /// Closes the sheet when [work] is done. False if it couldn't be.
+  Future<bool> _run(Future<void> Function() work) async {
     try {
       await work();
       if (mounted) PaneNavigator.of(context).close();
+      return true;
     } catch (e, stackTrace) {
       KazumiLogger().e('AddVideosPage: failed to add videos',
           error: e, stackTrace: stackTrace);
-      if (!mounted) return;
-      setState(() => _problem = 'Couldn\'t add the video. Try again');
-      PaneNavigator.of(context).back();
+      if (mounted) {
+        setState(() => _problem = 'Couldn\'t add the video. Try again');
+        PaneNavigator.of(context).back();
+      }
+      return false;
     }
   }
 
@@ -290,7 +293,7 @@ class _EpisodesPage extends StatefulWidget {
 
   /// The episodes that already have a video.
   final Set<int> taken;
-  final Future<void> Function(Map<int, ChosenVideo> chosen) onAdd;
+  final Future<bool> Function(Map<int, ChosenVideo> chosen) onAdd;
 
   @override
   State<_EpisodesPage> createState() => _EpisodesPageState();
@@ -305,10 +308,10 @@ class _EpisodesPageState extends State<_EpisodesPage> {
 
   Future<void> _add() async {
     setState(() => _adding = true);
-    await widget.onAdd({
+    final added = await widget.onAdd({
       for (final (i, video) in widget.chosen.indexed) _episodes[i]: video,
     });
-    if (mounted) setState(() => _adding = false);
+    if (!added && mounted) setState(() => _adding = false);
   }
 
   @override
@@ -560,7 +563,7 @@ class _LinkPage extends StatefulWidget {
 
   /// What it is taken for when its address doesn't say.
   final int next;
-  final Future<void> Function(int episode, Uri address) onAdd;
+  final Future<bool> Function(int episode, Uri address) onAdd;
 
   @override
   State<_LinkPage> createState() => _LinkPageState();
@@ -617,7 +620,9 @@ class _LinkPageState extends State<_LinkPage> {
         ? LinkCheck.fine
         : await VideoLink.check(address);
     if (!mounted) return;
-    if (found == LinkCheck.fine) await widget.onAdd(_episode, address);
+    if (found == LinkCheck.fine && await widget.onAdd(_episode, address)) {
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;

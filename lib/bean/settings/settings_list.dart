@@ -37,6 +37,34 @@ class SettingsList extends StatelessWidget {
   }
 }
 
+/// The page while its list has nothing in it: the large title, and what [child]
+/// says in the middle of the rest.
+class EmptySettingsList extends StatelessWidget {
+  const EmptySettingsList({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context);
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(top: 8 + safe.top),
+          sliver: const SliverToBoxAdapter(child: LargeTitleHeading()),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: safe.bottom),
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     super.key,

@@ -45,7 +45,7 @@ class PosterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = item.nameCn.isEmpty ? item.name : item.nameCn;
+    final title = item.title;
     return Semantics(
       button: true,
       label: title,

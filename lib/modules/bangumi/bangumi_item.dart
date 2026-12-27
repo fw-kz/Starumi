@@ -41,6 +41,9 @@ class BangumiItem {
   final List<String> metaTags;
   BangumiInterest? interest;
 
+  /// The name to show. [name] is the original one.
+  String get title => nameCn.trim().isEmpty ? name : nameCn;
+
   /// How many episodes there are in all, null while that isn't known.
   int? get episodeCount => int.tryParse(
       RegExp(r'^(\d+) episodes').firstMatch(info)?.group(1) ?? '');

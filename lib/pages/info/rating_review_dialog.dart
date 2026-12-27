@@ -116,10 +116,6 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
       ? Duration.zero
       : const Duration(milliseconds: 220);
 
-  String get _displayName => widget.bangumiItem.nameCn.trim().isNotEmpty
-      ? widget.bangumiItem.nameCn.trim()
-      : widget.bangumiItem.name;
-
   @override
   void initState() {
     super.initState();
@@ -306,7 +302,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
                       _buildSubmitError(),
                       const SizedBox(height: 20),
                     ],
-                    Text(_displayName,
+                    Text(widget.bangumiItem.title,
                         style: Theme.of(context)
                             .textTheme
                             .headlineSmall

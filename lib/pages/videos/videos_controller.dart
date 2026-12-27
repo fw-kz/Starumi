@@ -188,8 +188,8 @@ abstract class _VideosController with Store {
 
   DownloadRecord _ownRecordOf(BangumiItem show) =>
       _repository.getRecord(DownloadRecord.ownKey(show.id)) ??
-      DownloadRecord(show.id, show.nameCn.isEmpty ? show.name : show.nameCn,
-          show.images['large'] ?? '', DownloadRecord.own, {}, DateTime.now());
+      DownloadRecord(show.id, show.title, show.images['large'] ?? '',
+          DownloadRecord.own, {}, DateTime.now());
 
   /// Moves [file] into the app as an episode of [show], in the place of a
   /// video that was added for the episode before.

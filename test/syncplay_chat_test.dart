@@ -141,7 +141,6 @@ void main() {
     final controller = PlayerSyncPlayController(
       bangumiId: () => 1,
       currentEpisode: () => 1,
-      currentRoad: () => 0,
       playing: () => false,
       currentPosition: () => Duration.zero,
       playerPosition: () => Duration.zero,
@@ -161,7 +160,7 @@ void main() {
     expect(await controller.sendChatMessage('Too early'), isFalse);
     await GStorage.putSetting(
         SettingsKeys.syncPlayEndPoint, '127.0.0.1:${server.port}');
-    await controller.createRoom('1234', 'Sam', (_, {currentRoad = 0, offset = 0}) async {});
+    await controller.createRoom('1234', 'Sam', (_) async {});
     expect(controller.syncplayRoom, '1234');
     Future<void> until(bool Function() ready) async {
       for (var i = 0; i < 200 && !ready(); i++) {

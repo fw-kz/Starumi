@@ -25,10 +25,12 @@ class VideosPage extends StatelessWidget {
           builder: (context) {
             final shows = controller.shows;
             if (shows.isEmpty) {
-              return const GeneralEmptyState(
-                icon: SF.videos,
-                title: 'No videos yet',
-                message: 'Open a show and press Play to add your own video.',
+              return const EmptySettingsList(
+                child: GeneralEmptyState(
+                  icon: SF.videos,
+                  title: 'No videos yet',
+                  message: 'Open a show and press Play to add your own video.',
+                ),
               );
             }
             final bytes = {
@@ -108,7 +110,7 @@ class _ShowRow extends StatelessWidget with GroupedRow {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        show.name,
+                        show.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge
