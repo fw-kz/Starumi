@@ -50,6 +50,34 @@ void main() {
     expect(opened, 1);
   });
 
+  testWidgets('VoiceOver moves a slider by its name', (tester) async {
+    var speed = 1.0;
+    await tester.pumpWidget(MaterialApp(
+      home: StatefulBuilder(
+        builder: (context, setState) => Material(
+          child: SettingsSection(
+            tiles: [
+              SettingsSliderTile(
+                title: const Text('Default speed'),
+                value: speed,
+                valueLabel: '${speed}x',
+                min: 0,
+                max: 2,
+                divisions: 4,
+                onChanged: (value) => setState(() => speed = value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ));
+    final slider = find.semantics.byLabel('Default speed\n1.0x');
+    expect(slider, containsSemantics(isSlider: true, value: '50%'));
+    tester.semantics.increase(slider);
+    await tester.pump();
+    expect(speed, 1.5);
+  });
+
   testWidgets('VoiceOver finds the tabs of the system bar while it shows',
       (tester) async {
     final model = TabBarModel.instance;
@@ -113,6 +141,13 @@ void main() {
     await tester.pumpWidget(app(ThemeMode.dark));
     await tester.pumpAndSettle();
     expect(model.dark, isTrue);
+    // No page wants the bar yet.
+    expect(find.bySemanticsLabel('Library'), findsNothing);
+    final page = Object();
+    addTearDown(() => model.want(page, false));
+    model.want(page, true);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Library'), findsOneWidget);
     told = 0;
     await tester.pumpWidget(app(ThemeMode.light));
     await tester.pumpAndSettle();

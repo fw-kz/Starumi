@@ -176,17 +176,20 @@ class TabBarHost extends StatelessWidget {
             listenable: model,
             builder: (context, _) => IgnorePointer(
               ignoring: !model.visible,
-              child: AnimatedSlide(
-                offset: Offset(0, model.visible ? 0 : 1.3),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                child: AppTabBar(
-                  index: model.index,
-                  showLabels: model.showLabels,
-                  onSelected: (index) => model.onSelected?.call(index),
-                  onSearch: () => model.onSearch?.call(),
+              child: ExcludeSemantics(
+                excluding: !model.visible,
+                child: AnimatedSlide(
+                  offset: Offset(0, model.visible ? 0 : 1.3),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  child: AppTabBar(
+                    index: model.index,
+                    showLabels: model.showLabels,
+                    onSelected: (index) => model.onSelected?.call(index),
+                    onSearch: () => model.onSearch?.call(),
+                  ),
                 ),
               ),
             ),

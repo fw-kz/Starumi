@@ -268,40 +268,43 @@ class SettingsSliderTile extends StatelessWidget with GroupedRow {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _TileLabel(
-                  title: title,
-                  leading: leading,
-                  description: description,
+    // For VoiceOver the slider is the row, with its name and its value.
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _TileLabel(
+                    title: title,
+                    leading: leading,
+                    description: description,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                valueLabel,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(width: 12),
+                Text(
+                  valueLabel,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          CupertinoSlider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            activeColor: chosenAccent() ?? CupertinoColors.activeBlue,
-            onChanged: onChanged,
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 8),
+            CupertinoSlider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              activeColor: chosenAccent() ?? CupertinoColors.activeBlue,
+              onChanged: onChanged,
+            ),
+          ],
+        ),
       ),
     );
   }
