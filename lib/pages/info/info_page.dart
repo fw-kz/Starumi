@@ -411,12 +411,12 @@ class _InfoPageState extends State<InfoPage>
                   child: Center(
                       child: GlassIconButton.back(() => context.maybePop())),
                 ),
-                title: innerBoxIsScrolled
-                    ? Text(
-                        infoController.bangumiItem.title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      )
-                    : null,
+                title: _Collapsed(
+                  child: Text(
+                    infoController.bangumiItem.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
                 centerTitle: true,
                 actions: [
                   FadeTransition(
@@ -589,6 +589,26 @@ class _TitleHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Comes once the header is out of the way. Whether the list is scrolled
+/// doesn't tell: after the phone was turned, the header can be half open above
+/// a list that is.
+class _Collapsed extends StatelessWidget {
+  const _Collapsed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings =
+        context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>()!;
+    return AnimatedOpacity(
+      opacity: settings.currentExtent - settings.minExtent < 1 ? 1 : 0,
+      duration: const Duration(milliseconds: 150),
+      child: child,
     );
   }
 }
