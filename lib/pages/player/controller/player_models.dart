@@ -60,3 +60,15 @@ class SyncPlayChatMessage {
 
 /// What can open over the picture in place of the controls.
 enum PlayerPane { upscaling, speed, tracks, episodes, options }
+
+/// What may be seen of [text], something the player says about a private video.
+/// Of addresses that is only the server, and nothing at all of what is sent to
+/// it.
+String? withoutAddresses(String text) => _sent.hasMatch(text)
+    ? null
+    : text.replaceAllMapped(_address,
+        (match) => Uri.tryParse(match[0]!)?.host ?? '');
+
+final _sent = RegExp('http-?header|authorization|cookie|token',
+    caseSensitive: false);
+final _address = RegExp(r'''https?://[^\s'"\]),]+''');

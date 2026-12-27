@@ -342,6 +342,19 @@ void main() {
       );
     });
 
+    test('is the one that somebody says it is', () {
+      final folder = found('Frieren 2026');
+      expect(second.listing(folder, season(null, to(10))).episodes, isEmpty);
+      final chosen =
+          second.listing(folder, season(null, to(10)), isChosen: true);
+      expect((chosen.episodes.length, chosen.isClear), (10, true));
+      // Where there are seasons, being chosen doesn't say which of them it is.
+      expect(
+        second.listing(folder, season(1, to(28)), isChosen: true).episodes,
+        isEmpty,
+      );
+    });
+
     test('keeps the brackets that belong to the show', () {
       final star = WantedShow(show('[Oshi No Ko]', episodes: 11));
       expect(star.fitOf(found('[Oshi No Ko]')), Fit.same);

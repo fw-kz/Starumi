@@ -63,6 +63,7 @@ abstract class _PlayerPlaybackController with Store {
     required this.videoUrl,
     required this.headers,
     required this.shownAddress,
+    required this.shownOf,
     required this.isLocalPlayback,
   });
 
@@ -73,6 +74,9 @@ abstract class _PlayerPlaybackController with Store {
 
   /// The address as it may be shown and logged.
   final String Function() shownAddress;
+
+  /// The same for whatever the player says, null for what may not be seen.
+  final String? Function(String text) shownOf;
   final bool Function() isLocalPlayback;
   late final PlaybackCachePolicy cachePolicy = PlaybackCachePolicy(
     isLocalPlayback: isLocalPlayback,
@@ -297,6 +301,7 @@ abstract class _PlayerPlaybackController with Store {
         player,
         isCurrentPlayer: isCurrentPlayer,
         playerDebugMode: playerDebugMode,
+        shownOf: shownOf,
       );
       if (!isCurrentPlayer(player)) {
         return await _discardIfNotCurrent(candidate);

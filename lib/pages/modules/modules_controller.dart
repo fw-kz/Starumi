@@ -558,8 +558,8 @@ abstract class _ModulesController with Store {
     try {
       final episodes = await _asking(
           module, (client) => client.episodesOf(choice.show));
-      final listing =
-          wanted.listing(choice.show, episodes, season: choice.season);
+      final listing = wanted.listing(choice.show, episodes,
+          isChosen: true, season: choice.season);
       return listing.episodes.isEmpty ? null : ModuleSource(module, listing);
     } catch (e) {
       // It is looked for like any other, which also says what is wrong.
@@ -665,7 +665,7 @@ abstract class _ModulesController with Store {
           throw ModuleFailure('“${found.title}” has no episodes');
         }
         final wanted = WantedShow(show, episodes: await _knownOf(show));
-        final listing = wanted.listing(found, episodes);
+        final listing = wanted.listing(found, episodes, isChosen: true);
         if (listing.isClear && listing.episodes.isNotEmpty) return const {};
         final counts = <int?, int>{};
         for (final episode in episodes) {

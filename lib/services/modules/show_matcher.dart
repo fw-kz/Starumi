@@ -276,11 +276,13 @@ class WantedShow {
         : (other - wanted).abs() > 1;
   }
 
-  /// Which of [episodes], those of [found], belong to this show. With [season]
-  /// somebody has said which season it is.
+  /// Which of [episodes], those of [found], belong to this show. With
+  /// [isChosen] somebody has said that it is the one, and with [season] which
+  /// season of it.
   ModuleListing listing(
     ModuleShow found,
     List<ModuleEpisode> episodes, {
+    bool isChosen = false,
     int? season,
   }) {
     final fit = fitOf(found);
@@ -292,7 +294,9 @@ class WantedShow {
         isSure: fit == Fit.same && isFilm != false && !_isAnotherYear(found),
       );
     }
-    final itself = _isSeasonItself(found);
+    // A folder has no seasons, whichever one it is.
+    final itself = _isSeasonItself(found) ||
+        isChosen && episodes.every((episode) => episode.season == null);
     final wantedSeason = season ?? (itself ? 1 : this.season);
     final (:byNumber, :isProven) = _EpisodeMatcher(
       this,

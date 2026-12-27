@@ -46,17 +46,23 @@ abstract class _PlayerDebugController with Store {
   StreamSubscription<double?>? playerAudioBitrateSubscription;
   StreamSubscription<double?>? playerVideoBitrateSubscription;
 
+  /// [shownOf] is what may be seen of something the player says, null for
+  /// nothing. The player repeats addresses and what goes with them.
   Future<void> setup(
     Player player, {
     required bool Function(Player player) isCurrentPlayer,
     required bool playerDebugMode,
+    required String? Function(String text) shownOf,
   }) async {
+    playerPlaylist = '';
     await playerLogSubscription?.cancel();
     if (!isCurrentPlayer(player)) return;
     playerLogSubscription = player.stream.log.listen((event) {
-      playerLog.add(event.toString());
+      final line = shownOf(event.toString());
+      if (line == null) return;
+      playerLog.add(line);
       if (playerDebugMode) {
-        KazumiLogger().i("MPV: ${event.toString()}", forceLog: true);
+        KazumiLogger().i("MPV: $line", forceLog: true);
       }
     });
     await playerWidthSubscription?.cancel();
@@ -82,7 +88,7 @@ abstract class _PlayerDebugController with Store {
     await playerPlaylistSubscription?.cancel();
     if (!isCurrentPlayer(player)) return;
     playerPlaylistSubscription = player.stream.playlist.listen((event) {
-      playerPlaylist = event.toString();
+      playerPlaylist = shownOf(event.toString()) ?? '';
     });
     await playerTracksSubscription?.cancel();
     if (!isCurrentPlayer(player)) return;

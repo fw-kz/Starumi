@@ -354,6 +354,25 @@ void main() {
     expect(jsonDecode(store.text!)['choices'], isEmpty);
   });
 
+  test('takes a folder without seasons for the season it was chosen for',
+      () async {
+    jellyfin.shows = [
+      {'Id': 'a', 'Name': 'Frieren 2026', 'Type': 'Series'},
+    ];
+    jellyfin.episodes = {
+      'a': [
+        for (var i = 1; i <= 2; i++) {'Id': 'a$i', 'IndexNumber': i},
+      ],
+    };
+    final module = await addJellyfin();
+    final second = show(5, 'Frieren: Beyond Journey\'s End Season 2');
+    expect((await modules.search(second)).source, isNull);
+    final folder = (await modules.candidates(module, second)).single;
+    expect(await modules.seasonsToChoose(second, module, folder), isEmpty);
+    await modules.choose(second, module, folder);
+    expect(playable(5), [1, 2]);
+  });
+
   test('says whether a module works', () async {
     final module = await addJellyfin();
     expect(await modules.test(module),

@@ -38,6 +38,7 @@ class PlayerController implements Disposable {
     videoUrl: () => videoUrl,
     headers: () => headers,
     shownAddress: () => shownAddress,
+    shownOf: (text) => isPrivate ? withoutAddresses(text) : text,
     isLocalPlayback: () => isLocalPlayback,
   );
   late final PlayerSyncPlayController syncplay = PlayerSyncPlayController(
@@ -70,6 +71,7 @@ class PlayerController implements Disposable {
   /// What may be seen of [videoUrl].
   String get shownAddress =>
       isPrivate ? Uri.tryParse(videoUrl)?.host ?? '' : videoUrl;
+
   String _bangumiName = '';
   String _episodeTitle = '';
   bool isLocalPlayback = false;

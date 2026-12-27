@@ -150,7 +150,10 @@ class _VideoDetailsSheetState extends State<_VideoDetailsSheet>
           ContentSection.group(title: 'Media', children: [
             _statusField(context, 'Media address', playerController.shownAddress,
                 compact: true),
-            _statusField(context, 'Playlist', debug.playerPlaylist, compact: true),
+            // It repeats the address, and what is sent along with it.
+            if (!playerController.isPrivate)
+              _statusField(context, 'Playlist', debug.playerPlaylist,
+                  compact: true),
           ]),
           const SizedBox(height: 24),
           ContentSection.group(title: 'Technical info', children: [
