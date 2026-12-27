@@ -1,5 +1,8 @@
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 
 class DisplayModeService {
@@ -10,19 +13,45 @@ class DisplayModeService {
   static Object? _systemBarsOwner;
   static bool _systemBarsHidden = false;
 
+  /// The app was upright and has been turned for a video.
+  static bool _turned = false;
+
+  /// Lets the app follow the phone again once it is back upright.
+  static Timer? _release;
+
+  /// Longer than iOS takes to turn the app.
+  static const _turnTime = Duration(seconds: 1);
+
   static Future<void> applyVideoFullscreen(bool fullscreen) {
     return _pendingFullscreen = _pendingFullscreen.then((_) async {
-      // Restore system orientation on exit, including an existing landscape.
-      await _attempt(() => SystemChrome.setPreferredOrientations(
-            fullscreen
-                ? [
-                    DeviceOrientation.landscapeLeft,
-                    DeviceOrientation.landscapeRight
-                  ]
-                : [],
-          ));
+      if (fullscreen) {
+        // Still on its way back upright counts as upright.
+        _turned = _isUpright || (_release?.isActive ?? false);
+        _release?.cancel();
+        await _orient(const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]);
+      } else if (_turned) {
+        // iOS keeps to a turn an app has asked for until the phone itself is
+        // turned. A phone that was upright all along would show everything
+        // sideways, so the app asks for the way back as well.
+        _turned = false;
+        await _orient(const [DeviceOrientation.portraitUp]);
+        _release = Timer(_turnTime, () => unawaited(_orient(const [])));
+      } else if (!(_release?.isActive ?? false)) {
+        await _orient(const []);
+      }
     });
   }
+
+  static bool get _isUpright {
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+    return view == null || view.physicalSize.height >= view.physicalSize.width;
+  }
+
+  static Future<void> _orient(List<DeviceOrientation> allowed) =>
+      _attempt(() => SystemChrome.setPreferredOrientations(allowed));
 
   /// Outgoing pages cannot release chrome owned by the next visible page.
   static Future<void> setSystemBarsHidden({
