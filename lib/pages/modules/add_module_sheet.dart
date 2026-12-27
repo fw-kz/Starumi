@@ -82,13 +82,15 @@ class _AddModulePageState extends State<AddModulePage> {
   }
 
   Future<void> _openLink() async {
-    final address = VideoLink.read(_text.text);
+    final text = _text.text;
+    final address = VideoLink.read(text);
     if (address == null) {
       setState(() => _problem = 'Enter an address that starts with https://');
       return;
     }
     _focus.unfocus();
-    await _open(() => widget.modules.open(address));
+    await _open(
+        () => widget.modules.open(address, isGuess: !text.contains('://')));
   }
 
   Future<void> _openFile() => _open(() async {

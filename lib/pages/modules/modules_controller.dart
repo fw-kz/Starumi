@@ -305,9 +305,14 @@ abstract class _ModulesController with Store {
         server: _server, device: _device, account: account ?? const {});
   }
 
-  /// Reads what is at [address].
-  Future<FoundFile> open(Uri address) async {
-    await _server.addresses.check(address);
+  /// Reads what is at [address]. With [isGuess] nobody has said whether it
+  /// starts with http:// or https://.
+  Future<FoundFile> open(Uri address, {bool isGuess = false}) async {
+    final addresses = _server.addresses;
+    if (isGuess && !await addresses.isAtHome(address.host)) {
+      address = address.replace(scheme: 'https');
+    }
+    await addresses.check(address);
     return ModuleLink(_server).open(address);
   }
 

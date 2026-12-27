@@ -1,0 +1,244 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_modular/flutter_modular.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/navigation.dart';
+import 'package:kazumi/pages/modules/modules_controller.dart';
+import 'package:kazumi/pages/modules/modules_module.dart';
+import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/storage/storage.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import 'support/fake_jellyfin.dart';
+import 'support/fake_modules.dart';
+
+/// Has the files of the guide as well, the way GitHub hands them out.
+class _Server extends LibraryServer {
+  _Server(super.library)
+      : super(
+          addresses: ModuleAddresses(
+              lookUp: (_) async => [InternetAddress('203.0.113.1')]),
+        );
+
+  final files = {
+    for (final name in ['jellyfin', 'folder', 'repository'])
+      'https://example.com/$name.json': exampleModule(name),
+  };
+
+  @override
+  Future<List<int>> fetch(
+    Uri address, {
+    String method = 'GET',
+    Map<String, String> headers = const {},
+    Object? body,
+    Map<String, String>? form,
+  }) async {
+    final file = files['$address'];
+    if (file == null) throw const ModuleFailure('Not there', isMissing: true);
+    return utf8.encode(jsonEncode(file));
+  }
+}
+
+class _Paths extends PathProviderPlatform {
+  _Paths(this.root);
+
+  final String root;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => root;
+}
+
+void main() {
+  late Directory root;
+  late FakeStore store;
+  late FakeAccounts accounts;
+  late JellyfinLibrary library;
+  late _Server server;
+  late ModulesController modules;
+
+  // The pages wear the accent colour from the settings.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    root = await Directory.systemTemp.createTemp('starumi_modules_');
+    PathProviderPlatform.instance = _Paths(root.path);
+    Hive.init(root.path);
+    await GStorage.init();
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    await root.delete(recursive: true);
+  });
+
+  setUp(() async {
+    modules = ModulesController(
+      store: store = FakeStore(),
+      accounts: accounts = FakeAccounts(),
+      server: server = _Server(library = JellyfinLibrary()),
+      detailsOf: (_, {total}) async => const [],
+    );
+    await modules.init();
+  });
+
+  Future<void> open(WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(430, 932)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ModularApp(
+      key: UniqueKey(),
+      module: createModule(
+        register: (c) => c
+          ..addSingleton<ModulesController>(() => modules)
+          ..route(
+            '/',
+            child: (context, _) => Scaffold(
+              body: TextButton(
+                onPressed: () => context.pushNamed('/settings/modules/'),
+                child: const Text('Settings'),
+              ),
+            ),
+          )
+          ..module(createModule(
+            path: '/settings',
+            register: (c) => c..module(modulesModule),
+          )),
+      ),
+      navigatorKey: rootNavigatorKey,
+      navigatorObservers: [KazumiDialog.observer],
+      child: Builder(
+        builder: (context) => MaterialApp.router(
+            routerConfig: ModularApp.routerConfigOf(context)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  /// From the page of modules to what is at [link].
+  Future<void> openLink(WidgetTester tester, String link) async {
+    await tap(tester, 'Add a module');
+    await tester.enterText(find.byType(TextField), link);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Continue');
+  }
+
+  Future<void> signIn(WidgetTester tester, {required String password}) async {
+    for (final (i, text) in [
+      'https://jellyfin.example/web/#/home',
+      'kaito',
+      password,
+    ].indexed) {
+      await tester.enterText(find.byType(TextField).at(i), text);
+    }
+    await tester.pumpAndSettle();
+    await tap(tester, 'Sign in');
+  }
+
+  testWidgets('a module is looked at, signed in to and added', (tester) async {
+    await open(tester);
+    expect(find.text('No modules yet'), findsOneWidget);
+    await openLink(tester, 'example.com/nothing.json');
+    expect(find.text('There is nothing at this address'), findsOneWidget);
+
+    await tester.enterText(
+        find.byType(TextField), 'https://example.com/jellyfin.json');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Continue');
+    expect(find.text('Your own Jellyfin server'), findsOneWidget);
+    expect(find.text('Server, Username, Password'), findsOneWidget);
+    // Nothing is added before somebody has said yes to all of it.
+    expect(modules.modules, isEmpty);
+
+    await tap(tester, 'Continue');
+    await signIn(tester, password: 'wrong');
+    expect(find.textContaining('doesn\'t accept this'), findsOneWidget);
+    expect(modules.modules, isEmpty);
+
+    await signIn(tester, password: 'pass word');
+    expect(modules.modules.single.isReady, isTrue);
+    expect(find.text('No modules yet'), findsNothing);
+    expect(find.text('On'), findsOneWidget);
+    expect(store.text, isNot(contains('secret-token')));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('the page of a module tests, signs in and deletes it',
+      (tester) async {
+    await open(tester);
+    await openLink(tester, 'https://example.com/jellyfin.json');
+    await tap(tester, 'Continue');
+    await signIn(tester, password: 'pass word');
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    await tap(tester, 'Jellyfin');
+    expect(find.text('jellyfin.example'), findsOneWidget);
+    await tap(tester, 'Test it');
+    expect(find.textContaining('It works, and has 4 episodes'), findsOneWidget);
+
+    library.token = 'another';
+    await tap(tester, 'Test it');
+    expect(find.textContaining('doesn\'t know this iPhone any more'),
+        findsOneWidget);
+    expect(find.text('Test it'), findsNothing);
+    await tap(tester, 'Sign in again');
+    // All but the password is still there.
+    await tester.enterText(find.byType(TextField).at(2), 'pass word');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Sign in');
+    await tap(tester, 'Test it');
+    expect(find.textContaining('It works'), findsOneWidget);
+
+    await tap(tester, 'Delete module');
+    await tap(tester, 'Cancel');
+    expect(modules.modules, hasLength(1));
+    await tap(tester, 'Delete module');
+    await tap(tester, 'Delete');
+    expect(modules.modules, isEmpty);
+    expect(accounts.values, isEmpty);
+    expect(find.text('No modules yet'), findsOneWidget);
+  });
+
+  testWidgets('a list of modules leads to each of them', (tester) async {
+    await open(tester);
+    await openLink(tester, 'https://example.com/repository.json');
+    expect(find.text('Kept by Starumi.'), findsOneWidget);
+    await tap(tester, 'Folder on a computer');
+    expect(find.text('Your own computer'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Close').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lists of modules'), findsOneWidget);
+    await tap(tester, 'Starumi examples');
+    // One of the files has gone.
+    await tap(tester, 'Emby');
+    expect(find.text('There is nothing at this address'), findsOneWidget);
+    await tap(tester, 'Remove this list');
+    expect(modules.repositories, isEmpty);
+    expect(find.text('No modules yet'), findsOneWidget);
+  });
+
+  testWidgets('something else isn\'t taken for a module', (tester) async {
+    server.files['https://example.com/other.json'] = {'type': 'something'};
+    await open(tester);
+    await openLink(tester, 'https://example.com/other.json');
+    expect(find.text('This isn\'t a module for Starumi'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'what is this');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Continue');
+    expect(find.textContaining('starts with https://'), findsOneWidget);
+    expect(modules.modules, isEmpty);
+  });
+}

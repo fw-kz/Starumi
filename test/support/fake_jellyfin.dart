@@ -100,7 +100,7 @@ class JellyfinLibrary {
 
 /// Asks a [library] without a network, for tests in which time stands still.
 class LibraryServer extends ModuleServer {
-  LibraryServer(this.library);
+  LibraryServer(this.library, {super.addresses});
 
   final JellyfinLibrary library;
   bool isOff = false;
