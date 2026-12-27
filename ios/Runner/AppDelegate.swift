@@ -27,13 +27,20 @@ import app_links
             binaryMessenger: engineBridge.applicationRegistrar.messenger()
         )
         channel.setMethodCallHandler { [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) in
-            guard call.method == "openVideo", let address = call.arguments as? String else {
+            guard call.method == "openVideo",
+                  let video = call.arguments as? [String: Any],
+                  let address = video["address"] as? String else {
                 result(FlutterMethodNotImplemented)
                 return
             }
             // A file comes as its path.
             let url = address.hasPrefix("/") ? URL(fileURLWithPath: address) : URL(string: address)
-            self?.openInApplesPlayer(url, result: result)
+            self?.openInApplesPlayer(
+                url,
+                headers: video["headers"] as? [String: String] ?? [:],
+                position: video["position"] as? Double ?? 0,
+                result: result
+            )
         }
 
         let storageChannel = FlutterMethodChannel(
@@ -74,13 +81,20 @@ import app_links
     }
 
     /// Answers false for what Apple's player can't read, such as an MKV.
-    private func openInApplesPlayer(_ url: URL?, result: @escaping FlutterResult) {
+    private func openInApplesPlayer(
+        _ url: URL?,
+        headers: [String: String],
+        position: Double,
+        result: @escaping FlutterResult
+    ) {
         guard let url else {
             result(false)
             return
         }
         Task { @MainActor in
-            let asset = AVURLAsset(url: url)
+            // Apple has no name for this option, though players have used it for years.
+            let options = headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers]
+            let asset = AVURLAsset(url: url, options: options)
             let playable = (try? await asset.load(.isPlayable)) ?? false
             let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
             guard playable, let root = scene?.windows.first?.rootViewController else {
@@ -90,6 +104,9 @@ import app_links
             let controller = AVPlayerViewController()
             controller.player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
             root.present(controller, animated: true) {
+                if position > 0 {
+                    controller.player?.seek(to: CMTime(seconds: position, preferredTimescale: 600))
+                }
                 controller.player?.play()
             }
             result(true)

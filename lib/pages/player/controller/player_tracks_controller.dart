@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/modules/module_client.dart'
+    show ModuleSubtitles;
 import 'package:kazumi/services/player/track_names.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:media_kit/media_kit.dart';
@@ -14,6 +16,9 @@ class PlayerTracksController extends ChangeNotifier {
   NativePlayer? _mpv;
   StreamSubscription<Tracks>? _changes;
   bool _wishesMet = false;
+
+  /// Subtitles that a server has beside the video, until the video is open.
+  List<ModuleSubtitles> _offered = const [];
 
   List<NamedTrack> audio = const [];
   List<NamedTrack> subtitles = const [];
@@ -42,10 +47,15 @@ class PlayerTracksController extends ChangeNotifier {
 
   /// Before a video is opened with [player]. The subtitles beside a file are
   /// found without [subtitleFolder], and would be there twice with it.
-  Future<void> prepare(Player player, {String? subtitleFolder}) async {
+  Future<void> prepare(
+    Player player, {
+    String? subtitleFolder,
+    List<ModuleSubtitles> offered = const [],
+  }) async {
     unawaited(_changes?.cancel());
     final mpv = _mpv = player.platform as NativePlayer;
     _wishesMet = false;
+    _offered = offered;
     audio = subtitles = const [];
     audioId = subtitleId = off;
     _changes = player.stream.tracks.listen((tracks) => _update(mpv, tracks));
@@ -87,6 +97,7 @@ class PlayerTracksController extends ChangeNotifier {
           ),
     ]);
     try {
+      if (audio.isNotEmpty || subtitles.isNotEmpty) await _addOffered(mpv);
       if (!_wishesMet && (audio.isNotEmpty || subtitles.isNotEmpty)) {
         _wishesMet = true;
         if (_audioWish.among(audio) case final track?) {
@@ -106,6 +117,31 @@ class PlayerTracksController extends ChangeNotifier {
           error: e);
     }
     notifyListeners();
+  }
+
+  /// Each of them makes the list of tracks longer, which ends up in [_update]
+  /// again.
+  Future<void> _addOffered(NativePlayer mpv) async {
+    final offered = _offered;
+    if (offered.isEmpty) return;
+    _offered = const [];
+    for (final subtitles in offered) {
+      if (!identical(_mpv, mpv)) return;
+      await mpv.command([
+        'sub-add',
+        '${subtitles.address}',
+        'auto',
+        subtitles.label,
+        subtitles.language,
+      ]);
+    }
+    if (!identical(_mpv, mpv)) return;
+    // Now that all are there, what was chosen before may be among them.
+    _wishesMet = false;
+    // Somebody who has chosen none at all sees some, as with a file.
+    if (_subtitleWish.isNone && await mpv.getProperty('sid') == off) {
+      await mpv.setProperty('sid', '1');
+    }
   }
 
   Future<void> chooseAudio(NamedTrack track) async {
@@ -137,6 +173,7 @@ class PlayerTracksController extends ChangeNotifier {
   void release() {
     unawaited(_changes?.cancel());
     _changes = null;
+    _offered = const [];
     _mpv = null;
   }
 }

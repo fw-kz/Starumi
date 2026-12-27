@@ -148,7 +148,7 @@ class _VideoDetailsSheetState extends State<_VideoDetailsSheet>
           ),
           const SizedBox(height: 24),
           ContentSection.group(title: 'Media', children: [
-            _statusField(context, 'Media address', playerController.videoUrl,
+            _statusField(context, 'Media address', playerController.shownAddress,
                 compact: true),
             _statusField(context, 'Playlist', debug.playerPlaylist, compact: true),
           ]),

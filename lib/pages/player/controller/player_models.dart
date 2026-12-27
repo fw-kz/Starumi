@@ -1,3 +1,6 @@
+import 'package:kazumi/services/modules/module_client.dart'
+    show ModuleSubtitles;
+
 /// What the player opens.
 class PlaybackInitParams {
   const PlaybackInitParams({
@@ -9,6 +12,9 @@ class PlaybackInitParams {
     required this.episode,
     required this.episodeTitle,
     this.subtitleFolder,
+    this.headers = const {},
+    this.subtitles = const [],
+    this.isPrivate = false,
     this.coverUrl,
   });
 
@@ -25,6 +31,16 @@ class PlaybackInitParams {
 
   /// Every subtitle file in here goes with the link, as do those beside a file.
   final String? subtitleFolder;
+
+  /// What the server of a link wants to see with each request.
+  final Map<String, String> headers;
+
+  /// Those that a server has beside the video.
+  final List<ModuleSubtitles> subtitles;
+
+  /// Whether the address is only meant for this phone. Such a one may have a
+  /// token in it, so it is neither shown nor logged nor handed on.
+  final bool isPrivate;
   final String? coverUrl;
 }
 

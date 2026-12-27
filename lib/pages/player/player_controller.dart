@@ -36,6 +36,8 @@ class PlayerController implements Disposable {
     shaderAssetService: shaderAssetService,
     debug: debug,
     videoUrl: () => videoUrl,
+    headers: () => headers,
+    shownAddress: () => shownAddress,
     isLocalPlayback: () => isLocalPlayback,
   );
   late final PlayerSyncPlayController syncplay = PlayerSyncPlayController(
@@ -60,6 +62,14 @@ class PlayerController implements Disposable {
   late int currentEpisode;
   String? coverUrl;
   String videoUrl = '';
+  Map<String, String> headers = const {};
+
+  /// See [PlaybackInitParams.isPrivate].
+  bool isPrivate = false;
+
+  /// What may be seen of [videoUrl].
+  String get shownAddress =>
+      isPrivate ? Uri.tryParse(videoUrl)?.host ?? '' : videoUrl;
   String _bangumiName = '';
   String _episodeTitle = '';
   bool isLocalPlayback = false;
@@ -126,6 +136,8 @@ class PlayerController implements Disposable {
     final initialization = _initializations.begin();
 
     videoUrl = params.videoUrl;
+    headers = params.headers;
+    isPrivate = params.isPrivate;
     _bangumiName = params.bangumiName;
     _episodeTitle = params.episodeTitle;
     isLocalPlayback = params.isLocalPlayback;
@@ -133,7 +145,7 @@ class PlayerController implements Disposable {
     currentEpisode = params.episode;
 
     KazumiLogger().i(
-        'PlayerController: ${params.isLocalPlayback ? "local" : "online"} playback, url: ${params.videoUrl}');
+        'PlayerController: ${params.isLocalPlayback ? "local" : "online"} playback, url: $shownAddress');
 
     playback.resetForInit();
     debug.playerLogLevel = GStorage.getSetting(SettingsKeys.playerLogLevel);
@@ -160,6 +172,7 @@ class PlayerController implements Disposable {
         canInstall: () => initialization.isActive,
         offset: params.offset,
         subtitleFolder: params.subtitleFolder,
+        subtitles: params.subtitles,
       );
     } catch (e) {
       if (initialization.isStale) {
@@ -380,7 +393,11 @@ class PlayerController implements Disposable {
 
   Future<void> launchExternalPlayer() async {
     KazumiDialog.showToast(message: 'Opening Apple\'s player');
-    if (await ExternalPlayer.open(videoUrl)) {
+    if (await ExternalPlayer.open(
+      videoUrl,
+      headers: headers,
+      position: playback.playerPosition,
+    )) {
       await pause();
     } else {
       KazumiDialog.showToast(

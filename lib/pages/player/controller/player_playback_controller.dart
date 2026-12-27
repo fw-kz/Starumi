@@ -10,6 +10,8 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
+import 'package:kazumi/services/modules/module_client.dart'
+    show ModuleSubtitles;
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/logging/logger.dart';
@@ -59,12 +61,18 @@ abstract class _PlayerPlaybackController with Store {
     required this.shaderAssetService,
     required this.debug,
     required this.videoUrl,
+    required this.headers,
+    required this.shownAddress,
     required this.isLocalPlayback,
   });
 
   final ShaderAssetService shaderAssetService;
   final PlayerDebugController debug;
   final String Function() videoUrl;
+  final Map<String, String> Function() headers;
+
+  /// The address as it may be shown and logged.
+  final String Function() shownAddress;
   final bool Function() isLocalPlayback;
   late final PlaybackCachePolicy cachePolicy = PlaybackCachePolicy(
     isLocalPlayback: isLocalPlayback,
@@ -250,6 +258,7 @@ abstract class _PlayerPlaybackController with Store {
     required bool Function() canInstall,
     int offset = 0,
     String? subtitleFolder,
+    List<ModuleSubtitles> subtitles = const [],
   }) async {
     startOffset = offset;
     superResolutionMode = SuperResolutionMode.fromStorageValue(
@@ -376,12 +385,12 @@ abstract class _PlayerPlaybackController with Store {
             failure = reason;
           } else if (showPlayerError) {
             KazumiDialog.showToast(
-                message: 'Player error ${event.toString()} ${videoUrl()}',
+                message: 'Player error ${event.toString()} ${shownAddress()}',
                 duration: const Duration(seconds: 5),
                 showActionButton: true);
           }
         }
-        KazumiLogger().e('PlayerController: Player intent error ${videoUrl()}',
+        KazumiLogger().e('PlayerController: Player intent error ${shownAddress()}',
             error: event);
       });
 
@@ -392,13 +401,18 @@ abstract class _PlayerPlaybackController with Store {
         }
       }
 
-      await tracks.prepare(player, subtitleFolder: subtitleFolder);
+      await tracks.prepare(player,
+          subtitleFolder: subtitleFolder, offered: subtitles);
       if (!isCurrentPlayer(player)) {
         return await _discardIfNotCurrent(candidate);
       }
 
       await player.open(
-        Media(videoUrl(), start: Duration(seconds: offset)),
+        Media(
+          videoUrl(),
+          httpHeaders: headers().isEmpty ? null : headers(),
+          start: Duration(seconds: offset),
+        ),
         play: autoPlay,
       );
       if (!isCurrentPlayer(player)) {
