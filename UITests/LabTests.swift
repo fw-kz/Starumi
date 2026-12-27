@@ -478,9 +478,11 @@ final class LabTests: XCTestCase {
 
     /// With the account of the server in Site.
     private func signIn() {
-        fill("Server", "127.0.0.1:8765"); fill("Username", "kaito"); shot("account-typed")
+        // The key at the bottom right goes on to the password. A tap on its name
+        // could hit "Passwords" above the keyboard instead.
+        fill("Server", "127.0.0.1:8765"); fill("Username", "kaito", submit: true); sleep(2); shot("account-typed")
         // Nobody can see what is in a field for a password, a test neither.
-        tap("Password"); sleep(2); app.typeText("pass word"); sleep(1); shot("password-typed")
+        app.typeText("pass word"); sleep(1); shot("password-typed")
         app.typeText("\n"); sleep(5)
     }
 
