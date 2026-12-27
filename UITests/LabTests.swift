@@ -196,44 +196,45 @@ final class LabTests: XCTestCase {
     func test9Videos() {
         n = 400; open(); shot("discover")
         at(0.879, 0.944).tap(); sleep(3)
-        tap("Shows and films"); sleep(2)
-        app.typeText("frieren\n"); sleep(6)
+        fill("Shows and films", "frieren\n"); sleep(6); shot("found")
         at(0.2, 0.5).tap(); sleep(6); shot("title")
         // From Apple's Files.
         tap("Play", exact: true); sleep(2); shot("add"); tree("tree-add")
         tap("Choose from Files"); sleep(5); shot("files"); tree("tree-files")
         if !holding("Lab Show - 03") {
-            tap("Browse", wait: 2, last: true); sleep(2); shot("files-browse")
-            tap("On My iPhone", wait: 3, last: true); sleep(2); shot("files-phone")
-            tap("Starumi", wait: 3, exact: true, last: true); sleep(2); shot("files-app"); tree("tree-files-app")
+            tap("Browse", wait: 2, last: true); sleep(2); shot("files-browse"); tree("tree-files-browse")
+            if !holding("Lab Show - 03") { tap("On My iPhone", wait: 3, last: true); sleep(2); shot("files-phone") }
+            if !holding("Lab Show - 03") { tap("Starumi", wait: 3, last: true); sleep(2); shot("files-app"); tree("tree-files-app") }
         }
-        tapHolding("Lab Show - 03"); sleep(2); shot("files-chosen")
-        tap("Open", wait: 4, exact: true); sleep(4); shot("files-which")
+        tapHolding("Lab Show - 03"); sleep(2); shot("files-chosen"); tree("tree-files-chosen")
+        if named("Open").exists { tap("Open", wait: 2, exact: true) }
+        sleep(4); shot("files-which"); tree("tree-which")
         if tap("Add video", wait: 4, exact: true) { sleep(7); shot("files-plays"); wake(); shot("files-plays-controls") }
-        else { tap("Cancel", wait: 2, exact: true); sleep(2) }
-        leave(); shot("title-after-files")
+        toShow(); shot("title-after-files")
         // From Photos.
         drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
         tap("Add videos", exact: true); sleep(2)
         tap("Choose from Photos"); sleep(6); shot("photos"); tree("tree-photos")
-        at(0.17, 0.33).tap(); sleep(2); shot("photos-chosen")
-        tap("Add", wait: 3, exact: true, last: true); sleep(5); shot("photos-which")
+        if !tapHolding("Video,") { at(0.17, 0.33).tap() }
+        sleep(2); shot("photos-chosen"); tree("tree-photos-chosen")
+        if !tap("Add", wait: 3, exact: true, last: true) { tap("Done", wait: 2, exact: true, last: true) }
+        sleep(5); shot("photos-which")
         if tap("Add video", wait: 4, exact: true) { sleep(4); shot("photos-added") }
-        else { tap("Cancel", wait: 2, exact: true); sleep(2); shot("photos-given-up"); tap("Close", wait: 2, exact: true, last: true); sleep(2) }
+        toShow()
         // From a computer.
         tap("Add videos", exact: true); sleep(3); shot("add-again")
         tap("From a computer"); sleep(2); shot("computer")
         tap("Add 3 videos", wait: 4); sleep(2); shot("which")
         tap("Add 3 videos", wait: 4, last: true); sleep(5); shot("added")
+        toShow()
         // From a link.
         tap("Add videos", exact: true); sleep(2)
         tap("Use a link"); sleep(2); shot("link")
-        tap("https://", wait: 3); sleep(1)
-        app.typeText("127.0.0.1:8765/watch"); sleep(1); shot("link-typed")
+        fill("https://", "127.0.0.1:8765/watch"); sleep(1); shot("link-typed")
         tap("Add video", wait: 3, exact: true); sleep(3); shot("link-web-page")
         tap("Clear text", wait: 3, exact: true); sleep(1)
-        tap("https://", wait: 3); sleep(1)
-        app.typeText("127.0.0.1:8765/Show%20-%2007.mp4\n"); sleep(6); shot("link-added")
+        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4\n"); sleep(6); shot("link-added")
+        toShow()
         // Play a file with several tracks.
         tapHolding("Episode 1.", "Play"); sleep(6); shot("upright"); wake(); shot("upright-controls"); tree("tree-upright")
         control("More options"); shot("upright-options")
@@ -258,20 +259,49 @@ final class LabTests: XCTestCase {
         tapHolding("7. "); sleep(6); shot("link-plays")
         control("More options"); shot("link-options")
         tap("Apple player and AirPlay", wait: 3); sleep(5); shot("apple"); tree("tree-apple")
-        for name in ["Close", "Done"] { tap(name, wait: 2, exact: true) }
+        for name in ["Close", "Done"] where named(name).exists { tap(name, wait: 2, exact: true) }
         sleep(3); shot("apple-closed")
-        leave(); shot("title-after-player")
+        toShow(); shot("title-after-player")
         // Back to Discover, and on from there.
-        for _ in 0..<3 where !named("My videos").exists { at(0.09, 0.09).tap(); sleep(3) }
+        for _ in 0..<4 where !named("My videos").exists { at(0.09, 0.09).tap(); sleep(3) }
         shot("discover-continue"); tree("tree-discover")
         tap("My videos", wait: 4, exact: true); sleep(3); shot("my-videos")
-        at(0.5, 0.33).tap(); sleep(3); shot("my-videos-show"); tree("tree-my-videos-show")
+        tapHolding("Frieren", "video"); sleep(3); shot("my-videos-show"); tree("tree-my-videos-show")
+        tap("More for episode 7", wait: 3); sleep(2); shot("my-videos-link-menu")
+        tap("Download", wait: 3, exact: true, last: true); sleep(1); shot("my-videos-downloading"); sleep(5); shot("my-videos-downloaded")
         tap("More for episode 2", wait: 3); sleep(2); shot("my-videos-menu")
         tap("Delete", wait: 3, exact: true, last: true); sleep(2); shot("my-videos-delete")
         tap("Delete", wait: 3, exact: true, last: true); sleep(3); shot("my-videos-deleted")
         // Everything is still there after a restart.
-        app.terminate(); app.launch(); sleep(5); drag(0.7, 0.45); sleep(2); shot("restarted")
-        at(0.35, 0.68).tap(); sleep(7); shot("restarted-plays")
+        app.terminate(); app.launch(); sleep(6); drag(0.7, 0.45); sleep(2); shot("restarted"); tree("tree-restarted")
+        tapHolding("Frieren", "Episode"); sleep(8); shot("restarted-plays")
+    }
+
+    /// Types into the field called [label]. On a new phone, iOS puts a page of
+    /// tips where the keyboard goes, which swallows what is typed.
+    private func fill(_ label: String, _ text: String) {
+        tap(label); sleep(2)
+        if named("Continue").exists { shot("tips"); tap("Continue", wait: 2, exact: true); sleep(2) }
+        guard app.keyboards.firstMatch.waitForExistence(timeout: 3) else {
+            shot("no-keyboard-for-\(label)"); tree("tree-no-keyboard")
+            return
+        }
+        app.typeText(text)
+    }
+
+    /// Closes whatever is in front of the page of the show.
+    private func toShow() {
+        for _ in 0..<7 where !starts("Overview") {
+            if named("Cancel").exists { tap("Cancel", wait: 1, exact: true, last: true) }
+            else if named("More options").exists { tap("Back", wait: 1, exact: true) }
+            else if named("Close").exists { tap("Close", wait: 1, exact: true, last: true) }
+            else { wake(); tap("Back", wait: 2, exact: true) }
+            sleep(3)
+        }
+    }
+
+    private func starts(_ words: String) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch.exists
     }
 
     /// Asks the shell beside the tests for something the tests can't do.
@@ -300,13 +330,6 @@ final class LabTests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
         return true
-    }
-
-    /// Out of the player, back to the page of the show.
-    private func leave() {
-        for _ in 0..<4 where !named("Related").exists {
-            wake(); tap("Back", wait: 2, exact: true); sleep(3)
-        }
     }
 
     private var wide: Bool { app.frame.width > app.frame.height }

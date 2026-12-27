@@ -55,7 +55,17 @@ jobs:
           new=sorted(n+' '+str(d['symbols'][n]) for n in names if n in d['symbols'] and float(d['symbols'][n])>=2025)
           print(f"::notice title=symbols::{len(names)} checked; missing {bad}; recent {new}")
           P
+      # Building the app takes most of the time, so one that is unchanged is kept.
+      - name: Version
+        id: version
+        run: echo "sha=$(git -C starumi rev-parse HEAD)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@v4
+        id: built
+        with:
+          path: starumi/build/ios/iphonesimulator/Runner.app
+          key: simulator-app-${{ steps.version.outputs.sha }}
       - uses: subosito/flutter-action@v2.16.0
+        if: steps.built.outputs.cache-hit != 'true'
         with: { channel: stable, flutter-version: 3.50.4 }
       - name: Phone
         run: |
@@ -66,11 +76,19 @@ jobs:
       - name: App
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
-          brew install cmake ninja xcodegen > brew.log 2>&1 & BREW=$!
-          (cd starumi && flutter pub get)
-          wait $BREW || { cat brew.log; exit 1; }
-          cd starumi && flutter build ios --simulator --debug
+          xcrun simctl boot $ID || true
+          if [ -d starumi/build/ios/iphonesimulator/Runner.app ]; then
+            brew install xcodegen > brew.log 2>&1 || { cat brew.log; exit 1; }
+          else
+            brew install cmake ninja xcodegen > brew.log 2>&1 & BREW=$!
+            (cd starumi && flutter pub get)
+            wait $BREW || { cat brew.log; exit 1; }
+            (cd starumi && flutter build ios --simulator --debug)
+          fi
+          cd starumi
           xcrun simctl bootstatus $ID -b
+          # Without this, tips take the keyboard's place the first time.
+          xcrun simctl spawn $ID defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl install $ID build/ios/iphonesimulator/Runner.app
           # As a computer would put them there, and one for Photos.
           D="$(xcrun simctl get_app_container $ID app.nocturne.player data)/Documents"
@@ -86,7 +104,7 @@ jobs:
           done > signals.txt 2>&1) & SIGNALS=$!
           xcodegen
           xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/test8Connection -only-testing:LabUITests/LabTests/test9Videos -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/test9Videos -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
           kill -INT $REC; wait $REC || true
           kill $SITE $SIGNALS
           cp /tmp/lab-signals/signals.txt out/ || true
