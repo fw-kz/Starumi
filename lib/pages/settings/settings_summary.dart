@@ -12,11 +12,13 @@ abstract final class SettingsSummary {
       };
 
   static String modules() {
-    final on = inject<ModulesController>()
-        .modules
-        .where((module) => module.isOn)
-        .length;
-    return on == 0 ? 'None' : '$on on';
+    final modules = inject<ModulesController>().modules;
+    final on = modules.where((module) => module.isOn).length;
+    return modules.isEmpty
+        ? 'None'
+        : on == 0
+            ? 'Off'
+            : '$on on';
   }
 
   static String library() =>

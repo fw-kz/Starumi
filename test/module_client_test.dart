@@ -122,7 +122,7 @@ void main() {
     final asked = client(account: await signIn());
     jellyfin.token = 'another';
     await expectLater(
-        asked.find('a'), fails('Sign in again', needsSignIn: true));
+        asked.find('a'), fails('The server has signed you out', needsSignIn: true));
   });
 
   test('has words for whatever goes wrong', () async {
@@ -181,7 +181,7 @@ void main() {
       expect(other.asked, isEmpty);
 
       await expectLater(client(account: account).find('a'),
-          fails('Sign in again', needsSignIn: true));
+          fails('The server has signed you out', needsSignIn: true));
       expect(other.asked, hasLength(1));
       expect(other.headers, isNot(contains('authorization')));
     });

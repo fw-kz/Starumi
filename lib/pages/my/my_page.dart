@@ -54,6 +54,7 @@ class _MyPageState extends State<MyPage> {
       context.pushNamed(switch (destination) {
         MyDestination.theme => '/settings/theme',
         MyDestination.player => '/settings/player',
+        MyDestination.modules => '/settings/modules/',
         MyDestination.history => '/settings/history/',
         MyDestination.videos => '/settings/videos/',
         MyDestination.sync => '/settings/sync',
@@ -76,6 +77,7 @@ class _MyPageState extends State<MyPage> {
             if (stats.videoCount > 0)
               MyDestination.videos: '${stats.videoCount}',
             MyDestination.theme: SettingsSummary.theme(),
+            MyDestination.modules: SettingsSummary.modules(),
             MyDestination.sync: SettingsSummary.sync(),
             MyDestination.about: SettingsSummary.version(),
           },

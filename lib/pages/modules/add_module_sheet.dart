@@ -297,7 +297,7 @@ class _PreviewPageState extends State<_PreviewPage> {
         if (_module.description.isNotEmpty) PaneNote(_module.description),
         PaneSection(
           children: [
-            _FactRow('Plays from', _module.server),
+            _FactRow('Plays from', _module.host ?? _module.server),
             if (_module.fields.isNotEmpty)
               _FactRow('Asks for',
                   _module.fields.map((field) => field.label).join(', ')),
@@ -451,7 +451,9 @@ class _SignInPageState extends State<SignInPage> {
         if (field.help.isNotEmpty) field.help,
     ].join(' ');
     return PanePage(
-      title: 'Sign in to ${widget.module.name}',
+      title: widget.module.signIn == null
+          ? widget.module.name
+          : 'Sign in to ${widget.module.name}',
       children: [
         AutofillGroup(
           child: PaneSection(

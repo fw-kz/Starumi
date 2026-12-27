@@ -270,7 +270,8 @@ class ModuleServer {
   Future<List<int>> _receive(HttpClientResponse response) async {
     final problem = switch (response.statusCode) {
       >= 200 && < 300 => null,
-      401 => const ModuleFailure('Sign in again', needsSignIn: true),
+      401 => const ModuleFailure('The server has signed you out',
+          needsSignIn: true),
       403 => const ModuleFailure('This account isn\'t allowed to do that'),
       404 || 410 => const ModuleFailure(
           'The server doesn\'t have what the module asks for. Its address may '

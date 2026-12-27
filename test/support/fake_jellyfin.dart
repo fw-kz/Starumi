@@ -1,29 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// Answers on this computer the way a Jellyfin server does, as far as the app
-/// asks it.
-class FakeJellyfin {
-  FakeJellyfin._(this._server);
+import 'package:kazumi/services/modules/module_server.dart';
 
-  static Future<FakeJellyfin> start() async {
-    final fake =
-        FakeJellyfin._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
-    fake._server.listen(fake._answer);
-    return fake;
-  }
-
-  final HttpServer _server;
-
-  String get address => 'http://127.0.0.1:${_server.port}';
-
-  /// What was asked for, without the address.
-  final asked = <Uri>[];
-
-  /// Of the last request.
-  Map<String, String> headers = const {};
-
-  /// What the library has, as Jellyfin describes it.
+/// What a Jellyfin server has and how it answers, as far as the app asks it.
+class JellyfinLibrary {
+  /// As Jellyfin describes them.
   List<Map<String, dynamic>> shows = [
     {'Id': 's1', 'Name': 'Frieren: Beyond Journey\'s End', 'ProductionYear': 2023, 'Type': 'Series'},
     {'Id': 'f1', 'Name': 'Your Name.', 'ProductionYear': 2016, 'Type': 'Movie'},
@@ -48,56 +31,27 @@ class FakeJellyfin {
   /// Changes when somebody signs out all devices.
   String token = 'secret-token';
 
-  /// Answers instead of the library when it is set.
-  void Function(HttpRequest request)? instead;
-
-  Future<void> stop() => _server.close(force: true);
-
-  Future<void> _answer(HttpRequest request) async {
-    asked.add(request.uri);
-    headers = {
-      for (final name in const ['authorization', 'accept', 'content-type'])
-        name: ?request.headers.value(name),
-    };
-    if (instead case final instead?) return instead(request);
-
-    void reply(Object? json, {int status = 200}) {
-      request.response
-        ..statusCode = status
-        ..headers.contentType = ContentType.json
-        ..write(jsonEncode(json));
-      request.response.close();
+  /// The status and the answer. The user is "kaito" with "pass word".
+  (int, Object?) answer(Uri address, {String authorization = '', Object? body}) {
+    if (address.path == '/Users/AuthenticateByName') {
+      return body is Map && body['Username'] == 'kaito' && body['Pw'] == 'pass word'
+          ? (200, {'User': {'Id': 'u1'}, 'AccessToken': token})
+          : (401, null);
     }
-
-    final path = request.uri.path;
-    if (path == '/Users/AuthenticateByName') {
-      final entered =
-          jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
-      return entered['Username'] == 'kaito' && entered['Pw'] == 'pass word'
-          ? reply({
-              'User': {'Id': 'u1'},
-              'AccessToken': token,
-            })
-          : reply(null, status: 401);
-    }
-    if (!(headers['authorization'] ?? '').contains('Token="$token"')) {
-      return reply(null, status: 401);
-    }
-    final parts = request.uri.pathSegments;
-    switch (parts) {
+    if (!authorization.contains('Token="$token"')) return (401, null);
+    switch (address.pathSegments) {
       case ['Items']:
-        final wanted =
-            request.uri.queryParameters['searchTerm']!.toLowerCase();
-        return reply({
+        final wanted = address.queryParameters['searchTerm']!.toLowerCase();
+        return (200, {
           'Items': [
             for (final show in shows)
               if ('${show['Name']}'.toLowerCase().contains(wanted)) show,
           ],
         });
       case ['Shows', final id, 'Episodes']:
-        return reply({'Items': episodes[id] ?? const []});
+        return (200, {'Items': episodes[id] ?? const []});
       case ['Items', final id, 'PlaybackInfo'] when !missing.contains(id):
-        return reply({
+        return (200, {
           'MediaSources': [
             {
               'Id': 'source of $id',
@@ -118,6 +72,86 @@ class FakeJellyfin {
           ],
         });
     }
-    reply(null, status: 404);
+    return (404, null);
+  }
+}
+
+/// Asks a [library] without a network, for tests in which time stands still.
+class LibraryServer extends ModuleServer {
+  LibraryServer(this.library);
+
+  final JellyfinLibrary library;
+  bool isOff = false;
+
+  /// Holds the answers back for as long as it isn't complete.
+  Completer<void>? holds;
+  int asked = 0;
+
+  @override
+  Future<Object?> ask(
+    Uri address, {
+    String method = 'GET',
+    Map<String, String> headers = const {},
+    Object? body,
+    Map<String, String>? form,
+  }) async {
+    asked++;
+    await holds?.future;
+    if (isOff) throw const ModuleFailure('The server is off');
+    final (status, json) = library.answer(address,
+        authorization: headers['Authorization'] ?? '', body: body);
+    return switch (status) {
+      200 => json,
+      401 => throw const ModuleFailure('Signed out', needsSignIn: true),
+      _ => throw const ModuleFailure('Not there', isMissing: true),
+    };
+  }
+}
+
+/// The same on this computer, for tests that go through the network.
+class FakeJellyfin extends JellyfinLibrary {
+  FakeJellyfin._(this._server);
+
+  static Future<FakeJellyfin> start() async {
+    final fake =
+        FakeJellyfin._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+    fake._server.listen(fake._answer);
+    return fake;
+  }
+
+  final HttpServer _server;
+
+  String get address => 'http://127.0.0.1:${_server.port}';
+
+  /// What was asked for, without the address.
+  final asked = <Uri>[];
+
+  /// Of the last request.
+  Map<String, String> headers = const {};
+
+  /// Answers instead of the library when it is set.
+  void Function(HttpRequest request)? instead;
+
+  Future<void> stop() => _server.close(force: true);
+
+  Future<void> _answer(HttpRequest request) async {
+    asked.add(request.uri);
+    headers = {
+      for (final name in const ['authorization', 'accept', 'content-type'])
+        name: ?request.headers.value(name),
+    };
+    if (instead case final instead?) return instead(request);
+
+    final sent = await utf8.decodeStream(request);
+    final (status, json) = answer(
+      request.uri,
+      authorization: headers['authorization'] ?? '',
+      body: sent.isEmpty ? null : jsonDecode(sent),
+    );
+    request.response
+      ..statusCode = status
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode(json));
+    await request.response.close();
   }
 }

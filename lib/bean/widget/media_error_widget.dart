@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
+import 'package:kazumi/bean/widget/pane.dart';
 
 class MediaErrorWidget extends StatelessWidget {
   const MediaErrorWidget({
@@ -17,13 +18,13 @@ class MediaErrorWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     // Media surfaces stay black regardless of the app theme.
+    final theme = paneTheme(Theme.of(context));
     return Theme(
       data: theme.copyWith(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: theme.colorScheme.primary,
-          brightness: Brightness.dark,
+        colorScheme: theme.colorScheme.copyWith(
+          secondaryContainer: const Color(0x33FFFFFF),
+          onSecondaryContainer: Colors.white,
         ),
       ),
       child: GeneralErrorWidget(

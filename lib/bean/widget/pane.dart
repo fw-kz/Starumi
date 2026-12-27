@@ -150,6 +150,7 @@ Future<void> showPaneSheet(
           ? theme.copyWith(
               colorScheme: theme.colorScheme.copyWith(
                 surfaceContainerLow: const Color(0xFF2C2C2E),
+                surfaceContainerHigh: const Color(0xFF2C2C2E),
                 outlineVariant: const Color(0xFF3F3F42),
               ),
             )

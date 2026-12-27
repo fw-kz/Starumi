@@ -29,7 +29,14 @@ class ModuleLink {
 
   Future<FoundFile> open(Uri address) async {
     final file = fileOf(address);
-    return read(await _server.fetch(file), address: file);
+    final List<int> bytes;
+    try {
+      bytes = await _server.fetch(file);
+    } on ModuleFailure catch (failure) {
+      if (!failure.isMissing) rethrow;
+      throw const ModuleFailure('There is nothing at this address');
+    }
+    return read(bytes, address: file);
   }
 
   static Future<FoundFile> read(List<int> bytes, {Uri? address}) async {

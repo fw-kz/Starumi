@@ -277,7 +277,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
               children: [
                 PaneRow(
                   icon: SF.modules,
-                  title: 'Play from a module',
+                  title: 'From a module',
                   note: widget.modules.sourceOf(widget.show.id)?.module.name,
                   leadsOn: true,
                   onPressed: () => PaneNavigator.of(context).push(PlayFromPage(

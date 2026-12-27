@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
-import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
@@ -149,17 +148,15 @@ class _PlayFromPageState extends State<PlayFromPage> {
           ),
           if (_problem case final problem?) PaneNote(problem, isProblem: true),
           for (final module in _asked) ..._found(module),
-          Observer(
-            builder: (_) => PaneSection(
-              children: [
-                PaneRow(
-                  title: 'None of these',
-                  selected: widget.modules.isNowhere(widget.show.id),
-                  onPressed: () => unawaited(_choose(
-                      () => widget.modules.chooseNone(widget.show))),
-                ),
-              ],
-            ),
+          PaneSection(
+            children: [
+              PaneRow(
+                title: 'None of these',
+                selected: widget.modules.isNowhere(widget.show.id),
+                onPressed: () => unawaited(_choose(
+                    () => widget.modules.chooseNone(widget.show))),
+              ),
+            ],
           ),
         ],
       );

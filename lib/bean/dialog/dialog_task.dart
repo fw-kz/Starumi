@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
 import 'package:kazumi/bean/dialog/dialog.dart'
     show KazumiDialog, KazumiDialogHandle;
-import 'package:kazumi/bean/widget/loading_indicator.dart';
 
 mixin KazumiDialogOwner<T extends StatefulWidget> on State<T> {
   late final dialogs = KazumiDialogController(context: () => context)
@@ -245,18 +245,22 @@ class _LoadingDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Card(
-          elevation: 8,
+          elevation: 0,
+          margin: const EdgeInsets.all(40),
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const LoadingIndicator(),
-                const SizedBox(height: 16),
-                Text(message ?? 'Loading...',
-                    style: const TextStyle(fontSize: 16)),
+                const CupertinoActivityIndicator(radius: 14),
+                const SizedBox(height: 14),
+                Text(
+                  message ?? 'Loading…',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
               ],
             ),
           ),

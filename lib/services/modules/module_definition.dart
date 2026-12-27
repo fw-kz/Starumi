@@ -100,6 +100,11 @@ class ModuleDefinition {
   /// Whose videos these are, in words, such as "Your own Jellyfin server".
   final String server;
 
+  /// The server itself, if everybody who has the module uses the same one. It
+  /// can't be called something else then.
+  String? get host =>
+      namesIn(baseUrl).isEmpty ? Uri.tryParse(baseUrl)?.host : null;
+
   /// The address of a small picture.
   final String icon;
 

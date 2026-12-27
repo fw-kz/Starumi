@@ -746,8 +746,8 @@ abstract class _ModulesController with Store {
         found == null ||
         failure != null &&
             found.id == known?.listing.episodes[episode]?.id) {
-      throw failure ??
-          search.problems.firstOrNull?.$2 ??
+      throw search.problems.firstOrNull?.$2 ??
+          failure ??
           ModuleFailure('Episode $episode has no video yet');
     }
     return _play(show.id, source, episode);
@@ -755,10 +755,17 @@ abstract class _ModulesController with Store {
 
   Future<ModuleStream> _play(
       int showId, ModuleSource source, int episode) async {
-    final (:show, :episodes) =
-        (show: source.listing.show, episodes: source.listing.episodes);
-    final stream = await _asking(moduleWith(source.module.id) ?? source.module,
-        (client) => client.play(show, episodes[episode]!));
+    final ModuleSource(:module, :listing) = source;
+    final ModuleStream stream;
+    try {
+      stream = await _asking(moduleWith(module.id) ?? module,
+          (client) => client.play(listing.show, listing.episodes[episode]!));
+    } on ModuleFailure catch (failure) {
+      if (!failure.isMissing) rethrow;
+      throw ModuleFailure(
+          '${module.name} doesn\'t have episode $episode any more',
+          isMissing: true);
+    }
     unawaited(_remember(showId, source));
     return stream;
   }
