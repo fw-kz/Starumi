@@ -40,7 +40,8 @@ class PlayerTracksController extends ChangeNotifier {
   static TrackWish get _subtitleWish =>
       TrackWish.decode(GStorage.getSetting(SettingsKeys.subtitles));
 
-  /// Before a video is opened with [player].
+  /// Before a video is opened with [player]. The subtitles beside a file are
+  /// found without [subtitleFolder], and would be there twice with it.
   Future<void> prepare(Player player, {String? subtitleFolder}) async {
     unawaited(_changes?.cancel());
     final mpv = _mpv = player.platform as NativePlayer;
@@ -51,7 +52,7 @@ class PlayerTracksController extends ChangeNotifier {
     final wanted = _subtitleWish;
     for (final MapEntry(:key, :value) in {
       ..._style,
-      'sub-auto': subtitleFolder == null ? 'no' : 'all',
+      'sub-auto': 'all',
       'sub-file-paths': subtitleFolder ?? '',
       'alang': _audioWish.language,
       'slang': wanted.language,

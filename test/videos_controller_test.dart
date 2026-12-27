@@ -78,7 +78,11 @@ void main() {
     expect(path.basename(playable.address), 'video.mkv');
     expect(File(playable.address).readAsStringSync(), 'video');
     expect(chosen.existsSync(), isFalse);
-    expect(File(path.join(playable.subtitleFolder!, 'Show 5.en.srt')).existsSync(),
+    // The player looks beside the file by itself.
+    expect(playable.subtitleFolder, isNull);
+    expect(
+        File(path.join(path.dirname(playable.address), 'Show 5.en.srt'))
+            .existsSync(),
         isTrue);
     expect(video.episode.episodeName, 'The Way Back');
     expect(video.episode.totalBytes, 5);
@@ -122,9 +126,9 @@ void main() {
   test('a deleted video leaves nothing behind', () async {
     await videos.addFile(show, 1, await file('1.mkv'));
     await videos.addFile(show, 2, await file('2.mkv'));
-    final folder =
-        videos.playable(videos.videoOf(show.id, 1)!)!.subtitleFolder!;
-    await videos.delete(videos.videoOf(show.id, 1)!);
+    final video = videos.videoOf(show.id, 1)!;
+    final folder = path.dirname(videos.playable(video)!.address);
+    await videos.delete(video);
     expect(videos.playableOf(show.id), [2]);
     expect(Directory(folder).existsSync(), isFalse);
 

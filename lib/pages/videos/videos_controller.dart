@@ -173,7 +173,8 @@ abstract class _VideosController with Store {
       video.episode.networkM3u8Url.isNotEmpty &&
       (records[video.recordKey]?.isOwn ?? false);
 
-  /// What the player opens. Null when the file is gone.
+  /// What the player opens. Null when the file is gone. A file has its subtitles
+  /// beside it, and a link has a folder for them.
   ({String address, bool isFile, String? subtitleFolder})? playable(
       ShowVideo video) {
     final file = _manager.getLocalVideoPath(video.episode);
@@ -182,7 +183,7 @@ abstract class _VideosController with Store {
     return (
       address: file ?? video.episode.networkM3u8Url,
       isFile: file != null,
-      subtitleFolder: folder.isEmpty ? null : folder,
+      subtitleFolder: file != null || folder.isEmpty ? null : folder,
     );
   }
 

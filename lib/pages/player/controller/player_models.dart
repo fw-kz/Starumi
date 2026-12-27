@@ -23,7 +23,7 @@ class PlaybackInitParams {
   final int episode;
   final String episodeTitle;
 
-  /// Every subtitle file in here goes with the video.
+  /// Every subtitle file in here goes with the link, as do those beside a file.
   final String? subtitleFolder;
   final String? coverUrl;
 }
