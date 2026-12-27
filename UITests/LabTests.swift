@@ -256,27 +256,30 @@ final class LabTests: XCTestCase {
         n = 500; openShow()
         tap("Play", exact: true); sleep(2)
         tap("Choose from Files"); sleep(3); shot("files-opens")
-        for _ in 0..<8 where !named("Browse").exists { sleep(4) }
+        // Its first start takes a new phone up to a minute.
+        _ = named("Recents").waitForExistence(timeout: 90); sleep(3)
         shot("files"); tree("tree-files")
-        tap("Browse", wait: 2, last: true); sleep(4); shot("files-browse"); tree("tree-files-browse")
-        at(0.175, 0.28).tap(); sleep(4); shot("files-app"); tree("tree-files-app")
+        at(0.714, 0.94).tap(); sleep(5); shot("files-browse"); tree("tree-files-browse")
+        // Straight to the phone's own folders, or by way of the list of places.
+        if named("Locations").exists { tap("On My iPhone", wait: 3, exact: true, last: true); sleep(4); shot("files-phone") }
+        at(0.175, 0.28).tap(); sleep(5); shot("files-app"); tree("tree-files-app")
         // The second video and its subtitles, side by side.
         at(0.5, 0.28).tap(); sleep(2); at(0.825, 0.28).tap(); sleep(2)
         shot("files-chosen"); tree("tree-files-chosen")
-        if named("Open").exists { tap("Open", wait: 2, exact: true, last: true) } else { at(0.9, 0.115).tap() }
-        sleep(5); shot("files-which"); tree("tree-files-which")
+        if named("Open").exists { tap("Open", wait: 2, exact: true, last: true) } else { at(0.905, 0.114).tap() }
+        sleep(6); shot("files-which"); tree("tree-files-which")
         if named("Add video").exists { tap("Add video", wait: 2, exact: true); sleep(8); shot("files-plays"); wake(); shot("files-plays-controls") }
         else {
             // Whatever is still open goes: Apple's window by its cross, and the sheet.
-            at(0.9, 0.115).tap(); sleep(3); shot("files-left")
+            at(0.905, 0.114).tap(); sleep(3); shot("files-left")
         }
         toShow(); shot("title-after-files")
         drag(0.75, 0.35); sleep(2); shot("episodes")
         tap("Add videos", exact: true); sleep(2)
-        tap("Choose from Photos"); sleep(12); shot("photos"); tree("tree-photos")
+        tap("Choose from Photos"); sleep(20); shot("photos"); tree("tree-photos")
         if !tapHolding("Video,") { at(0.17, 0.33).tap() }
         sleep(2); shot("photos-chosen"); tree("tree-photos-chosen")
-        if named("Add").exists { tap("Add", wait: 2, exact: true, last: true) } else { at(0.9, 0.115).tap() }
+        if named("Add").exists { tap("Add", wait: 2, exact: true, last: true) } else { at(0.905, 0.114).tap() }
         sleep(6); shot("photos-which"); tree("tree-photos-which")
         if named("Add video").exists { tap("Add video", wait: 2, exact: true); sleep(4) }
         shot("photos-added"); toShow(); shot("title-after-photos")
