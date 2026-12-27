@@ -77,8 +77,10 @@ abstract final class ShowDetailsService {
         final number = int.tryParse('$key');
         if (number == null || number < 1 || value is! Map) continue;
         final titles = value['title'];
-        final title =
-            titles is Map ? '${titles['en'] ?? ''}'.trim() : '';
+        // Some names have a backtick where an apostrophe belongs.
+        final title = titles is Map
+            ? '${titles['en'] ?? ''}'.trim().replaceAll('`', '’')
+            : '';
         final placeholder =
             RegExp(r'^(episode\s*\d+|tba|tbd)?$', caseSensitive: false);
         found[number] = EpisodeInfo(

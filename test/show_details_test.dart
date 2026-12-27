@@ -11,13 +11,14 @@ void main() {
   test('names episodes, fills gaps and leaves out ones still to air', () {
     final episodes = ShowDetailsService.parseEpisodes({
       'episodes': {
-        '1': {'title': {'en': 'The Start'}, 'airDateUtc': '2025-12-20T00:00:00Z'},
+        '1': {'title': {'en': 'The Journey`s Start'}, 'airDateUtc': '2025-12-20T00:00:00Z'},
         '2': {'title': {'en': 'Episode 2'}, 'airDateUtc': '2025-12-27T00:00:00Z'},
         '4': {'title': {'en': 'Later'}, 'airDateUtc': '2026-01-17T00:00:00Z'},
         'S1': {'title': {'en': 'Special'}},
       },
     }, total: 12, now: now);
-    expect(episodes.map((e) => e.label), ['The Start', 'Episode 2', 'Episode 3']);
+    expect(episodes.map((e) => e.label),
+        ['The Journey’s Start', 'Episode 2', 'Episode 3']);
   });
 
   test('lists a finished show from its count alone', () {
