@@ -1,9 +1,8 @@
-"""A tiny site for the simulator: one show, twelve episodes, one video."""
+"""A tiny site for the simulator: a video, and a page that isn't one."""
 import http.server, os, re, socketserver, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIDEO = os.path.join(HERE, 'v.mp4')
-BASE = 'http://127.0.0.1:8765'
 
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -23,14 +22,9 @@ class Site(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split('?')[0]
-        if path == '/search':
-            return self.page('<div class="item"><a href="/show">Lab Show</a></div>')
-        if path == '/show':
-            links = ''.join(f'<li><a href="/play/{i}">Episode {i}</a></li>' for i in range(1, 13))
-            return self.page(f'<ul class="road">{links}</ul><ul class="road">{links}</ul>')
-        if path.startswith('/play/'):
-            return self.page(f'<video src="{BASE}/v.mp4" autoplay muted playsinline></video>')
-        if path != '/v.mp4':
+        if path == '/watch':
+            return self.page('A page to watch it on')
+        if not path.endswith('.mp4'):
             self.send_response(404)
             self.send_header('Content-Length', '0')
             return self.end_headers()

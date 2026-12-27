@@ -49,9 +49,7 @@ final class LabTests: XCTestCase {
     private func open() {
         continueAfterFailure = true
         app.launch(); sleep(7)
-        if tap("Agree and continue", wait: 3) {
-            sleep(2); tap("Get started"); sleep(2); tap("Skip", exact: true); sleep(9)
-        }
+        if tap("Agree and continue", wait: 3) { sleep(9) }
     }
 
     private func bar(_ x: CGFloat) { at(x, 0.944).tap(); sleep(2) }
@@ -174,44 +172,141 @@ final class LabTests: XCTestCase {
         sleep(2); shot("into-the-card")
     }
 
-    /// The new player, with a video from the little site beside the tests.
-    func test7Player() {
-        n = 200; open()
-        at(0.5, 0.35).tap(); sleep(5)
-        tap("Play"); sleep(5); shot("sources")
-        tap("Play Lab Show"); sleep(3); shot("loading")
-        for _ in 0..<8 where !named("Options").exists { sleep(4); wake() }
-        shot("upright"); tree("tree-upright")
-        control("Options"); shot("upright-options")
-        tap("Upscaling", last: true); sleep(2); shot("upright-upscaling")
-        tap("Close", exact: true, last: true); sleep(2)
+    /// 0.8.1: opening the app while AniList can't be reached, which is what a
+    /// phone sees until its connection is up. The shell beside the tests cuts
+    /// it off and lets it through again.
+    func test8Connection() {
+        n = 300; continueAfterFailure = true
+        signal("cut"); sleep(2)
+        app.launch()
+        tap("Agree and continue", wait: 8); sleep(1); shot("cut-1s")
+        sleep(3); shot("cut-4s"); sleep(5); shot("cut-9s"); tree("tree-cut")
+        signal("join")
+        for i in 1...5 { sleep(5); shot("joined-\(i * 5)s") }
+        app.terminate(); app.launch(); shot("second-start"); sleep(2); shot("second-start-2s")
+        app.terminate(); signal("cut"); sleep(2)
+        app.launch(); shot("third-start-cut"); sleep(9); shot("third-start-cut-9s")
+        drag(0.75, 0.3); sleep(1); drag(0.75, 0.3); sleep(8); shot("third-start-further-down")
+        at(0.879, 0.944).tap(); sleep(9); shot("search-cut")
+        signal("join"); sleep(20); shot("search-joined")
+        at(0.09, 0.09).tap(); sleep(3); shot("discover-joined")
+    }
+
+    /// 0.8.1: videos of one's own, from every place they can come from.
+    func test9Videos() {
+        n = 400; open(); shot("discover")
+        at(0.879, 0.944).tap(); sleep(3)
+        tap("Shows and films"); sleep(2)
+        app.typeText("frieren\n"); sleep(6)
+        at(0.2, 0.5).tap(); sleep(6); shot("title")
+        // From Apple's Files.
+        tap("Play", exact: true); sleep(2); shot("add"); tree("tree-add")
+        tap("Choose from Files"); sleep(5); shot("files"); tree("tree-files")
+        if !holding("Lab Show - 03") {
+            tap("Browse", wait: 2, last: true); sleep(2); shot("files-browse")
+            tap("On My iPhone", wait: 3, last: true); sleep(2); shot("files-phone")
+            tap("Starumi", wait: 3, exact: true, last: true); sleep(2); shot("files-app"); tree("tree-files-app")
+        }
+        tapHolding("Lab Show - 03"); sleep(2); shot("files-chosen")
+        tap("Open", wait: 4, exact: true); sleep(4); shot("files-which")
+        if tap("Add video", wait: 4, exact: true) { sleep(7); shot("files-plays"); wake(); shot("files-plays-controls") }
+        else { tap("Cancel", wait: 2, exact: true); sleep(2) }
+        leave(); shot("title-after-files")
+        // From Photos.
+        drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
+        tap("Add videos", exact: true); sleep(2)
+        tap("Choose from Photos"); sleep(6); shot("photos"); tree("tree-photos")
+        at(0.17, 0.33).tap(); sleep(2); shot("photos-chosen")
+        tap("Add", wait: 3, exact: true, last: true); sleep(5); shot("photos-which")
+        if tap("Add video", wait: 4, exact: true) { sleep(4); shot("photos-added") }
+        else { tap("Cancel", wait: 2, exact: true); sleep(2); shot("photos-given-up"); tap("Close", wait: 2, exact: true, last: true); sleep(2) }
+        // From a computer.
+        tap("Add videos", exact: true); sleep(3); shot("add-again")
+        tap("From a computer"); sleep(2); shot("computer")
+        tap("Add 3 videos", wait: 4); sleep(2); shot("which")
+        tap("Add 3 videos", wait: 4, last: true); sleep(5); shot("added")
+        // From a link.
+        tap("Add videos", exact: true); sleep(2)
+        tap("Use a link"); sleep(2); shot("link")
+        tap("https://", wait: 3); sleep(1)
+        app.typeText("127.0.0.1:8765/watch"); sleep(1); shot("link-typed")
+        tap("Add video", wait: 3, exact: true); sleep(3); shot("link-web-page")
+        tap("Clear text", wait: 3, exact: true); sleep(1)
+        tap("https://", wait: 3); sleep(1)
+        app.typeText("127.0.0.1:8765/Show%20-%2007.mp4\n"); sleep(6); shot("link-added")
+        // Play a file with several tracks.
+        tapHolding("Episode 1.", "Play"); sleep(6); shot("upright"); wake(); shot("upright-controls"); tree("tree-upright")
+        control("More options"); shot("upright-options")
+        tap("Audio and subtitles", last: true); sleep(2); shot("upright-tracks"); tree("tree-tracks")
+        tapHolding("Plain"); sleep(2); shot("upright-plain")
+        tap("Close", exact: true, last: true); sleep(3); shot("upright-plain-subtitles")
         for _ in 0..<3 where !wide { wake(); tap("Full screen", wait: 2, exact: true); sleep(4) }
-        shot("turned"); wake(); shot("wide"); tree("tree-wide")
-        // The same picture for every look.
-        wake(); tap("Pause", wait: 2, exact: true); sleep(1); shot("paused")
-        control("Upscaling"); shot("upscaling"); tree("tree-upscaling")
-        for look in ["Natural", "Vivid", "Cinema", "Cool", "Retro"] { tap(look, wait: 2); sleep(1); shot("look-\(look)") }
-        tap("Sharpen", wait: 3); sleep(3); shot("sharpen")
-        beside(); shot("pane-closed")
-        control("Speed"); shot("speed"); tree("tree-speed")
-        tap("1.5", wait: 3); sleep(2); shot("speed-15")
-        beside(); wake(); shot("speed-in-bar")
-        tap("Play", wait: 2, exact: true); sleep(3)
-        control("Episodes"); shot("episodes")
-        tap("Show as a grid", wait: 3); sleep(1); shot("episodes-grid")
-        beside(); control("Options"); shot("options"); tree("tree-options")
-        beside(); sleep(4); shot("bare")
-        at(0.8, 0.7).press(forDuration: 0.05, thenDragTo: at(0.8, 0.45), withVelocity: 200, thenHoldForDuration: 1); shot("volume")
-        at(0.2, 0.7).press(forDuration: 0.05, thenDragTo: at(0.2, 0.5), withVelocity: 200, thenHoldForDuration: 1); shot("brightness")
-        at(0.4, 0.45).press(forDuration: 0.05, thenDragTo: at(0.6, 0.45), withVelocity: 200, thenHoldForDuration: 1); shot("seek")
-        sleep(2)
-        for _ in 0..<3 where !named("Unlock controls").exists { wake(); tap("Lock controls", wait: 2, exact: true); sleep(1) }
-        shot("locked")
-        sleep(6); at(0.4, 0.3).tap(); sleep(1); shot("locked-again")
-        tap("Unlock controls", wait: 3); sleep(1); shot("unlocked")
+        sleep(4); shot("wide-plain-subtitles"); wake(); shot("wide-controls"); tree("tree-wide")
+        control("Audio and subtitles"); shot("wide-tracks")
+        tapHolding("Full subtitles"); sleep(1); tap("English", wait: 2); sleep(2); shot("wide-tracks-changed")
+        beside(); sleep(5); shot("wide-styled-subtitles")
+        control("Upscaling"); tap("Efficient", wait: 3); sleep(3); shot("wide-upscaled"); beside()
+        control("Episodes"); shot("wide-episodes"); beside()
+        wake(); tap("Next episode", wait: 3, exact: true); sleep(6); shot("second-episode"); wake(); shot("second-episode-controls")
+        control("Audio and subtitles"); shot("second-episode-tracks"); beside()
+        // It lasts 25 seconds, and then the third one starts.
+        sleep(22); shot("by-itself"); wake(); shot("by-itself-controls")
+        control("More options"); shot("wide-options")
+        tap("Apple player and AirPlay", wait: 3); sleep(3); shot("apple-refuses")
         for _ in 0..<3 where wide { wake(); tap("Back", wait: 2, exact: true); sleep(4) }
         shot("upright-again")
-        wake(); tap("Back", exact: true); sleep(4); shot("title-again")
+        tapHolding("7. "); sleep(6); shot("link-plays")
+        control("More options"); shot("link-options")
+        tap("Apple player and AirPlay", wait: 3); sleep(5); shot("apple"); tree("tree-apple")
+        for name in ["Close", "Done"] { tap(name, wait: 2, exact: true) }
+        sleep(3); shot("apple-closed")
+        leave(); shot("title-after-player")
+        // Back to Discover, and on from there.
+        for _ in 0..<3 where !named("My videos").exists { at(0.09, 0.09).tap(); sleep(3) }
+        shot("discover-continue"); tree("tree-discover")
+        tap("My videos", wait: 4, exact: true); sleep(3); shot("my-videos")
+        at(0.5, 0.33).tap(); sleep(3); shot("my-videos-show"); tree("tree-my-videos-show")
+        tap("More for episode 2", wait: 3); sleep(2); shot("my-videos-menu")
+        tap("Delete", wait: 3, exact: true, last: true); sleep(2); shot("my-videos-delete")
+        tap("Delete", wait: 3, exact: true, last: true); sleep(3); shot("my-videos-deleted")
+        // Everything is still there after a restart.
+        app.terminate(); app.launch(); sleep(5); drag(0.7, 0.45); sleep(2); shot("restarted")
+        at(0.35, 0.68).tap(); sleep(7); shot("restarted-plays")
+    }
+
+    /// Asks the shell beside the tests for something the tests can't do.
+    private func signal(_ name: String) {
+        FileManager.default.createFile(atPath: "/tmp/lab-signals/\(name)", contents: Data())
+    }
+
+    /// Something whose label holds every one of [words].
+    private func holdingAll(_ words: [String]) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSCompoundPredicate(
+            andPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS %@", $0) }))
+    }
+
+    private func holding(_ words: String...) -> Bool {
+        holdingAll(words).firstMatch.waitForExistence(timeout: 2)
+    }
+
+    @discardableResult
+    private func tapHolding(_ words: String...) -> Bool {
+        let all = holdingAll(words)
+        guard all.firstMatch.waitForExistence(timeout: 5),
+              let f = try? all.element(boundBy: max(0, all.count - 1)).snapshot().frame else {
+            shot("missing-\(words.joined(separator: "-"))")
+            return false
+        }
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+        return true
+    }
+
+    /// Out of the player, back to the page of the show.
+    private func leave() {
+        for _ in 0..<4 where !named("Related").exists {
+            wake(); tap("Back", wait: 2, exact: true); sleep(3)
+        }
     }
 
     private var wide: Bool { app.frame.width > app.frame.height }
@@ -234,6 +329,6 @@ final class LabTests: XCTestCase {
 
     /// Brings the controls back if they have gone.
     private func wake() {
-        if !named("Options").exists { at(0.3, wide ? 0.3 : 0.12).tap(); usleep(700_000) }
+        if !named("More options").exists { at(0.3, wide ? 0.3 : 0.12).tap(); usleep(700_000) }
     }
 }
