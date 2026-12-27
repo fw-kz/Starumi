@@ -159,7 +159,11 @@ class _EpisodeRow extends StatelessWidget {
     ].join('  ·  ');
     return Semantics(
       button: true,
-      label: '${episode.label}. $note. ${playable ? 'Play' : 'Add a video'}',
+      label: [
+        episode.label,
+        if (note.isNotEmpty) note,
+        playable ? 'Play' : 'Add a video',
+      ].join('. '),
       excludeSemantics: true,
       onTap: onPlay,
       child: InkWell(
