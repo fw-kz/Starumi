@@ -36,13 +36,16 @@ jobs:
         with: { name: probe, path: out }
   lab:
     if: ${{ !contains(github.event.head_commit.message, '[probe]') }}
-    runs-on: xcode-27
+    runs-on: ${{ matrix.on || 'xcode-27' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ref: v0.8.3-modules, test: test10Pickers }
+          # There are far more Macs with the Xcode before, and it will do for
+          # what isn't about the looks of the newest iOS.
+          - { ref: v0.8.3-modules, test: test15Modules, on: macos-26 }
+          - { ref: v0.8.3-modules, test: test14Sideways, on: macos-26 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -68,7 +71,7 @@ jobs:
         id: built
         with:
           path: starumi/build/ios/iphonesimulator/Runner.app
-          key: simulator-app-${{ steps.version.outputs.sha }}
+          key: simulator-app-${{ matrix.on || 'xcode-27' }}-${{ steps.version.outputs.sha }}
       - uses: subosito/flutter-action@v2.16.0
         if: steps.built.outputs.cache-hit != 'true'
         with: { channel: stable, flutter-version: 3.50.4 }
