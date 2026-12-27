@@ -29,9 +29,16 @@ class VideoPageLayout extends StatelessWidget {
         right: !fillsWindow,
         child: Stack(
           children: [
+            // The list comes first, so that it is drawn before the player. What
+            // is drawn after Apple's glass gets a layer of its own wherever a
+            // button passes over it on its way in, and the title would blink
+            // while iOS puts that layer up.
             Column(
+              verticalDirection: VerticalDirection.up,
               children: [
+                if (!fillsWindow) Expanded(child: tabs),
                 Flexible(
+                  key: const ValueKey('player'),
                   flex: fillsWindow ? 1 : 0,
                   child: SizedBox(
                     height: fillsWindow ? double.infinity : null,
@@ -42,7 +49,6 @@ class VideoPageLayout extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!fillsWindow) Expanded(child: tabs),
               ],
             ),
             if (fillsWindow) Positioned.fill(child: pane),
