@@ -420,6 +420,70 @@ final class LabTests: XCTestCase {
         control("More options"); tap("Audio and subtitles", last: true); sleep(2); shot("from-files-tracks")
     }
 
+    /// Modules: adding one by its link, signing in, trying it, and playing from
+    /// its server, also with Apple's player, which has to sign in as well. The
+    /// server is the one in Site, whose log says who asked for what.
+    func test15Modules() {
+        n = 1000; open()
+        toModules(); shot("modules-empty"); tree("tree-modules-empty")
+        tap("Add a module"); sleep(2); shot("add")
+        fill("https://", "127.0.0.1:8765/modules/jellyfin.json"); shot("link-typed")
+        tap("Continue", wait: 3, exact: true, last: true); sleep(4); shot("preview"); tree("tree-preview")
+        tap("Continue", wait: 5, exact: true, last: true); sleep(2); shot("sign-in"); tree("tree-sign-in")
+        signIn()
+        for _ in 0..<6 where !holding("Jellyfin", "On") { sleep(1) }
+        shot("added"); tree("tree-added")
+        tapHolding("Jellyfin", "On"); sleep(2); shot("module"); tree("tree-module")
+        tap("Test it"); sleep(6); shot("tested"); tree("tree-tested")
+        // This starts the app again, so it also shows what the Keychain kept.
+        guard openShow() else { return }
+        sleep(3); shot("show"); drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
+        if !holding("Episode 1.", "Play") {
+            tapHolding("Episode 1."); sleep(4); shot("asks-again"); tree("tree-asks-again")
+            if named("Password").exists { signIn(); sleep(4) }
+        } else {
+            tapHolding("Episode 1.", "Play")
+        }
+        sleep(10); shot("plays"); tree("tree-plays"); hold(); shot("held")
+        control("More options"); shot("options")
+        tap("Audio and subtitles", last: true); sleep(2); shot("tracks"); tree("tree-tracks")
+        tapHolding("German"); sleep(2); shot("tracks-german")
+        tap("Close", exact: true, last: true); sleep(3); shot("german")
+        intoFullScreen(); shot("wide"); control("Episodes"); shot("wide-episodes"); tree("tree-wide-episodes"); beside()
+        wake(); tap("Next episode", wait: 3, exact: true); sleep(9); shot("second"); hold(); shot("second-held")
+        // Apple's player goes on where this one was.
+        control("More options")
+        tap("Apple player and AirPlay", wait: 3); sleep(6); shot("apple"); sleep(4); shot("apple-later"); tree("tree-apple")
+        for _ in 0..<6 where !starts("Overview") {
+            if !named("Close").exists { at(0.5, 0.25).tap(); usleep(700_000) }
+            if named("Close").exists { tap("Close", wait: 1, exact: true) }
+            sleep(3)
+        }
+        shot("apple-closed"); toShow(); shot("show-again"); tree("tree-show-again")
+        // The server has six episodes, and this is one more.
+        for _ in 0..<4 where !named("Episode 7. Add a video").exists && !holding("Episode 7.") { drag(0.7, 0.45); sleep(2) }
+        tapHolding("Episode 7."); sleep(5); shot("seventh"); tree("tree-seventh")
+        tap("From a module", wait: 3); sleep(5); shot("play-from"); tree("tree-play-from")
+        tap("Close", exact: true, last: true); sleep(2)
+        for _ in 0..<5 where !named("Settings").exists { at(0.09, 0.09).tap(); sleep(3) }
+        toModules(); shot("modules"); tapHolding("Jellyfin", "On"); sleep(2)
+        drag(0.75, 0.3); sleep(2); shot("module-end")
+        tap("Delete module"); sleep(2); shot("delete-asks")
+        tap("Delete", wait: 3, exact: true, last: true); sleep(3); shot("deleted"); tree("tree-deleted")
+    }
+
+    private func toModules() {
+        bar("Settings", at: 0.6); tap("Modules"); sleep(2)
+    }
+
+    /// With the account of the server in Site.
+    private func signIn() {
+        fill("Server", "127.0.0.1:8765"); fill("Username", "kaito"); shot("account-typed")
+        // Nobody can see what is in a field for a password, a test neither.
+        tap("Password"); sleep(2); app.typeText("pass word"); sleep(1); shot("password-typed")
+        app.typeText("\n"); sleep(5)
+    }
+
     /// Waits until the video that was chosen is there, and adds it.
     private func added(_ from: String) {
         let there = named("Add video").waitForExistence(timeout: 120); sleep(1)
