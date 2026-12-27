@@ -37,7 +37,10 @@ jobs:
   lab:
     if: ${{ !contains(github.event.head_commit.message, '[probe]') }}
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { test: [test9Videos, test10Pickers] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -87,6 +90,7 @@ jobs:
           fi
           cd starumi
           xcrun simctl bootstatus $ID -b
+          xcrun simctl ui $ID appearance dark
           # Without this, tips take the keyboard's place the first time.
           xcrun simctl spawn $ID defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl install $ID build/ios/iphonesimulator/Runner.app
@@ -104,7 +108,7 @@ jobs:
           done > signals.txt 2>&1) & SIGNALS=$!
           xcodegen
           xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/test9Videos -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
           kill -INT $REC; wait $REC || true
           kill $SITE $SIGNALS
           cp /tmp/lab-signals/signals.txt out/ || true
@@ -116,4 +120,4 @@ jobs:
           rm -rf out/r.xcresult
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: lab, path: out }
+        with: { name: 'lab-${{ matrix.test }}', path: out }

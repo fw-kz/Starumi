@@ -192,51 +192,15 @@ final class LabTests: XCTestCase {
         at(0.09, 0.09).tap(); sleep(3); shot("discover-joined")
     }
 
-    /// 0.8.1: videos of one's own, from every place they can come from.
+    /// Videos from a computer and from a link, and what is done with them.
     func test9Videos() {
-        n = 400; open(); shot("discover")
-        at(0.879, 0.944).tap(); sleep(3)
-        fill("Shows and films", "frieren\n"); sleep(6); shot("found")
-        at(0.2, 0.5).tap(); sleep(6); shot("title")
-        // From Apple's Files.
+        n = 400; openShow(); shot("title")
         tap("Play", exact: true); sleep(2); shot("add"); tree("tree-add")
-        tap("Choose from Files"); sleep(5); shot("files"); tree("tree-files")
-        if !holding("Lab Show - 03") {
-            tap("Browse", wait: 2, last: true); sleep(2); shot("files-browse"); tree("tree-files-browse")
-            if !holding("Lab Show - 03") { tap("On My iPhone", wait: 3, last: true); sleep(2); shot("files-phone") }
-            if !holding("Lab Show - 03") { tap("Starumi", wait: 3, last: true); sleep(2); shot("files-app"); tree("tree-files-app") }
-        }
-        tapHolding("Lab Show - 03"); sleep(2); shot("files-chosen"); tree("tree-files-chosen")
-        if named("Open").exists { tap("Open", wait: 2, exact: true) }
-        sleep(4); shot("files-which"); tree("tree-which")
-        if tap("Add video", wait: 4, exact: true) { sleep(7); shot("files-plays"); wake(); shot("files-plays-controls") }
-        toShow(); shot("title-after-files")
-        // From Photos.
-        drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
-        tap("Add videos", exact: true); sleep(2)
-        tap("Choose from Photos"); sleep(6); shot("photos"); tree("tree-photos")
-        if !tapHolding("Video,") { at(0.17, 0.33).tap() }
-        sleep(2); shot("photos-chosen"); tree("tree-photos-chosen")
-        if !tap("Add", wait: 3, exact: true, last: true) { tap("Done", wait: 2, exact: true, last: true) }
-        sleep(5); shot("photos-which")
-        if tap("Add video", wait: 4, exact: true) { sleep(4); shot("photos-added") }
-        toShow()
-        // From a computer.
-        tap("Add videos", exact: true); sleep(3); shot("add-again")
+        // From a computer. The first episode starts at once.
         tap("From a computer"); sleep(2); shot("computer")
-        tap("Add 3 videos", wait: 4); sleep(2); shot("which")
-        tap("Add 3 videos", wait: 4, last: true); sleep(5); shot("added")
-        toShow()
-        // From a link.
-        tap("Add videos", exact: true); sleep(2)
-        tap("Use a link"); sleep(2); shot("link")
-        fill("https://", "127.0.0.1:8765/watch"); sleep(1); shot("link-typed")
-        tap("Add video", wait: 3, exact: true); sleep(3); shot("link-web-page")
-        tap("Clear text", wait: 3, exact: true); sleep(1)
-        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4\n"); sleep(6); shot("link-added")
-        toShow()
-        // Play a file with several tracks.
-        tapHolding("Episode 1.", "Play"); sleep(6); shot("upright"); wake(); shot("upright-controls"); tree("tree-upright")
+        tap("Add 3 videos", wait: 4); sleep(2); shot("which"); tree("tree-which")
+        tap("Add 3 videos", wait: 4, last: true); sleep(8); shot("upright")
+        wake(); shot("upright-controls"); tree("tree-upright")
         control("More options"); shot("upright-options")
         tap("Audio and subtitles", last: true); sleep(2); shot("upright-tracks"); tree("tree-tracks")
         tapHolding("Plain"); sleep(2); shot("upright-plain")
@@ -255,18 +219,27 @@ final class LabTests: XCTestCase {
         control("More options"); shot("wide-options")
         tap("Apple player and AirPlay", wait: 3); sleep(3); shot("apple-refuses")
         for _ in 0..<3 where wide { wake(); tap("Back", wait: 2, exact: true); sleep(4) }
-        shot("upright-again")
-        tapHolding("7. "); sleep(6); shot("link-plays")
-        control("More options"); shot("link-options")
-        tap("Apple player and AirPlay", wait: 3); sleep(5); shot("apple"); tree("tree-apple")
-        for name in ["Close", "Done"] where named(name).exists { tap(name, wait: 2, exact: true) }
-        sleep(3); shot("apple-closed")
-        toShow(); shot("title-after-player")
+        shot("upright-again"); toShow(); shot("title-after-player")
+        drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
+        // From a link.
+        tap("Add videos", exact: true); sleep(2); shot("add-again")
+        tap("Use a link"); sleep(2); shot("link")
+        fill("https://", "127.0.0.1:8765/watch"); sleep(1); shot("link-typed")
+        tap("Add video", wait: 3, exact: true); sleep(3); shot("link-web-page"); tree("tree-link")
+        tap("Clear text", wait: 3, exact: true); sleep(1)
+        fill("https://", "127.0.0.1:8765/Show%20-%2007.mp4\n"); sleep(6); shot("link-added")
+        toShow(); shot("title-with-link")
         // Back to Discover, and on from there.
         for _ in 0..<4 where !named("My videos").exists { at(0.09, 0.09).tap(); sleep(3) }
         shot("discover-continue"); tree("tree-discover")
         tap("My videos", wait: 4, exact: true); sleep(3); shot("my-videos")
         tapHolding("Frieren", "video"); sleep(3); shot("my-videos-show"); tree("tree-my-videos-show")
+        tapHolding("7. "); sleep(8); shot("link-plays")
+        control("More options"); shot("link-options")
+        tap("Apple player and AirPlay", wait: 3); sleep(5); shot("apple"); tree("tree-apple")
+        for name in ["Close", "Done"] where named(name).exists { tap(name, wait: 2, exact: true) }
+        sleep(3); shot("apple-closed")
+        for _ in 0..<4 where !starts("More for episode") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
         tap("More for episode 7", wait: 3); sleep(2); shot("my-videos-link-menu")
         tap("Download", wait: 3, exact: true, last: true); sleep(1); shot("my-videos-downloading"); sleep(5); shot("my-videos-downloaded")
         tap("More for episode 2", wait: 3); sleep(2); shot("my-videos-menu")
@@ -275,6 +248,46 @@ final class LabTests: XCTestCase {
         // Everything is still there after a restart.
         app.terminate(); app.launch(); sleep(6); drag(0.7, 0.45); sleep(2); shot("restarted"); tree("tree-restarted")
         tapHolding("Frieren", "Episode"); sleep(8); shot("restarted-plays")
+    }
+
+    /// Videos from Apple's Files and Photos. Both windows belong to other apps
+    /// and lie over this one, so what is in them is tapped by its place.
+    func test10Pickers() {
+        n = 500; openShow()
+        tap("Play", exact: true); sleep(2)
+        tap("Choose from Files"); sleep(3); shot("files-opens")
+        for _ in 0..<8 where !named("Browse").exists { sleep(4) }
+        shot("files"); tree("tree-files")
+        tap("Browse", wait: 2, last: true); sleep(4); shot("files-browse"); tree("tree-files-browse")
+        at(0.175, 0.28).tap(); sleep(4); shot("files-app"); tree("tree-files-app")
+        // The second video and its subtitles, side by side.
+        at(0.5, 0.28).tap(); sleep(2); at(0.825, 0.28).tap(); sleep(2)
+        shot("files-chosen"); tree("tree-files-chosen")
+        if named("Open").exists { tap("Open", wait: 2, exact: true, last: true) } else { at(0.9, 0.115).tap() }
+        sleep(5); shot("files-which"); tree("tree-files-which")
+        if named("Add video").exists { tap("Add video", wait: 2, exact: true); sleep(8); shot("files-plays"); wake(); shot("files-plays-controls") }
+        else {
+            // Whatever is still open goes: Apple's window by its cross, and the sheet.
+            at(0.9, 0.115).tap(); sleep(3); shot("files-left")
+        }
+        toShow(); shot("title-after-files")
+        drag(0.75, 0.35); sleep(2); shot("episodes")
+        tap("Add videos", exact: true); sleep(2)
+        tap("Choose from Photos"); sleep(12); shot("photos"); tree("tree-photos")
+        if !tapHolding("Video,") { at(0.17, 0.33).tap() }
+        sleep(2); shot("photos-chosen"); tree("tree-photos-chosen")
+        if named("Add").exists { tap("Add", wait: 2, exact: true, last: true) } else { at(0.9, 0.115).tap() }
+        sleep(6); shot("photos-which"); tree("tree-photos-which")
+        if named("Add video").exists { tap("Add video", wait: 2, exact: true); sleep(4) }
+        shot("photos-added"); toShow(); shot("title-after-photos")
+        drag(0.75, 0.35); sleep(2); shot("episodes-after"); tree("tree-episodes-after")
+    }
+
+    private func openShow() {
+        open()
+        at(0.879, 0.944).tap(); sleep(3)
+        fill("Shows and films", "frieren\n"); sleep(6)
+        at(0.2, 0.5).tap(); sleep(6)
     }
 
     /// Types into the field called [label]. On a new phone, iOS puts a page of
