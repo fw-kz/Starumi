@@ -585,6 +585,40 @@ final class LabTests: XCTestCase {
         print("NOTE \(name) ended on the page of the show: \(starts("Overview"))")
     }
 
+    /// A button of the player at a place that is known. They hide after four
+    /// seconds, and a busy Mac takes longer than that to find one by its name.
+    private func quick(_ x: CGFloat, _ y: CGFloat) {
+        sleep(5)
+        at(0.3, wide ? 0.3 : 0.12).tap(); usleep(700_000)
+        at(x, y).tap()
+    }
+
+    /// From the link of a module to the way back, on the version that goes out.
+    func test19Final() {
+        n = 1400; open(); toModules()
+        tap("Add a module"); sleep(2)
+        fill("https://", "127.0.0.1:8765/modules/jellyfin.json")
+        for _ in 0..<6 where !starts("Plays from", within: 1) {
+            tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+        }
+        for _ in 0..<3 where !holding("Jellyfin", "On") { tap("Add module", wait: 3, exact: true, last: true); sleep(4) }
+        shot("added")
+        guard openShow() else { return }
+        sleep(4); play(); sleep(10); shot("plays"); hold()
+        control("More options"); tap("Stream", wait: 3); sleep(2); shot("streams"); tapHolding("720p"); sleep(8); shot("other-stream")
+        hold(); intoFullScreen(); control("More options"); shot("wide-options"); beside()
+        quick(0.884, 0.774); sleep(9); shot("second")
+        hold(); quick(0.111, 0.092); sleep(5); shot("upright")
+        XCTAssertFalse(wide, "Back didn't leave full screen")
+        quick(0.080, 0.103); sleep(5); shot("show-again"); tree("tree-show-again")
+        XCTAssert(starts("Overview", within: 5), "Back didn't lead to the show")
+        // A server that has had enough, and then thinks better of it.
+        signal("off"); sleep(1); drag(0.75, 0.35); sleep(2)
+        tapHolding("Episode 3."); sleep(10); shot("server-off"); tree("tree-server-off")
+        XCTAssert(starts("The server refused", within: 5), "It doesn't say what is wrong")
+        signal("on"); sleep(1); tap("Try again", wait: 4, exact: true, last: true); sleep(10); shot("server-on")
+    }
+
     /// With videos of one's own, so without any module.
     func test17Own() {
         n = 1200; guard openShow() else { return }

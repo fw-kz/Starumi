@@ -14,9 +14,7 @@ jobs:
         include:
           # There are far more Macs with the Xcode before ("on: macos-26"), but
           # there the picture of the simulated iPhone stood still.
-          - { ref: a31b170d8f1e7059226e996f453c69253cb6173d, test: test17Own, film: 'no' }
-          - { ref: 20b785793b5dbf5e5a46eae6609c9e7c719ec841, test: test17Own, film: 'no' }
-          - { ref: 20b785793b5dbf5e5a46eae6609c9e7c719ec841, test: test18Module, film: 'no' }
+          - { ref: v0.8.5-modules, test: test19Final, film: 'no' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
