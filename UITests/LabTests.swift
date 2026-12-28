@@ -619,6 +619,39 @@ final class LabTests: XCTestCase {
         signal("on"); sleep(1); tap("Try again", wait: 4, exact: true, last: true); sleep(10); shot("server-on")
     }
 
+    /// A module that never comes to an end, beside one that works.
+    func test20Endless() {
+        n = 1500; open(); toModules()
+        // The endless one comes first, so that the other is the last to start.
+        for (file, name) in [("endless", "Endless"), ("jellyfin", "Jellyfin")] {
+            tap("Add a module"); sleep(2)
+            fill("https://", "127.0.0.1:8765/modules/\(file).json")
+            for _ in 0..<6 where !starts("Plays from", within: 1) {
+                tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+            }
+            for _ in 0..<3 where !holding(name, "On") { tap("Add module", wait: 3, exact: true, last: true); sleep(4) }
+        }
+        shot("both")
+        guard openShow() else { return }
+        // It is asked as soon as the page is open, and stopped after ten seconds.
+        sleep(5); shot("show"); drag(0.75, 0.35); sleep(2); shot("episodes"); sleep(20)
+        print("NOTE the app is still there: \(app.state == .runningForeground)")
+        XCTAssertEqual(app.state, .runningForeground, "The app has ended")
+        shot("after-the-limit")
+        tapHolding("Episode 1."); sleep(25); shot("plays"); tree("tree-plays")
+        print("NOTE the app is still there: \(app.state == .runningForeground)")
+        XCTAssertEqual(app.state, .runningForeground, "The app has ended")
+        XCTAssert(holding("Episode 1", "Playing"), "Nothing plays")
+        open(); toModules()
+        tapHolding("Endless", "On"); sleep(2); tap("Test it")
+        _ = starts("It finds no shows", within: 40); shot("tested-endless"); tree("tree-tested-endless")
+        XCTAssert(holding("went on for too long"), "It doesn't say what is wrong")
+        open(); toModules()
+        tapHolding("Jellyfin", "On"); sleep(2); tap("Test it")
+        _ = starts("It works", within: 40); shot("tested-jellyfin"); tree("tree-tested-jellyfin")
+        XCTAssert(starts("It works", within: 1), "The other one doesn't work any more")
+    }
+
     /// With videos of one's own, so without any module.
     func test17Own() {
         n = 1200; guard openShow() else { return }

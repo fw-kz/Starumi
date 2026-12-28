@@ -13,6 +13,15 @@ for name in os.listdir(os.path.join(HERE, '..', 'starumi', 'docs', 'modules')):
         # Filled in, as the guide asks people to do it.
         MODULES[name] = (f.read().replace('http://192.168.1.20:8096', 'http://127.0.0.1:8765')
                          .replace("const key = ''", "const key = '0123456789abcdef'").encode())
+# One with a mistake in its script.
+MODULES['endless.json'] = json.dumps({
+    'sourceName': 'Endless', 'author': {'name': 'Lab'}, 'version': '1.0', 'baseUrl': 'http://127.0.0.1:8765',
+    'searchBaseUrl': 'http://127.0.0.1:8765/%s', 'scriptUrl': 'endless.js', 'asyncJS': True}).encode()
+MODULES['endless.js'] = b"""async function searchResults(title) { while (true) {} }
+async function extractDetails(id) { return '[]'; }
+async function extractEpisodes(id) { return '[]'; }
+async function extractStreamUrl(id) { return ''; }
+"""
 TOKEN = '0123456789abcdef'
 SUBTITLES = '1\n00:00:00,500 --> 00:09:00,000\nThese subtitles come from the server ({})\n'
 SHOWS = [{'Id': 's1', 'Name': "Frieren: Beyond Journey's End", 'ProductionYear': 2023, 'Type': 'Series'}]
