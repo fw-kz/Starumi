@@ -74,7 +74,6 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - Modules are those of the app Sora. The owner asked for that in 0.8.5, in place of the formats of 0.8.3 and 0.8.4, so don't bring those back or add another one. None is built in, and the app suggests none, not even the examples.
 - Keep the GPL-3.0 licence and the notices of what the app builds on. Check the licence of anything you add. Shirox reads the same modules, but its licence (PolyForm Noncommercial) doesn't go with the GPL, so none of its code can be used. Sora is under the GPL-3.0.
 - Comments say why, in whole sentences, only where the code can't.
-
 - The website and the README show only drawings made for them: no covers, no frames of real shows, no SF Symbols, which Apple allows only inside apps. The `look-` and `upscale-` pictures came out of the app's real shaders, so make those again when the shaders change. Neither links to a list of modules.
 
 ## Traps

@@ -13,16 +13,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="site/icon.png">
 <link rel="apple-touch-icon" href="site/icon.png">
-<link rel="preload" href="site/zen-maru-gothic-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/reggae-one.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Zen Maru Gothic";font-weight:900;font-display:swap;src:url(site/zen-maru-gothic-900.woff2) format("woff2")}
-:root{color-scheme:dark;--sea:#06151f;--deep:#04101a;--shore:#0c2c37;--ink:#eef5f3;--soft:#a9c0c1;--star:#ffd08a;--line:#ffffff24;--paper:#fff3dd;--round:"Zen Maru Gothic","Hiragino Maru Gothic ProN",ui-rounded,system-ui,sans-serif}
+@font-face{font-family:"Reggae One";font-display:swap;src:url(site/reggae-one.woff2) format("woff2")}
+:root{color-scheme:dark;--sea:#06151f;--deep:#04101a;--shore:#0c2c37;--ink:#eef5f3;--soft:#a9c0c1;--star:#ffd08a;--line:#ffffff24;--paper:#fff3dd;--title:"Reggae One",Impact,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit}
-h1,h2{margin:0;font-family:var(--round);font-weight:900;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1,h2{margin:0;font-family:var(--title);font-weight:400;-webkit-text-stroke:.018em;line-height:1.12;letter-spacing:0;text-wrap:balance}
 h1{font-size:clamp(42px,5.6vw,76px)}
 h2{font-size:clamp(32px,3.9vw,50px)}
 h3{margin:0;font-size:19px;line-height:1.3}
@@ -36,7 +36,7 @@ p{margin:0;text-wrap:pretty}
 .nav .in{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
 .nav a{padding:10px 0;text-decoration:none;font-size:16px}
 .nav a:hover{color:var(--star)}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:900 22px/1 var(--round)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:400 23px/1 var(--title)}
 .brand svg{width:36px;height:36px}
 
 .hero{min-height:min(100svh,920px);padding-top:clamp(120px,14vh,170px);padding-bottom:0;display:flex;align-items:center;background:var(--sea) url(site/sea.webp) 60% 100%/cover;overflow:hidden}
@@ -100,7 +100,7 @@ p{margin:0;text-wrap:pretty}
 .ways{background:var(--sea)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:44px}
 .guide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:center;margin-top:clamp(40px,5vw,64px);padding:clamp(26px,3.4vw,44px);border-radius:28px;background:var(--shore)}
-.guide h3{font:900 clamp(24px,2.4vw,31px)/1.15 var(--round)}
+.guide h3{font:400 clamp(24px,2.4vw,31px)/1.15 var(--title)}
 .guide p{max-width:44em}
 
 .get{background:var(--deep) url(site/sea.webp) 50% 100%/cover;text-align:left}
@@ -222,7 +222,7 @@ footer p+p{margin-top:12px}
 </main>
 
 <footer><div class="in">
-  <div><p>Starumi hosts and provides no videos, and suggests no modules. You are responsible for what you add.</p><p>Based on <a href="https://github.com/Predidit/Kazumi">Kazumi</a> and released under the <a href="https://github.com/fw-kz/Starumi/blob/main/LICENSE">GPL-3.0</a>. Not affiliated with AniList, AniSkip, Jellyfin or Sora.</p><p>The app pictures are mock-ups, and the shows in them are made up.</p></div>
+  <div><p>Made by <a href="https://github.com/fw-kz">fw-kz</a>.</p><p>Starumi hosts and provides no videos, and suggests no modules. You are responsible for what you add.</p><p>Based on <a href="https://github.com/Predidit/Kazumi">Kazumi</a> and released under the <a href="https://github.com/fw-kz/Starumi/blob/main/LICENSE">GPL-3.0</a>. Not affiliated with AniList, AniSkip, Jellyfin or Sora.</p><p>The app pictures are mock-ups, and the shows in them are made up.</p></div>
   <nav aria-label="More"><a href="https://github.com/fw-kz/Starumi">Source code</a><a href="https://github.com/fw-kz/Starumi/releases">Releases</a><a href="https://github.com/fw-kz/Starumi/issues">Report a problem</a></nav>
 </div></footer>
 

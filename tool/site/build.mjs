@@ -1,6 +1,6 @@
 // Draws the pictures of the website into docs/site.
 //
-//   npm i playwright lucide-static @fontsource/zen-maru-gothic sharp
+//   npm i playwright lucide-static @fontsource/zen-maru-gothic @fontsource/reggae-one sharp
 //   node tool/site/build.mjs
 //
 // The pictures in docs/site/look-*.webp and upscale-*.webp aren't drawn here.
@@ -21,10 +21,11 @@ const sharp = require('sharp');
 mkdirSync(out, { recursive: true });
 const font = join(modules, '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-900-normal.woff2');
 copyFileSync(font, join(out, 'zen-maru-gothic-900.woff2'));
+copyFileSync(join(modules, '@fontsource/reggae-one/files/reggae-one-latin-400-normal.woff2'), join(out, 'reggae-one.woff2'));
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-const face = `@font-face{font-family:'Zen Maru Gothic';font-weight:900;src:url(zen-maru-gothic-900.woff2)}`;
+const face = `@font-face{font-family:'Zen Maru Gothic';font-weight:900;src:url(zen-maru-gothic-900.woff2)}@font-face{font-family:'Reggae One';src:url(reggae-one.woff2)}`;
 const file = join(out, '.draw.html');
 const draw = async (name, html, w, h, scale = 2, quality = 86) => {
   // From a file, so that it finds the pictures beside it.
@@ -58,8 +59,8 @@ if (process.argv[2] !== 'art') {
   .phone{position:relative;border-radius:54px;overflow:hidden;border:5px solid #0b0d0f;box-shadow:0 0 0 2px #6b777a}.phone img{display:block;width:100%}
   .flat{display:flex;gap:26px;padding:4px}.flat .phone{flex:1;border-radius:36px;border-width:4px}
   .banner{position:relative;width:1600px;height:800px;overflow:hidden;border-radius:28px;background:url(sea.webp) 100% 100%/1900px auto;color:#fff}
-  .banner h1{position:absolute;left:92px;top:240px;font:900 84px/88px 'Zen Maru Gothic';letter-spacing:-2px;color:#eef5f3}
-  .banner p{position:absolute;left:96px;top:452px;width:620px;font:27px/38px Inter;color:#d6e4e2}
+  .banner h1{position:absolute;left:92px;top:250px;font:72px/86px 'Reggae One';-webkit-text-stroke:1.3px;color:#eef5f3}
+  .banner p{position:absolute;left:96px;top:446px;width:620px;font:27px/38px Inter;color:#d6e4e2}
   .banner .logo{position:absolute;left:92px;top:136px;width:88px;border-radius:20px}
   .banner .a,.banner .b{position:absolute;width:352px}.banner .a{left:842px;top:62px;z-index:1}.banner .b{left:1144px;top:128px}
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.tiles div{position:relative;height:216px;border-radius:18px;overflow:hidden}.tiles img{width:100%;height:100%;object-fit:cover;object-position:50% 70%}.tiles b,.half b{position:absolute;left:12px;bottom:12px;padding:4px 13px;border-radius:15px;background:rgba(4,16,26,.8);color:#fff;font:600 17px/24px Inter}

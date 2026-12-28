@@ -6,6 +6,8 @@
 
 An iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
 
+Made by [fw-kz](https://github.com/fw-kz)
+
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
 ![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
@@ -106,9 +108,9 @@ If the build fails, copy the red error text from the run. On a computer with Flu
 <details>
 <summary><b>Font</b></summary>
 
-All text is San Francisco, Apple's own font and the one Vesper uses. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone and there are no font files in this folder.
+All text is San Francisco, Apple's own font. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone and there are no font files in this folder.
 
-The website and its pictures use [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
+The website and its pictures use [Reggae One](https://github.com/fontworks-fonts/Reggae) and [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (both OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
 
 </details>
 
@@ -150,6 +152,6 @@ Where an opening and an ending are comes from the chapters of the video. Without
 
 ## Credits and licence
 
-Starumi is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out. Its look is inspired by [Vesper](https://github.com/DjangoCustard225/Vesper); no Vesper code is used. It is not affiliated with either project. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
+Starumi is made by [fw-kz](https://github.com/fw-kz). It is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out. It is not affiliated with Kazumi. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
 
 Starumi is released under the GPL-3.0 (see [LICENSE](LICENSE)), so if you share the app you must share its source code too.

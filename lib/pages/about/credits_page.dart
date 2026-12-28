@@ -29,12 +29,6 @@ class CreditsPage extends StatelessWidget {
                   title: 'The people who made Kazumi',
                   url: '${ApiEndpoints.kazumiUrl}/graphs/contributors',
                 ),
-                AboutLinkTile(
-                  icon: SF.palette,
-                  title: 'Vesper',
-                  subtitle: 'Design inspiration',
-                  url: 'https://github.com/DjangoCustard225/Vesper',
-                ),
               ],
             ),
             const SizedBox(height: 24),
