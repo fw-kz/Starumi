@@ -1,7 +1,7 @@
 name: kazumi
 description: "An iPhone app for anime that plays your own videos, with live upscaling."
 publish_to: "none"
-version: 0.8.4+841
+version: 0.8.4+842
 
 environment:
   sdk: ">=3.10.0 <4.0.0"

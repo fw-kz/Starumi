@@ -34,10 +34,13 @@ Your own videos come first. An episode that you have added yourself plays from t
 
 ## When something doesn't work
 
-The page of the module in Settings has Test it, which goes the whole way to a video and says how far it got.
+The page of a module in Settings has Test it, which goes the whole way to a video and says how far it got.
 
 | What it says | What to do |
 | --- | --- |
+| This isn't a module for Starumi | It was made for another app. Starumi only reads the format below. |
+| This isn't a module, or its JSON has a mistake in it | The link may lead to a web page. On GitHub, open the file of the module and take the address of that. |
+| The module is missing “…” | Whoever wrote the module has to add it. [Write a module](#write-a-module) says where it belongs. |
 | Could not reach the server | Check that the server is on, and that the iPhone is in the same Wi-Fi. In the Settings of the iPhone, under Apps and Starumi, Local Network has to be on. |
 | The server doesn't use https | Away from home, an address without encryption only works when you tap Connect. A VPN such as Tailscale is safer. |
 | The certificate of the server isn't trusted | Nobody vouches for a certificate that a server made itself. If the server is yours, tap Trust when Starumi asks. Only Apple's player still refuses it then. |

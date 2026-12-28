@@ -2,6 +2,16 @@
 
 import 'module_trust.dart';
 
+/// Text that somebody wrote by hand, where a version may well be a number.
+String _text(Object? value) =>
+    value is String || value is num ? '$value'.trim() : '';
+
+/// Copied out of a chat, an address often comes as "[address](address)".
+String _address(Object? value) {
+  final text = _text(value);
+  return RegExp(r'^\[.*\]\((.*)\)$').firstMatch(text)?.group(1) ?? text;
+}
+
 class ModuleSourceSpec {
   const ModuleSourceSpec({
     this.defaultBaseUrl = '',
@@ -23,7 +33,7 @@ class ModuleSourceSpec {
         : int.tryParse(rawTimeout?.toString() ?? '') ?? 12;
 
     return ModuleSourceSpec(
-      defaultBaseUrl: (json['defaultBaseUrl'] as String? ?? '').trim(),
+      defaultBaseUrl: _address(json['defaultBaseUrl']),
       allowCustomBaseUrl: json['allowCustomBaseUrl'] != false,
       timeoutSeconds: parsedTimeout,
     );
@@ -57,14 +67,14 @@ class ModuleAuthField {
   final String help;
 
   factory ModuleAuthField.fromJson(Map<String, dynamic> json) {
-    final key = (json['key'] as String? ?? '').trim();
-    final label = (json['label'] as String? ?? '').trim();
+    final key = _text(json['key']);
+    final label = _text(json['label']);
     return ModuleAuthField(
       key: key,
       label: label.isEmpty ? key : label,
       secret: json['secret'] == true,
       required: json['required'] == true,
-      help: json['help'] is String ? (json['help'] as String).trim() : '',
+      help: _text(json['help']),
     );
   }
 
@@ -93,9 +103,9 @@ class ModuleAuthInject {
 
   factory ModuleAuthInject.fromJson(Map<String, dynamic> json) {
     return ModuleAuthInject(
-      location: (json['location'] as String? ?? 'header').trim(),
-      name: (json['name'] as String? ?? '').trim(),
-      fieldKey: (json['fieldKey'] as String? ?? '').trim(),
+      location: _text(json['location'] ?? 'header'),
+      name: _text(json['name']),
+      fieldKey: _text(json['fieldKey']),
       prefix: json['prefix'] as String? ?? '',
     );
   }
@@ -124,7 +134,7 @@ class ModuleAuthSpec {
     final rawFields = json['fields'] as List<dynamic>? ?? const [];
     final rawInject = json['inject'];
     return ModuleAuthSpec(
-      type: (json['type'] as String? ?? 'none').trim(),
+      type: _text(json['type'] ?? 'none'),
       fields: rawFields
           .whereType<Map<String, dynamic>>()
           .map(ModuleAuthField.fromJson)
@@ -162,8 +172,8 @@ class ModuleRequestSpec {
     final rawQuery = json['query'] as Map<String, dynamic>? ?? const {};
     final rawHeaders = json['headers'] as Map<String, dynamic>? ?? const {};
     return ModuleRequestSpec(
-      method: ((json['method'] as String?) ?? 'GET').toUpperCase().trim(),
-      path: (json['path'] as String? ?? '').trim(),
+      method: _text(json['method'] ?? 'GET').toUpperCase(),
+      path: _text(json['path']),
       query: rawQuery.map((k, v) => MapEntry(k, v?.toString() ?? '')),
       headers: rawHeaders.map((k, v) => MapEntry(k, v?.toString() ?? '')),
       mapping: json['mapping'] as Map<String, dynamic>? ?? const {},
@@ -269,10 +279,10 @@ class StarumiModule {
     final formatVersion = versionRaw is int
         ? versionRaw
         : int.tryParse(versionRaw?.toString() ?? '') ?? 0;
-    final id = (json['id'] as String? ?? '').trim();
-    final name = (json['name'] as String? ?? '').trim();
-    final version = (json['version'] as String? ?? '').trim();
-    final author = (json['author'] as String? ?? '').trim();
+    final id = _text(json['id']);
+    final name = _text(json['name']);
+    final version = _text(json['version']);
+    final author = _text(json['author']);
     final reqJson = json['requests'] as Map<String, dynamic>?;
 
     if (id.isEmpty || name.isEmpty || reqJson == null) {
@@ -285,7 +295,7 @@ class StarumiModule {
       name: name,
       version: version.isEmpty ? '1.0.0' : version,
       author: author.isEmpty ? 'Unknown' : author,
-      icon: (json['icon'] as String? ?? '').trim(),
+      icon: _address(json['icon']),
       source: ModuleSourceSpec.fromJson(json['source'] as Map<String, dynamic>?),
       auth: ModuleAuthSpec.fromJson(json['auth'] as Map<String, dynamic>?),
       requests: ModuleRequests.fromJson(reqJson),
@@ -389,13 +399,16 @@ class ModuleRepoEntry {
   /// The file of a module is often beside the [list], and its address only says
   /// how to get there.
   factory ModuleRepoEntry.fromJson(Map<String, dynamic> json, {Uri? list}) {
-    final url = (json['url'] as String? ?? '').trim();
+    final url = _address(json['url']);
+    final uri = Uri.tryParse(url);
     return ModuleRepoEntry(
-      id: (json['id'] as String? ?? '').trim(),
-      name: (json['name'] as String? ?? '').trim(),
-      url: url.isEmpty || list == null ? url : list.resolve(url).toString(),
-      version: (json['version'] as String? ?? '').trim(),
-      author: (json['author'] as String? ?? '').trim(),
+      id: _text(json['id']),
+      name: _text(json['name']),
+      url: url.isEmpty || list == null || uri == null
+          ? url
+          : '${list.resolveUri(uri)}',
+      version: _text(json['version']),
+      author: _text(json['author']),
     );
   }
 }
@@ -425,8 +438,8 @@ class ModuleRepositoryManifest {
     final rawList = json['modules'] as List<dynamic>? ?? const [];
     final list = url == null ? null : Uri.parse(url);
     return ModuleRepositoryManifest(
-      name: (json['name'] as String? ?? 'Repository').trim(),
-      author: (json['author'] as String? ?? 'Unknown').trim(),
+      name: _text(json['name'] ?? 'Repository'),
+      author: _text(json['author'] ?? 'Unknown'),
       modules: rawList
           .whereType<Map<String, dynamic>>()
           .map((entry) => ModuleRepoEntry.fromJson(entry, list: list))

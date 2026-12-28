@@ -376,8 +376,7 @@ abstract class _ModulesController with Store {
       _loader.load('${ModuleHttpClient.readLink(typed)}');
 
   /// The same for what is in a file.
-  Future<Object> read(List<int> bytes) async =>
-      _loader.parse(await ModuleHttpClient.parseJsonObject(bytes));
+  Future<Object> read(List<int> bytes) => _loader.read(bytes);
 
   /// Adds [module] with what was entered for it. It takes the place of the same
   /// module when that is already there, but gets nothing that was meant for the

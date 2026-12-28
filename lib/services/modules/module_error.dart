@@ -61,10 +61,22 @@ class ModuleErrors {
     code: 'unsupported_format',
   );
 
-  static const missingFields = ModuleException(
-    'The module is missing required fields.',
-    code: 'missing_fields',
+  static const notAModule = ModuleException(
+    'This isn\'t a module for Starumi. Modules for other apps don\'t work '
+    'here.',
+    code: 'not_a_module',
   );
+
+  static const unreadableModule = ModuleException(
+    'This isn\'t a module, or its JSON has a mistake in it.',
+    code: 'invalid_json',
+  );
+
+  /// Says which, so that whoever wrote the module can add it.
+  static ModuleException missingField(String name) => ModuleException(
+        'The module is missing “$name”.',
+        code: 'missing_fields',
+      );
 
   static const authRequired = ModuleException(
     'Sign in to this module first.',

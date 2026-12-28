@@ -308,12 +308,19 @@ void main() {
     server.files.addAll({
       'https://example.com/other.json': {'type': 'something'},
       'https://example.com/old.json': {'format': 'starumi.module'},
+      'https://example.com/half.json': {
+        'formatVersion': 2,
+        'id': 'half',
+        'name': 'Half',
+      },
     });
     await open(tester);
     await openLink(tester, 'https://example.com/other.json');
-    expect(find.text('The module is missing required fields.'), findsOneWidget);
+    expect(find.textContaining('Modules for other apps don\'t work here'),
+        findsOneWidget);
     for (final (typed, answer) in [
       ('example.com/old.json', 'format of Starumi 0.8.3'),
+      ('example.com/half.json', 'The module is missing “requests”.'),
       ('what is this', 'Enter a valid web address.'),
       ('http://example.com/jellyfin.json', 'Use https://'),
     ]) {

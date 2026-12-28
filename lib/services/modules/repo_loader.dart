@@ -11,14 +11,32 @@ class RepoLoader {
   final ModuleHttpClient _http;
   static const supportedFormatVersions = <int>{1, 2};
 
+  /// What a module can't do without. Nothing would ever be found, and nobody
+  /// would know why.
+  static const _needed = [
+    ['formatVersion'],
+    ['id'],
+    ['name'],
+    ['requests', 'search', 'mapping', 'id'],
+    ['requests', 'search', 'mapping', 'title'],
+    ['requests', 'episodes', 'mapping', 'id'],
+    ['requests', 'stream', 'mapping', 'url'],
+  ];
+
   /// Either a [StarumiModule] or a [ModuleRepositoryManifest], whichever is at
   /// [url].
   Future<Object> load(String url, {Duration? timeout}) async {
     final file = fileOf(url);
-    return parse(await _getJson(file, timeout), url: file);
+    return parse(
+      await _object(() => _http.getJsonObject(file, timeout: timeout)),
+      url: file,
+    );
   }
 
-  /// The same for what was in a file.
+  /// The same for what is in a file.
+  Future<Object> read(List<int> bytes) async =>
+      parse(await _object(() => ModuleHttpClient.parseJsonObject(bytes)));
+
   Object parse(Map<String, dynamic> json, {String? url}) =>
       ModuleRepositoryManifest.isOne(json)
           ? parseRepositoryJson(json, url: url)
@@ -41,13 +59,18 @@ class RepoLoader {
   }) async =>
       switch (await load(moduleUrl, timeout: timeout)) {
         final StarumiModule module => module,
-        _ => throw ModuleErrors.missingFields,
+        _ => throw ModuleErrors.notAModule,
       };
 
-  Future<Map<String, dynamic>> _getJson(String url, Duration? timeout) async {
+  /// What goes wrong with a server means something else for a module.
+  Future<Map<String, dynamic>> _object(
+      Future<Map<String, dynamic>> Function() read) async {
     try {
-      return await _http.getJsonObject(url, timeout: timeout);
+      return await read();
     } on ModuleException catch (e) {
+      if (e.code == ModuleErrors.invalidJson.code) {
+        throw ModuleErrors.unreadableModule;
+      }
       if (!e.isMissing) rethrow;
       throw const ModuleException('There is nothing at this address.',
           code: 'http_404');
@@ -59,12 +82,7 @@ class RepoLoader {
     Map<String, dynamic> json, {
     String? url,
   }) {
-    final ModuleRepositoryManifest manifest;
-    try {
-      manifest = ModuleRepositoryManifest.fromJson(json, url: url);
-    } catch (_) {
-      throw ModuleErrors.missingFields;
-    }
+    final manifest = ModuleRepositoryManifest.fromJson(json, url: url);
     bool isUsable(ModuleRepoEntry entry) {
       try {
         ModuleHttpClient.validateUrl(entry.url);
@@ -74,10 +92,15 @@ class RepoLoader {
       }
     }
 
+    final modules = manifest.modules.where(isUsable).toList();
+    if (modules.isEmpty && (json['modules'] as List).isNotEmpty) {
+      throw const ModuleException('There is no module for Starumi in this list.',
+          code: 'no_list');
+    }
     return ModuleRepositoryManifest(
       name: manifest.name,
       author: manifest.author,
-      modules: manifest.modules.where(isUsable).toList(),
+      modules: modules,
       url: url,
     );
   }
@@ -93,37 +116,46 @@ class RepoLoader {
         code: 'unsupported_format',
       );
     }
+    final version = json['formatVersion'];
+    if (version == null && json['requests'] == null) {
+      throw ModuleErrors.notAModule;
+    }
+    if (version != null &&
+        !supportedFormatVersions.contains(int.tryParse('$version'))) {
+      throw ModuleErrors.unsupportedFormat;
+    }
+    if (_missingIn(json) case final name?) {
+      throw ModuleErrors.missingField(name);
+    }
+
     final StarumiModule module;
     try {
       module = StarumiModule.fromJson(json, sourceUrl: sourceUrl);
     } catch (_) {
-      throw ModuleErrors.missingFields;
+      throw ModuleErrors.unreadableModule;
     }
-
-    if (!supportedFormatVersions.contains(module.formatVersion)) {
-      throw ModuleErrors.unsupportedFormat;
-    }
-
     if (module.source.defaultBaseUrl.isNotEmpty) {
       ModuleHttpClient.validateUrl(module.source.defaultBaseUrl);
     }
+    return module;
+  }
 
-    // Without these nothing would ever be found, and nobody would know why.
-    final ModuleRequests(:search, :episodes, :stream) = module.requests;
-    for (final (request, names) in [
-      (search, const ['id', 'title']),
-      (episodes, const ['id']),
-      (stream, const ['url']),
-    ]) {
-      for (final name in names) {
-        final path = request.mapping[name];
-        if (path is! String || path.trim().isEmpty) {
-          throw ModuleErrors.missingFields;
-        }
+  /// The first of what a module can't do without that isn't there, such as
+  /// "requests.stream".
+  static String? _missingIn(Map<String, dynamic> json) {
+    for (final path in _needed) {
+      Object? found = json;
+      for (final (i, name) in path.indexed) {
+        found = (found as Map<String, dynamic>)[name];
+        final isThere = switch (found) {
+          String() => i == path.length - 1 && found.trim().isNotEmpty,
+          num() => path.length == 1,
+          _ => i < path.length - 1 && found is Map<String, dynamic>,
+        };
+        if (!isThere) return path.take(i + 1).join('.');
       }
     }
-
-    return module;
+    return null;
   }
 
   /// On GitHub people copy the address of the page that shows a file.

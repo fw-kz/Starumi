@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/services/modules/module_error.dart';
 import 'package:kazumi/services/modules/module_http_client.dart';
@@ -47,21 +49,75 @@ void main() {
         fails('unsupported_format'));
     expect(() => changed((module) => module['formatVersion'] = 3),
         fails('unsupported_format'));
-    for (final change in <void Function(dynamic)>[
-      (module) => module.remove('name'),
-      (module) => module['id'] = 5,
-      (module) => module['requests'] = 5,
-      (module) => module['requests'].remove('stream'),
-      (module) => module['requests']['search']['mapping'].remove('title'),
-      (module) => module['requests']['stream']['mapping']['url'] = ' ',
+    for (final (name, change) in <(String, void Function(dynamic))>[
+      ('formatVersion', (module) => module.remove('formatVersion')),
+      ('name', (module) => module.remove('name')),
+      ('id', (module) => module['id'] = {}),
+      ('requests', (module) => module['requests'] = 5),
+      ('requests.stream', (module) => module['requests'].remove('stream')),
+      (
+        'requests.search.mapping.title',
+        (module) => module['requests']['search']['mapping'].remove('title')
+      ),
+      (
+        'requests.episodes.mapping',
+        (module) => module['requests']['episodes']['mapping'] = 'Items'
+      ),
+      (
+        'requests.stream.mapping.url',
+        (module) => module['requests']['stream']['mapping']['url'] = ' '
+      ),
     ]) {
-      expect(() => changed(change), fails('missing_fields'));
+      expect(
+        () => changed(change),
+        throwsA(isA<ModuleException>()
+            .having((failure) => failure.code, 'code', 'missing_fields')
+            .having((failure) => failure.message, 'message',
+                'The module is missing “$name”.')),
+      );
     }
+    expect(() => changed((module) => module['auth'] = 'token'),
+        fails('invalid_json'));
     expect(
       () => changed((module) =>
           module['source']['defaultBaseUrl'] = 'http://library.example'),
       fails('insecure_url'),
     );
+  });
+
+  test('says when a file is for another app, or no module at all', () async {
+    Future<Object> read(String text) =>
+        RepoLoader().read(const Utf8Encoder().convert(text));
+    for (final text in [
+      '{"name": "Else", "version": "1.0", "script": "https://a.example/a.js"}',
+      '[{"id": "a", "name": "A"}]',
+      '{}',
+    ]) {
+      await expectLater(read(text), fails('not_a_module'));
+    }
+    await expectLater(
+        read('{"name": "Else", "modules": [{"name": "A", "script": "a.js"}]}'),
+        fails('no_list'));
+    for (final text in ['<html></html>', '{"formatVersion": 2,}', '']) {
+      await expectLater(read(text), fails('invalid_json'));
+    }
+    expect(await read('{"modules": []}'), isA<ModuleRepositoryManifest>());
+  });
+
+  test('reads what people write by hand', () {
+    final module = changed((module) => module
+      ..['id'] = 5
+      ..['version'] = 1.2
+      ..['author'] = null
+      ..['source'] = {
+        'defaultBaseUrl': '[https://a.example](https://a.example)',
+        'timeoutSeconds': '30',
+      });
+    expect(module.id, '5');
+    expect(module.version, '1.2');
+    expect(module.author, 'Unknown');
+    expect(module.source.defaultBaseUrl, 'https://a.example');
+    expect(module.source.timeoutSeconds, 30);
   });
 
   test('asks for the address of the server when nobody else knows it', () {
@@ -91,10 +147,19 @@ void main() {
         {'id': 'b', 'name': 'B'},
         {'id': 'c', 'url': 'c.json'},
         {'id': 'd', 'name': 'D', 'url': 'http://d.example/d.json'},
+        {'id': 'e', 'name': 'E', 'url': 'https://[e.example/e.json'},
+        {
+          'id': 'f',
+          'name': 'F',
+          'version': 2,
+          'url': '[https://f.example/f.json](https://f.example/f.json)',
+        },
         5,
       ],
     }, url: 'https://example.com/list.json') as ModuleRepositoryManifest;
-    expect(list.modules.single.url, 'https://example.com/a.json');
+    expect(list.modules.map((entry) => entry.url),
+        ['https://example.com/a.json', 'https://f.example/f.json']);
+    expect(list.modules.last.version, '2');
     expect(list.author, 'Unknown');
     // In a file, only whole addresses lead anywhere.
     final file = RepoLoader().parse({
