@@ -453,7 +453,7 @@ final class LabTests: XCTestCase {
         sleep(3); shot("show"); drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
         if !holding("Episode 1.", "Play") {
             tapHolding("Episode 1."); sleep(4); shot("asks-again"); tree("tree-asks-again")
-            if named("Password").exists { signIn(); sleep(4) }
+            if named("API key").exists { signIn(); sleep(4) }
         } else {
             tapHolding("Episode 1.", "Play")
         }
@@ -498,13 +498,12 @@ final class LabTests: XCTestCase {
         bar("Settings", at: 0.6); tap("Modules"); sleep(2)
     }
 
-    /// With the account of the server in Site.
+    /// With the key of the server in Site.
     private func signIn() {
-        // The key at the bottom right goes on to the password. A tap on its name
-        // could hit "Passwords" above the keyboard instead.
-        fill("Server", "https://127.0.0.1:8765"); fill("Username", "kaito", submit: true); sleep(2); shot("account-typed")
-        // Nobody can see what is in a field for a password, a test neither.
-        app.typeText("pass word"); sleep(1); shot("password-typed")
+        // The key at the bottom right goes on to the next field.
+        fill("Server address", "https://127.0.0.1:8765", submit: true); sleep(2); shot("address-typed")
+        // Nobody can see what is in a field for a secret, a test neither.
+        app.typeText("0123456789abcdef"); sleep(1); shot("key-typed")
         app.typeText("\n"); sleep(5)
     }
 
