@@ -116,7 +116,7 @@ A module is two files: a `.json` file that says what it is, and a script in Java
 | `asyncJS` | `true` when the script asks the site itself. With `false`, Starumi fetches each page and hands its text to the script. |
 | `searchBaseUrl` | Where the site looks for a title, with `%s` in its place. Only needed without `asyncJS`. |
 
-Other apps need `streamType` (`HLS` or `MP4`), `softsub` and `streamAsyncJS` as well. Starumi sees for itself.
+Other apps need `streamType` (`HLS` or `MP4`), `softsub` and `streamAsyncJS` as well. Starumi sees for itself
 
 ### The script
 
