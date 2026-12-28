@@ -152,6 +152,23 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  testWidgets('the keyboard leads from the address to the key and signs in',
+      (tester) async {
+    await open(tester);
+    await openLink(tester, 'https://example.com/jellyfin.json');
+    await tap(tester, 'Continue');
+    await tester.showKeyboard(find.byType(TextField).first);
+    tester.testTextInput.enterText('https://jellyfin.example');
+    // Not to a button of the pages before, which are still there behind it.
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    tester.testTextInput.enterText('secret-token');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(modules.modules.single.isReady, isTrue);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
   testWidgets('people decide about a server that isn\'t safe', (tester) async {
     server.doubt = const ModuleDoubt('jellyfin.example doesn\'t use https.',
         'jellyfin.example', ModuleTrust.plain('jellyfin.example:80'));
