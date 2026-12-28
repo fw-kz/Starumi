@@ -7,7 +7,7 @@
 An iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0e3a44)
+![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 
 <img src="docs/site/banner.webp" alt="Your anime, beautifully played. Discover and the page of a show on two iPhones, in front of a sea at night">

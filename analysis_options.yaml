@@ -5,6 +5,7 @@ analyzer:
     - .cache/**
     - .dart_tool/**
     - build/**
+    - packages/**
     - fastlane/**
     - lib/bbcode/generated/**
     - "**/*.g.dart"
