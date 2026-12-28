@@ -26,12 +26,16 @@ class _Script implements ModuleEngine {
   @override
   final lacks = <String>{};
 
+  /// What it asks for and doesn't get while it is called.
+  String? misses;
+
   @override
   bool get isRunning => true;
 
   @override
   Future<String> call(String function, List<Object?> words) async {
     asked.add('${words.single}');
+    if (misses case final name?) lacks.add(name);
     return switch (says[function]) {
       final Exception problem => throw problem,
       final String text => text,
@@ -418,12 +422,32 @@ void main() {
       );
     });
 
-    test('for want of a hidden browser is told apart', () async {
-      final script = _Script({'extractStreamUrl': null});
-      script.lacks.add('networkFetch');
-      await expectLater(client(script).streamsOf(episode),
-          fails(contains('hidden browser'), isMissing: true));
-    });
+  });
+
+  test('one that needs a hidden browser says so, whatever comes of it',
+      () async {
+    const show = ModuleShow(id: '/1', title: 'Show');
+    for (final says in [null, const ModuleFailure('It is undefined')]) {
+      final script = _Script({
+        'searchResults': says,
+        'extractEpisodes': says,
+        'extractStreamUrl': says,
+      });
+      final module = client(script);
+      script.misses = 'networkFetch';
+      for (final ask in [
+        () => module.find('Show'),
+        () => module.episodesOf(show),
+        () => module.streamsOf(episode),
+      ]) {
+        await expectLater(ask(), fails(contains('hidden browser')));
+      }
+      // Another time it may do without.
+      script.misses = null;
+      await expectLater(
+          module.streamsOf(episode),
+          fails(says?.message ?? contains('found no video')));
+    }
   });
 
   test('what was found can be kept', () {

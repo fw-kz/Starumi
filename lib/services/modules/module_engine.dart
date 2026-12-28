@@ -23,7 +23,8 @@ abstract interface class ModuleEngine {
   /// asynchronous one.
   Map<String, bool> get functions;
 
-  /// What the script has asked for and Starumi doesn't have.
+  /// What the script has asked for and Starumi doesn't have. Whoever calls it
+  /// may empty this first.
   Set<String> get lacks;
 
   /// Whether it can still be called.

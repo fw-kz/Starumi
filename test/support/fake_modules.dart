@@ -137,7 +137,7 @@ class FakeEngine implements ModuleEngine {
       };
 
   @override
-  Set<String> get lacks => const {};
+  final lacks = <String>{};
 
   @override
   bool isRunning = true;

@@ -173,13 +173,13 @@ class ModuleClient {
           : await _page(module.searchPage
               .replaceAll('%s', Uri.encodeComponent(title))),
     );
-    return [
+    return _orBrowser([
       for (final item in _itemsOf(found))
         if ((_text(item['href']), readable(_text(item['title'])))
             case (final id, final title)
             when id.isNotEmpty && title.isNotEmpty)
           ModuleShow(id: id, title: title),
-    ];
+    ]);
   }
 
   /// The year in which [show] came out, or null when the module doesn't know.
@@ -212,7 +212,7 @@ class ModuleClient {
         numbers.length > 1 && numbers.toSet().length == 1 ||
             numbers.every((number) => number == null || number == 0);
     final seasons = isCounted ? null : _seasonsOf(items, numbers);
-    return [
+    return _orBrowser([
       for (final (i, item) in items.indexed)
         if (isCounted ? i + 1 : numbers[i] case final number?)
           ModuleEpisode(
@@ -221,7 +221,7 @@ class ModuleClient {
             season: seasons?[i],
             title: readable(_text(item['title'])),
           ),
-    ];
+    ]);
   }
 
   /// Some sites begin with the newest.
@@ -255,19 +255,14 @@ class ModuleClient {
   Future<List<ModuleStream>> streamsOf(ModuleEpisode episode) async {
     final json = _json(await _ask('extractStreamUrl',
         _fetchesItself ? episode.id : await _page(episode.id)));
-    final streams = json is! Map
+    final streams = _orBrowser(json is! Map
         ? _streamsIn(json)
         : const ['streams', 'stream', 'streamUrl', 'url']
             .map((key) => _streamsIn(json[key]))
-            .firstWhere((found) => found.isNotEmpty, orElse: () => const []);
+            .firstWhere((found) => found.isNotEmpty, orElse: () => const []));
     if (streams.isEmpty) {
-      throw ModuleFailure(
-        _engine.lacks.isEmpty
-            ? 'The module has found no video for this episode'
-            : 'This module opens its site in a hidden browser, which Starumi '
-                'doesn\'t have',
-        isMissing: true,
-      );
+      throw const ModuleFailure('The module has found no video for this episode',
+          isMissing: true);
     }
     final shared = [
       if (json is Map)
@@ -411,15 +406,25 @@ class ModuleClient {
       _json(await _ask(function, word));
 
   Future<String> _ask(String function, String word) async {
+    _engine.lacks.clear();
     try {
       return await _engine.call(function, [word]);
     } on ModuleFailure catch (failure) {
       if (failure.message.contains('_0xB4F2')) {
         throw const ModuleFailure('This module only runs in the app Sora');
       }
+      // What it stumbled over came after that.
+      if (_engine.lacks.isNotEmpty) throw _needsBrowser;
       rethrow;
     }
   }
+
+  /// Some scripts just find nothing when they can't open their site.
+  List<T> _orBrowser<T>(List<T> found) =>
+      found.isEmpty && _engine.lacks.isNotEmpty ? throw _needsBrowser : found;
+
+  static const _needsBrowser = ModuleFailure('This module opens its site in a '
+      'hidden browser, which Starumi doesn\'t have');
 
   /// The page at [address], for a script that doesn't ask for it itself.
   Future<String> _page(String address) async {
