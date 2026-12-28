@@ -7,7 +7,7 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
@@ -166,26 +166,26 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
           ? () => unawaited(
               playEpisode(context, widget.show, episode: video.number))
           : null,
-      menu: KazumiMenuButton(
-        menuChildren: [
+      menu: GlassMenu(
+        entries: [
           if (_controller.isLink(video) && status != DownloadStatus.completed)
             DownloadStatus.isRunning(status)
-                ? KazumiMenuItem(
+                ? GlassMenuEntry(
                     label: 'Pause download',
-                    leadingIcon: const SFIcon(SF.pause, size: 20),
+                    symbol: 'pause',
                     onPressed: () => unawaited(_controller.pause(video)),
                   )
-                : KazumiMenuItem(
+                : GlassMenuEntry(
                     label: status == DownloadStatus.linked
                         ? 'Download'
                         : 'Continue download',
-                    leadingIcon: const SFIcon(SF.download, size: 20),
+                    symbol: 'arrow.down.to.line',
                     onPressed: () => unawaited(_controller.download(video)),
                   ),
-          KazumiMenuItem(
+          GlassMenuEntry(
             label: 'Delete',
+            symbol: 'trash',
             destructive: true,
-            leadingIcon: const SFIcon(SF.trash, size: 20),
             onPressed: () => unawaited(_delete(video)),
           ),
         ],

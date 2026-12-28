@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
-class SettingsDropdownTile<T> extends StatefulWidget with GroupedRow {
-  @override
-  bool get hasLeading => leading != null;
-
+/// A row whose value is chosen from a menu.
+class SettingsDropdownTile<T> extends StatelessWidget with GroupedRow {
   const SettingsDropdownTile({
     super.key,
     required this.title,
@@ -16,7 +14,6 @@ class SettingsDropdownTile<T> extends StatefulWidget with GroupedRow {
     required this.onChanged,
     this.leading,
     this.description,
-    this.icons = const {},
     this.fallbackLabel = '',
     this.enabled = true,
   });
@@ -26,46 +23,38 @@ class SettingsDropdownTile<T> extends StatefulWidget with GroupedRow {
   final Widget? description;
   final T value;
   final Map<T, String> options;
-  final Map<T, IconData> icons;
   final ValueChanged<T> onChanged;
   final String fallbackLabel;
   final bool enabled;
 
   @override
-  State<SettingsDropdownTile<T>> createState() =>
-      _SettingsDropdownTileState<T>();
-}
-
-class _SettingsDropdownTileState<T> extends State<SettingsDropdownTile<T>> {
-  final _controller = MenuController();
+  bool get hasLeading => leading != null;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.enabled && widget.options.isNotEmpty;
+    final enabled = this.enabled && options.isNotEmpty;
+    VoidCallback? open;
     return SettingsTile(
-      leading: widget.leading,
-      title: widget.title,
-      description: widget.description,
+      leading: leading,
+      title: title,
+      description: description,
       enabled: enabled,
-      onPressed: (_) =>
-          _controller.isOpen ? _controller.close() : _controller.open(),
-      value: KazumiMenuButton(
-        controller: _controller,
+      onPressed: (_) => open?.call(),
+      // The menu opens out of the value.
+      value: GlassMenu(
         enabled: enabled,
-        builder: (_, _) =>
-            Text(widget.options[widget.value] ?? widget.fallbackLabel),
-        menuChildren: [
-          for (final entry in widget.options.entries)
-            KazumiMenuItem(
-              label: entry.value,
-              selected: entry.key == widget.value,
-              leadingIcon: widget.icons[entry.key] == null
-                  ? null
-                  : SFIcon(widget.icons[entry.key]),
-              requestFocusOnHover: false,
-              onPressed: enabled ? () => widget.onChanged(entry.key) : null,
+        entries: [
+          for (final MapEntry(key: option, value: label) in options.entries)
+            GlassMenuEntry(
+              label: label,
+              selected: option == value,
+              onPressed: () => onChanged(option),
             ),
         ],
+        builder: (_, toggle) {
+          open = toggle;
+          return Text(options[value] ?? fallbackLabel);
+        },
       ),
       trailing: const SFIcon(SF.chevronUpDown, size: 16),
     );

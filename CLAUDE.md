@@ -2,7 +2,7 @@
 
 An iPhone app for browsing anime and playing your own videos of it, from the phone or through modules, with live Anime4K upscaling. It is written in Flutter, iPhone only, iOS 15 or later, and a modified version of [Kazumi](https://github.com/Predidit/Kazumi) under the GPL-3.0. `README.md` says what the app does. This file is for whoever changes it.
 
-The package is still called `kazumi`, and the app's id is `app.nocturne.player`. Neither may change: with another id, an update would install as a new, empty app.
+The package is still called `kazumi`, and the app's id is `app.starumi.player`. Neither may change: with another id, an update would install as a new, empty app. Until 0.9 the id was `app.nocturne.player`. The owner had it changed for 1.0, so what people had before stays in the old app, except for what WebDAV carries over.
 
 ## Work on it
 
@@ -21,7 +21,7 @@ dart analyze                    # no errors; the warning in lib/bbcode and the i
 
 ## Build the app file
 
-1. Raise `version` in `pubspec.yaml`, such as `0.9.0+900`. It stays below 1.0 until the owner says otherwise.
+1. Raise `version` in `pubspec.yaml`, such as `1.0.1+1001`.
 2. Push, then run the workflow **Build iPhone app** on the branch. A push to `main` starts it too.
 3. The artifact `Starumi-iPhone` holds `Starumi.ipa`. It isn't signed, because the owner signs it.
 
@@ -58,7 +58,8 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - Black, white and grey with one accent colour of the user's choice. A title's page takes its colours from the cover (`showTheme`). Light mode exists, so check both.
 - San Francisco by name through `AppleFont`. It can't be bundled.
 - SF Symbols only, through `SF`. A new icon needs its symbol's name in `SF.names`, or the phone shows a stand-in. The simulator run checks that every name exists.
-- Apple's own Liquid Glass on iOS 26 and later (`GlassSupport.native`), `liquid_glass.frag` before that. Anything new has to work with both.
+- Apple's own Liquid Glass on iOS 26 and later (`GlassSupport.native`), `liquid_glass.frag` before that. Anything new has to work with both. Not in the player, see Traps.
+- Every menu is a `GlassMenu`.
 - Lists are grouped cards: one line per row, thin dividers, the current value in grey on the right.
 - What scrolls fades under a soft edge (`EdgeBlur`), never a hard line.
 - Movement is one quick spring that a finger can take over at any time. Nothing may jump, blink or change size on the way. Heavy work waits for `PageMotion.settled`.
@@ -80,7 +81,9 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - **Upscaling.** The video has to be drawn at the size of the screen (`upscaledSize`), or Anime4K has nothing to enlarge. Use shader files and mpv's `bilinear`. Scalers that need a table, such as `spline36`, drew a black picture with OpenGL ES, which is what the phone uses.
 - **The shaders.** The `CNN` files aren't as Anime4K has them: `tool/anime4k_faster.py` has rewritten them to read each pixel once, which halves the work for the same picture. Run it again over anything that is taken from there. Half precision would be faster still, but changes the picture.
 - **Streams with odd names.** FFmpeg may refuse the parts of an HLS stream when their names don't end as those of videos do, which many sites play on. `extension_picky=0` turns that off. When a stream doesn't open, `VideoController.skipBrokenStream` goes on with the next one.
-- **Colour looks.** They are a filter over the video, so a saved screenshot has to go through `Coloured.paint` as well.
+- **Colour looks.** They are a filter over the video, so a saved screenshot has to go through `Coloured.paint` as well. `ColourMaths` works out a table of colours when a look changes, and `colour.frag` only looks it up, so more controls cost the video nothing. The names in `ColourPreset` and the order of `ColourControl`, `ColourBand` and `ColourChannel` are stored: only add at the end, and make `fromJson` read the shorter lists.
+- **Controls on the picture.** They lie on `PlayerSurface`, not on glass. Apple's glass has to sample the picture anew in each frame, and stuttered on the owner's iPhone beside upscaling.
+- **Skipping.** `SkipTimes` takes the chapters first and then AniSkip, which goes by MyAnimeList's numbers (from ani.zip). A part is skipped by itself only once, and never in a Watch Together room.
 - **Lost requests.** A phone loses one now and then, above all while the app opens, and AniList allows only 30 a minute. Ask it through `AniListClient`, which tries again, and show `LoadFailedView`, which says "offline" only when the phone is.
 - **Data from before 0.8.1.** The history has an entry for each source of a show, and there may be downloads from sources. `HistoryRepository` tells the entries as one, and `VideosController` plays the downloads that are complete. Both stay on the phone as they are.
 - **Scripts of modules.** Each runs in JavaScriptCore, in an isolate of its own, and nothing of it may reach the app but words. What it finds there is what Sora offers (`script_world.dart`), so a change can break modules that people already have. A script that finds nothing rarely says so, so `ModuleSite.trouble` and `ModuleEngine.complaint` keep what went wrong last, for the message. Its only way out is `ModuleSite`, which keeps it out of the home network. After a script was stopped for going on too long, JavaScriptCore refuses the next call, so it is started anew. An address may hold a token, so the log only gets its host (`withoutAddresses`, `PlaybackInitParams.isPrivate`).

@@ -346,26 +346,126 @@ void main() {
   });
 
   group('a colour look', () {
-    test('is stored with its sliders', () {
+    test('is stored with everything that was changed', () {
       for (final preset in ColourPreset.values) {
-        final look = preset.look.copyWith(brightness: -7, warmth: 50);
+        final look = preset.look.copyWith(
+          strength: 60,
+          grade: preset.grade
+              .set(ColourControl.warmth, 50)
+              .setBand(ColourBand.blue, BandControl.hue, -20)
+              .setCurve(ColourChannel.red, 2, 61),
+        );
         expect(ColourLook.decode(look.encode()), look);
+        expect(look.isAdjusted, isTrue);
+        expect(look.reset(), preset.look);
         expect(ColourLook.decode(preset.look.encode()).isAdjusted, isFalse);
       }
     });
 
     test('is the original for anything it can\'t read', () {
-      for (final text in ['', 'nothing 1 2 3 4', 'vivid', 'vivid 1 2 x 4']) {
+      for (final text in ['', 'nothing 1 2', '{}', '[1]', '{"source":"a"}']) {
         expect(ColourLook.decode(text).isOriginal, isTrue, reason: text);
       }
-      expect(ColourLook.decode('vivid 0 900 0 -900').contrast, 50);
+      // As it was stored until 0.9.
+      expect(ColourLook.decode('vivid 0 24 44 0'), ColourPreset.vivid.look);
     });
 
     test('leaves the picture alone only as the original', () {
       expect(ColourPreset.original.look.isOriginal, isTrue);
       for (final preset in ColourPreset.values.skip(1)) {
         expect(preset.look.isOriginal, isFalse);
-        expect(preset.look.uniforms, hasLength(9));
+        expect(preset.look.copyWith(strength: 0).isOriginal, isTrue);
+      }
+    });
+
+    test('of one\'s own is stored with its name', () {
+      final own = OwnLook(
+          id: 'own1', name: 'Rainy “day”', grade: ColourPreset.night.grade);
+      final again = OwnLook.decodeAll(OwnLook.encodeAll([own])).single;
+      expect((again.id, again.name, again.grade),
+          (own.id, own.name, own.grade));
+      expect(OwnLook.decodeAll('nonsense'), isEmpty);
+    });
+  });
+
+  group('what becomes of a colour', () {
+    List<double> of(ColourGrade grade, List<double> colour,
+        [int strength = 100]) {
+      final out = [...colour];
+      ColourMaths(grade, strength).apply(out);
+      return out;
+    }
+
+    const some = [
+      [0.0, 0.0, 0.0],
+      [1.0, 1.0, 1.0],
+      [0.5, 0.5, 0.5],
+      [0.9, 0.7, 0.6],
+      [0.1, 0.3, 0.9],
+      [1.0, 0.0, 0.0],
+    ];
+
+    test('is nothing without a change', () {
+      for (final colour in some) {
+        for (final (i, value) in of(ColourGrade.none, colour).indexed) {
+          expect(value, closeTo(colour[i], 0.002));
+        }
+      }
+    });
+
+    test('is always something the screen can show', () {
+      for (final preset in ColourPreset.values) {
+        for (final colour in some) {
+          for (final value in of(preset.grade, colour)) {
+            expect(value, inInclusiveRange(0, 1));
+          }
+        }
+      }
+      for (final control in ColourControl.values) {
+        for (final value in [control.min, ColourGrade.range]) {
+          for (final colour in some) {
+            expect(of(ColourGrade({control: value}), colour),
+                everyElement(inInclusiveRange(0, 1)));
+          }
+        }
+      }
+    });
+
+    test('never makes a darker grey brighter than a lighter one', () {
+      final grades = [
+        for (final preset in ColourPreset.values) preset.grade,
+        for (final control in ColourControl.light)
+          for (final value in [control.min, ColourGrade.range])
+            ColourGrade({control: value}),
+      ];
+      for (final grade in grades) {
+        var before = -1.0;
+        for (var i = 0; i <= 64; i++) {
+          final [r, g, b] = of(grade, List.filled(3, i / 64));
+          final light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          expect(light, greaterThanOrEqualTo(before - 0.003),
+              reason: '${grade.toJson()} at $i');
+          before = light;
+        }
+      }
+    });
+
+    test('only touches the band that was changed', () {
+      final grade =
+          ColourGrade.none.setBand(ColourBand.blue, BandControl.saturation, -100);
+      final [r, g, b] = of(grade, [0.1, 0.25, 0.9]);
+      expect(b - r, lessThan(0.25));
+      for (final (i, value) in of(grade, [0.9, 0.6, 0.45]).indexed) {
+        expect(value, closeTo([0.9, 0.6, 0.45][i], 0.01));
+      }
+    });
+
+    test('is halfway with half the strength', () {
+      const colour = [0.8, 0.5, 0.4];
+      final whole = of(ColourPreset.vivid.grade, colour);
+      final half = of(ColourPreset.vivid.grade, colour, 50);
+      for (var i = 0; i < 3; i++) {
+        expect(half[i], closeTo((colour[i] + whole[i]) / 2, 0.001));
       }
     });
   });

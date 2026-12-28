@@ -741,6 +741,26 @@ abstract class _PlayerPlaybackController with Store {
   }
 
   /// The frame on the screen at [height] pixels, or null when there is none.
+  /// The chapters of the video that is open.
+  Future<List<({String title, Duration start})>> chapters() async {
+    final mpv = mediaPlayer?.platform as NativePlayer?;
+    if (mpv == null) return const [];
+    final count = int.tryParse(await mpv.getProperty('chapter-list/count')) ?? 0;
+    return [
+      for (var i = 0; i < count && i < 100; i++)
+        (
+          title: await mpv.getProperty('chapter-list/$i/title'),
+          start: Duration(
+            milliseconds: ((double.tryParse(
+                            await mpv.getProperty('chapter-list/$i/time')) ??
+                        0) *
+                    1000)
+                .round(),
+          ),
+        ),
+    ];
+  }
+
   Future<ui.Image?> smallPicture({required int height}) async {
     try {
       final picture = await mediaPlayer?.safeScreenshot(format: 'image/jpeg');

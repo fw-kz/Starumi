@@ -2,9 +2,11 @@
 
 An iPhone app for browsing anime and playing your own videos of it, with live Anime4K upscaling. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out.
 
-Starumi is a modified version of [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0), changed in December 2026. Its look is inspired by [Vesper](https://github.com/DjangoCustard225/Vesper); no Vesper code is used. It is not affiliated with either project. Starumi is released under the GPL-3.0 (see `LICENSE`), so if you share the app you must share its source code too.
+Starumi is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. Its look is inspired by [Vesper](https://github.com/DjangoCustard225/Vesper); no Vesper code is used. It is not affiliated with either project. Starumi is released under the GPL-3.0 (see `LICENSE`), so if you share the app you must share its source code too.
 
-## Build the iPhone app without a Mac
+## Install it, or build it without a Mac
+
+The app file of each version is under [Releases](https://github.com/fw-kz/Starumi/releases). It isn't signed, so install it with a sideloading tool such as Sideloadly or AltStore. To build it yourself:
 
 1. On your PC, unzip this folder and install [GitHub Desktop](https://desktop.github.com).
 2. In GitHub Desktop, choose **File > Add local repository**, pick this folder, then choose **create a repository**.
@@ -41,14 +43,20 @@ All text is San Francisco, Apple's own font and the one Vesper uses. The app ask
 
 Titles show their logo where one exists, English first. [ani.zip](https://api.ani.zip) matches each AniList title to its artwork on Metahub or TheTVDB, and Cinemeta finds the ones it misses by name. Titles without a logo show their name in large type. Episode names also come from ani.zip.
 
+## Skipping openings
+
+Where an opening and an ending are comes from the chapters of the video. Without any, Starumi asks [AniSkip](https://aniskip.com), where people write the times down, for the show and the episode that plays.
+
 ## What changed from Kazumi
 
-- New Discover and title pages, glass tab bar and player controls, black theme and a new icon
+- New Discover and title pages, glass tab bar, true black and true white themes and a new icon
 - Discover with a featured card, rows by genre, full category pages and a bell for new episodes
 - Title pages coloured from their cover, with the episode list under Play
 - A tab bar that splits into two glass circles while scrolling, SF Symbols and an accent colour of your choice
 - Library and Search in the style of Apple's own apps, and pages that grow out of their poster and can be pulled back down
-- A glass player with panes for upscaling, speed, sound and subtitles, episodes and options, and eight colour looks with sliders
+- A new player with panes for upscaling, colour, speed, sound and subtitles, episodes and options
+- Colour correction with 19 looks for anime, light and colour controls, single colours, curves and effects, and looks of your own
+- A button that skips openings and endings, or does it by itself
 - Upscaling that first cleans up compressed video, draws it at the size of the screen and sharpens the outlines
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork

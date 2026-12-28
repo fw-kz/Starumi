@@ -210,7 +210,7 @@ class PanePage extends StatelessWidget {
   }) : children = const [];
 
   final String title;
-  final List<PaneButton> actions;
+  final List<Widget> actions;
   final List<Widget> children;
   final Widget? body;
 

@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'dart:typed_data';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:media_kit/media_kit.dart';
@@ -18,6 +21,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
 import 'package:kazumi/services/player/colour_look.dart';
+import 'package:kazumi/services/player/skip_times.dart';
 import 'package:kazumi/utils/async_session.dart';
 import 'package:kazumi/utils/private_text.dart';
 
@@ -157,8 +161,9 @@ class PlayerController implements Disposable {
     panel.aspectRatioMode = PlayerAspectRatio.fromStorageValue(
       GStorage.getSetting(SettingsKeys.defaultAspectRatioType),
     );
-    panel.colour =
-        ColourLook.decode(GStorage.getSetting(SettingsKeys.videoColour));
+    panel.colour = ColourLook.decode(_showColours['$bangumiId'] ??
+        GStorage.getSetting(SettingsKeys.videoColour));
+    skipParts.value = const [];
 
     playback.buttonSkipTime = GStorage.getSetting(SettingsKeys.buttonSkipTime);
     playback.arrowKeySkipTime =
@@ -230,6 +235,7 @@ class PlayerController implements Disposable {
     }
     KazumiLogger().i('PlayerController: video initialized');
     playback.loading = false;
+    unawaited(_findSkipParts(initialization, player));
 
     coverUrl = params.coverUrl;
 
@@ -242,6 +248,64 @@ class PlayerController implements Disposable {
     }
     return true;
   }
+
+  /// The opening and the ending, once they are known.
+  final skipParts = ValueNotifier<List<SkipPart>>(const []);
+
+  Future<void> _findSkipParts(
+      AsyncSession initialization, Player player) async {
+    // How long the video is, is only known once it is open.
+    for (var tries = 0; playback.playerDuration <= Duration.zero; tries++) {
+      if (tries == 120 || !_ownsInitialization(initialization, player)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    final length = playback.playerDuration;
+    var parts = const <SkipPart>[];
+    try {
+      parts = SkipTimes.fromChapters(await playback.chapters(), length);
+    } catch (e) {
+      KazumiLogger().w('PlayerController: no chapters', error: e);
+    }
+    if (parts.isEmpty) {
+      parts = await SkipTimes.lookUp(bangumiId, currentEpisode, length);
+    }
+    if (_ownsInitialization(initialization, player)) skipParts.value = parts;
+  }
+
+  static Map<String, String> get _showColours {
+    try {
+      return (jsonDecode(GStorage.getSetting(SettingsKeys.showColours)) as Map)
+          .cast();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Whether the picture is shown without its colours for a moment, to compare.
+  final showsOriginal = ValueNotifier(false);
+
+  /// Whether this show has colours of its own.
+  bool get hasOwnColours => _showColours.containsKey('$bangumiId');
+
+  /// Keeps the colours that the picture has now for the next time.
+  Future<void> keepColours() => hasOwnColours
+      ? _keepColoursOfShow(panel.colour)
+      : GStorage.putSetting(SettingsKeys.videoColour, panel.colour.encode());
+
+  /// Without colours of its own, the show gets those of all the others again.
+  Future<void> setOwnColours(bool own) async {
+    await _keepColoursOfShow(own ? panel.colour : null);
+    if (!own) {
+      panel.colour =
+          ColourLook.decode(GStorage.getSetting(SettingsKeys.videoColour));
+    }
+  }
+
+  Future<void> _keepColoursOfShow(ColourLook? look) => GStorage.putSetting(
+        SettingsKeys.showColours,
+        jsonEncode({..._showColours, '$bangumiId': ?look?.encode()}
+          ..removeWhere((id, _) => look == null && id == '$bangumiId')),
+      );
 
   bool _ownsInitialization(AsyncSession initialization, Player player) {
     return initialization.isActive && playback.isCurrentPlayer(player);

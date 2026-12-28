@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
+import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/services/show_details_service.dart';
 
 /// "Episodes · 28", then each one with a round button to play it, or to add a
 /// video first.
-class SliverEpisodes extends StatelessWidget {
+class SliverEpisodes extends StatefulWidget {
   const SliverEpisodes({
     super.key,
     required this.episodes,
@@ -34,10 +35,46 @@ class SliverEpisodes extends StatelessWidget {
   final VoidCallback onAdd;
 
   @override
+  State<SliverEpisodes> createState() => _SliverEpisodesState();
+}
+
+class _SliverEpisodesState extends State<SliverEpisodes> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      _searching = !_searching;
+      _text.clear();
+    });
+    if (_searching) _focus.requestFocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final episodes = this.episodes;
+    final SliverEpisodes(
+      episodes: all,
+      :history,
+      :playable,
+      :newestFirst,
+      :inset,
+      :onPlay,
+      :onSort,
+      :onAdd
+    ) = widget;
+    final episodes = all == null || !_searching
+        ? all
+        : findEpisodes(all, _text.text);
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       sliver: SliverMainAxisGroup(
@@ -54,9 +91,9 @@ class SliverEpisodes extends StatelessWidget {
                         TextSpan(
                           text: 'Episodes',
                           children: [
-                            if (episodes != null && episodes.isNotEmpty)
+                            if (all != null && all.isNotEmpty)
                               TextSpan(
-                                text: '  ·  ${episodes.length}',
+                                text: '  ·  ${all.length}',
                                 style: TextStyle(
                                   color: colors.onSurfaceVariant,
                                   fontWeight: FontWeight.w400,
@@ -68,6 +105,13 @@ class SliverEpisodes extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (all != null && all.length > 1)
+                    IconButton(
+                      tooltip: _searching ? 'Close search' : 'Search episodes',
+                      onPressed: _toggleSearch,
+                      icon: SFIcon(_searching ? SF.close : SF.search,
+                          size: 21, color: colors.onSurface),
+                    ),
                   IconButton(
                     tooltip: 'Add videos',
                     onPressed: onAdd,
@@ -82,6 +126,18 @@ class SliverEpisodes extends StatelessWidget {
               ),
             ),
           ),
+          if (_searching)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: SearchField(
+                  controller: _text,
+                  focusNode: _focus,
+                  hint: 'Name or number',
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ),
           if (episodes == null)
             const SliverToBoxAdapter(
               child: Padding(
@@ -99,7 +155,9 @@ class SliverEpisodes extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text(
-                  'No episodes are out yet',
+                  _searching && all!.isNotEmpty
+                      ? 'No episode is called that'
+                      : 'No episodes are out yet',
                   style: theme.textTheme.bodyLarge
                       ?.copyWith(color: colors.onSurfaceVariant),
                 ),
@@ -130,6 +188,29 @@ class SliverEpisodes extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The [episodes] with [text] in their names, or with a number that begins
+/// with it.
+@visibleForTesting
+List<EpisodeInfo> findEpisodes(List<EpisodeInfo> episodes, String text) {
+  final wanted = text.trim().toLowerCase();
+  if (wanted.isEmpty) return episodes;
+  final number = RegExp(r'^(?:episode|ep\.?|e|#)?\s*0*(\d+)$')
+      .firstMatch(wanted)
+      ?.group(1);
+  final words = wanted.split(RegExp(r'\s+'));
+  bool isNamed(EpisodeInfo episode) {
+    final title = episode.title?.toLowerCase().replaceAll('’', "'") ?? '';
+    return words.every((word) => title.contains(word.replaceAll('’', "'")));
+  }
+
+  return [
+    for (final episode in episodes)
+      if (number != null && '${episode.number}'.startsWith(number) ||
+          isNamed(episode))
+        episode,
+  ];
 }
 
 class _EpisodeRow extends StatelessWidget {

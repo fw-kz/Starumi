@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:kazumi/bean/widget/symbols.dart';
 
 typedef KazumiMenuBuilder =
     Widget Function(BuildContext context, VoidCallback? toggle);
@@ -71,7 +70,6 @@ class KazumiMenuItem extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.leadingIcon,
-    this.selected,
     this.destructive = false,
     this.requestFocusOnHover = true,
   });
@@ -79,9 +77,6 @@ class KazumiMenuItem extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final Widget? leadingIcon;
-
-  /// Null for actions; a bool exposes single-choice selection semantics.
-  final bool? selected;
   final bool destructive;
   final bool requestFocusOnHover;
 
@@ -102,20 +97,10 @@ class KazumiMenuItem extends StatelessWidget {
         iconColor: foregroundColor,
       ),
       leadingIcon: leadingIcon,
-      trailingIcon: selected == null
-          ? null
-          : SizedBox(
-              width: 20,
-              child: selected! ? const SFIcon(SF.check, size: 17) : null,
-            ),
-      child: Semantics(
-        selected: selected,
-        inMutuallyExclusiveGroup: selected == null ? null : true,
-        child: Text(
-          label,
-          textAlign: TextAlign.start,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: color),
-        ),
+      child: Text(
+        label,
+        textAlign: TextAlign.start,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: color),
       ),
     );
   }

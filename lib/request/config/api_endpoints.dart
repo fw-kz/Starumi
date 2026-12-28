@@ -4,11 +4,10 @@ class ApiEndpoints {
   /// 当前版本
   static const String version = appBuildName ?? '0.0.0';
 
-  /// 项目主页
-  static const String projectUrl = "https://kazumi.app/";
+  static const String sourceUrl = 'https://github.com/fw-kz/Starumi';
 
-  /// Github 项目主页
-  static const String sourceUrl = "https://github.com/Predidit/Kazumi";
+  /// The app that Starumi was made from.
+  static const String kazumiUrl = 'https://github.com/Predidit/Kazumi';
 
   /// 图标作者
   static const String iconUrl = "https://www.pixiv.net/users/66219277";
@@ -29,9 +28,6 @@ class ApiEndpoints {
 
   /// bangumi API
   static const String bangumiAPIDomain = 'https://api.bgm.tv';
-
-  /// Telegram 群组
-  static const String telegramGroup = 'https://t.me/kazumi_app';
 
   /// 番剧信息
   static const String bangumiInfoByID = '/v0/subjects/{0}';

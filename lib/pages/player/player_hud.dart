@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/pages/player/player_buttons.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 
-/// The small piece of glass that answers a gesture: a swipe along the video,
+/// The small capsule that answers a gesture: a swipe along the video,
 /// the volume, the brightness, or a held finger.
 class PlayerHud extends StatefulWidget {
   const PlayerHud({
@@ -12,8 +12,8 @@ class PlayerHud extends StatefulWidget {
     this.disableAnimations = false,
   });
 
-  /// What to tell, or null when there is nothing. The last one stays on the
-  /// glass while it leaves.
+  /// What to tell, or null when there is nothing. The last one stays while
+  /// it leaves.
   final Widget? child;
   final bool disableAnimations;
 
@@ -59,16 +59,17 @@ class _PlayerHudState extends State<PlayerHud>
   Widget build(BuildContext context) => IgnorePointer(
         child: AnimatedBuilder(
           animation: _shown,
-          // Glass can't fade, so it grows out of nothing.
           builder: (context, child) => Offstage(
             offstage: _shown.isDismissed,
-            child: Transform.scale(
-              scale: _scale.value.clamp(0.02, 2),
-              child: child,
+            child: Opacity(
+              opacity: _shown.value,
+              child: Transform.scale(
+                scale: 0.8 + 0.2 * _scale.value,
+                child: child,
+              ),
             ),
           ),
-          child: Glass(
-            style: GlassStyle.clear,
+          child: PlayerSurface(
             child: SizedBox(
               height: 40,
               child: Padding(

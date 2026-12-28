@@ -8,7 +8,7 @@ import 'package:kazumi/bean/widget/symbols.dart';
 class GlassMenuEntry {
   const GlassMenuEntry({
     required this.label,
-    required this.symbol,
+    this.symbol = '',
     required this.onPressed,
     this.selected = false,
     this.destructive = false,
@@ -25,7 +25,7 @@ class GlassMenuEntry {
 
   final String label;
 
-  /// SF Symbol name, shown in the native menu.
+  /// SF Symbol name, shown in the native menu. May be empty.
   final String symbol;
   final VoidCallback? onPressed;
   final bool selected;
@@ -38,7 +38,7 @@ class GlassMenuEntry {
       ? const CNPopupMenuDivider()
       : CNPopupMenuItem(
           label: label,
-          icon: CNSymbol(symbol, size: 18),
+          icon: symbol.isEmpty ? null : CNSymbol(symbol, size: 18),
           checked: selected,
           isDestructive: destructive,
           enabled: onPressed != null,

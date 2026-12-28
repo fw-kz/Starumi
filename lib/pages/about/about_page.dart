@@ -15,93 +15,62 @@ class AboutPage extends StatelessWidget {
         title: const Text('About'),
         body: AboutContent(
           children: [
-            const _ProjectHeader(),
+            const _Header(),
+            const SizedBox(height: 28),
+            ContentSection.group(
+              title: 'Project',
+              children: const [
+                AboutLinkTile(
+                  icon: SF.sparkles,
+                  title: 'What\'s new',
+                  url: '${ApiEndpoints.sourceUrl}/releases',
+                ),
+                AboutLinkTile(
+                  icon: SF.code,
+                  title: 'Source code',
+                  url: ApiEndpoints.sourceUrl,
+                ),
+                AboutLinkTile(
+                  icon: SF.bug,
+                  title: 'Report a problem',
+                  url: '${ApiEndpoints.sourceUrl}/issues',
+                ),
+              ],
+            ),
             const SizedBox(height: 24),
-            LayoutBuilder(builder: (context, constraints) {
-              final sections = [
-                ContentSection.group(
-                  title: 'Kazumi, the original app',
-                  children: const [
-                    AboutLinkTile(
-                      icon: SF.code,
-                      title: 'Source code',
-                      url: ApiEndpoints.sourceUrl,
-                    ),
-                    AboutLinkTile(
-                      icon: SF.network,
-                      title: 'Project website',
-                      url: ApiEndpoints.projectUrl,
-                    ),
-                    AboutLinkTile(
-                      icon: SF.bug,
-                      title: 'Report a problem',
-                      url: '${ApiEndpoints.sourceUrl}/issues',
-                    ),
-                    AboutLinkTile(
-                      icon: SF.chats,
-                      title: 'Telegram',
-                      url: ApiEndpoints.telegramGroup,
-                    ),
-                  ],
+            // Whoever has changed an app under the GPL has to say so, and does
+            // in the credits.
+            ContentSection.group(
+              title: 'Legal',
+              children: const [
+                AboutLinkTile.route(
+                  icon: SF.heart,
+                  title: 'Credits',
+                  route: '/settings/about/credits',
                 ),
-                ContentSection.group(
-                  title: 'Open source',
-                  children: [
-                    const AboutLinkTile(
-                      icon: SF.agree,
-                      title: 'Contributing guide',
-                      url:
-                          '${ApiEndpoints.sourceUrl}/blob/main/static/doc/CONTRIBUTING.md',
-                    ),
-                    const AboutLinkTile.route(
-                      icon: SF.heart,
-                      title: 'Credits',
-                      route: '/settings/about/credits',
-                    ),
-                    const AboutLinkTile(
-                      icon: SF.balance,
-                      title: 'GPL-3.0 licence',
-                      url: '${ApiEndpoints.sourceUrl}/blob/main/LICENSE',
-                    ),
-                    const AboutLinkTile.route(
-                      icon: SF.document,
-                      title: 'Third-party licences',
-                      route: '/settings/about/license',
-                    ),
-                  ],
+                AboutLinkTile(
+                  icon: SF.balance,
+                  title: 'GPL-3.0 licence',
+                  url: 'https://www.gnu.org/licenses/gpl-3.0.html',
                 ),
-              ];
-              if (constraints.maxWidth >= 640 &&
-                  MediaQuery.textScalerOf(context).scale(14) < 21) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: sections[0]),
-                    const SizedBox(width: 16),
-                    Expanded(child: sections[1]),
-                  ],
-                );
-              }
-              return Column(
-                children: [
-                  sections[0],
-                  const SizedBox(height: 24),
-                  sections[1]
-                ],
-              );
-            }),
+                AboutLinkTile.route(
+                  icon: SF.document,
+                  title: 'Third-party licences',
+                  route: '/settings/about/license',
+                ),
+              ],
+            ),
           ],
         ),
       );
 }
 
-class _ProjectHeader extends StatelessWidget {
-  const _ProjectHeader();
+class _Header extends StatelessWidget {
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
@@ -109,40 +78,19 @@ class _ProjectHeader extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(
-              'Starumi',
-              style: theme.textTheme.headlineSmall,
-            ),
+            child: Text('Starumi', style: theme.textTheme.headlineSmall),
           ),
           const SizedBox(height: 4),
           Text(
             ApiEndpoints.version,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           Text(
-            'A modified version of Kazumi, with a look inspired by Vesper',
+            'Browse anime, keep track of what you watch, and play your own '
+            'videos with live upscaling. Inspired by Kazumi.',
             style: theme.textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    padding: EdgeInsets.zero),
-                onPressed: () => openAboutLink(
-                  context,
-                  '${ApiEndpoints.sourceUrl}/releases',
-                ),
-                child: const Text('What\'s new in Kazumi'),
-              ),
-            ],
           ),
         ],
       ),

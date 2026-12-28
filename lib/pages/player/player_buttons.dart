@@ -1,9 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 
-/// A round button of clear glass on the picture.
-class PlayerGlassCircle extends StatelessWidget {
-  const PlayerGlassCircle({
+/// What the controls on the picture lie on: dark, a little see-through, and
+/// with a fine edge of light.
+///
+/// Apple's own glass takes the picture behind it anew for each frame. Beside a
+/// video that is upscaled the phone couldn't keep up with that, and the
+/// controls stuttered on their way in. This costs next to nothing.
+class PlayerSurface extends StatelessWidget {
+  const PlayerSurface({
+    super.key,
+    required this.child,
+    this.radius,
+    this.isPane = false,
+  });
+
+  final Widget child;
+
+  /// Corner radius; a capsule when null.
+  final double? radius;
+
+  /// Darker, for the rows of text on a pane.
+  final bool isPane;
+
+  @override
+  Widget build(BuildContext context) {
+    const edge = BorderSide(color: Color(0x2EFFFFFF), width: 0.5);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: isPane ? const Color(0xE61A1A1C) : const Color(0x8C161618),
+        shape: radius == null
+            ? const StadiumBorder(side: edge)
+            : RoundedRectangleBorder(
+                side: edge,
+                borderRadius: BorderRadius.circular(radius!),
+              ),
+      ),
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+}
+
+/// A round button on the picture.
+class PlayerCircle extends StatelessWidget {
+  const PlayerCircle({
     super.key,
     required this.label,
     required this.size,
@@ -20,8 +60,7 @@ class PlayerGlassCircle extends StatelessWidget {
   Widget build(BuildContext context) => GlassPress(
         label: label,
         onPressed: onPressed,
-        child: Glass(
-          style: GlassStyle.clear,
+        child: PlayerSurface(
           child: SizedBox.square(
             dimension: size,
             child: Center(child: child),
@@ -30,9 +69,9 @@ class PlayerGlassCircle extends StatelessWidget {
       );
 }
 
-/// Several [PlayerGlassAction]s on one piece of clear glass.
-class PlayerGlassCapsule extends StatelessWidget {
-  const PlayerGlassCapsule({
+/// Several [PlayerAction]s on one surface.
+class PlayerCapsule extends StatelessWidget {
+  const PlayerCapsule({
     super.key,
     required this.height,
     required this.children,
@@ -42,8 +81,7 @@ class PlayerGlassCapsule extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Glass(
-        style: GlassStyle.clear,
+  Widget build(BuildContext context) => PlayerSurface(
         child: SizedBox(
           height: height,
           child: Padding(
@@ -54,10 +92,10 @@ class PlayerGlassCapsule extends StatelessWidget {
       );
 }
 
-/// One of the buttons that share a piece of glass. A light spot answers the
-/// finger, since the glass itself belongs to all of them.
-class PlayerGlassAction extends StatefulWidget {
-  const PlayerGlassAction({
+/// One of the buttons that share a surface. A light spot answers the finger,
+/// since the surface itself belongs to all of them.
+class PlayerAction extends StatefulWidget {
+  const PlayerAction({
     super.key,
     required this.label,
     required this.onPressed,
@@ -73,10 +111,10 @@ class PlayerGlassAction extends StatefulWidget {
   final Widget child;
 
   @override
-  State<PlayerGlassAction> createState() => _PlayerGlassActionState();
+  State<PlayerAction> createState() => _PlayerActionState();
 }
 
-class _PlayerGlassActionState extends State<PlayerGlassAction> {
+class _PlayerActionState extends State<PlayerAction> {
   bool _pressed = false;
 
   void _set(bool value) {

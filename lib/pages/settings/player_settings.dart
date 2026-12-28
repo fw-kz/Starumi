@@ -34,6 +34,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   late bool playerDebugMode;
   late bool playerDisableAnimations;
   late bool autoPlayNext;
+  late bool skipOpenings;
   late bool backgroundPlayback;
   late bool brightnessVolumeGesture;
   late int playerButtonSkipTime;
@@ -60,6 +61,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     showPlayerError = GStorage.getSetting<bool>(SettingsKeys.showPlayerError);
     playerDebugMode = GStorage.getSetting<bool>(SettingsKeys.playerDebugMode);
     autoPlayNext = GStorage.getSetting<bool>(SettingsKeys.autoPlayNext);
+    skipOpenings = GStorage.getSetting(SettingsKeys.skipOpenings);
     backgroundPlayback =
         GStorage.getSetting<bool>(SettingsKeys.backgroundPlayback);
     playerDisableAnimations =
@@ -250,6 +252,17 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 },
                 title: Text('Autoplay next episode'),
                 initialValue: autoPlayNext,
+              ),
+              SettingsTile.switchTile(
+                leading: SF.next,
+                onToggle: (value) async {
+                  skipOpenings = value ?? !skipOpenings;
+                  await GStorage.putSetting<bool>(
+                      SettingsKeys.skipOpenings, skipOpenings);
+                  setState(() {});
+                },
+                title: Text('Skip openings and endings'),
+                initialValue: skipOpenings,
               ),
               SettingsTile.switchTile(
                 leading: SF.motion,

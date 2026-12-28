@@ -112,9 +112,15 @@ class SettingsKeys {
     false,
     group: SettingGroup.player,
   );
+  /// True black in the dark theme.
   static const oledEnhance = SettingKey<bool>(
     _SettingBoxKey.oledEnhance,
-    true,
+    false,
+    group: SettingGroup.theme,
+  );
+  static const trueWhite = SettingKey<bool>(
+    'trueWhite',
+    false,
     group: SettingGroup.theme,
   );
   static const enableBangumiProxy = SettingKey<bool>(
@@ -230,10 +236,27 @@ class SettingsKeys {
     false,
     group: SettingGroup.player,
   );
-  /// A preset and its sliders, as `ColourLook` writes them.
+  /// The colours of the picture, as `ColourLook` writes them.
   static const videoColour = SettingKey<String>(
     'videoColour',
     '',
+    group: SettingGroup.player,
+  );
+  /// The same for the shows that have colours of their own, by their id.
+  static const showColours = SettingKey<String>(
+    'showColours',
+    '',
+    group: SettingGroup.player,
+  );
+  /// The looks that people have made, as `OwnLook` writes them.
+  static const ownLooks = SettingKey<String>(
+    'ownLooks',
+    '',
+    group: SettingGroup.player,
+  );
+  static const skipOpenings = SettingKey<bool>(
+    'skipOpenings',
+    false,
     group: SettingGroup.player,
   );
   /// What was chosen last, as `TrackWish` writes it.
@@ -375,6 +398,7 @@ class SettingsKeys {
     playResume,
     showPlayerError,
     oledEnhance,
+    trueWhite,
     enableBangumiProxy,
     imageAcceleration,
     bangumiAcceleration,
@@ -397,6 +421,9 @@ class SettingsKeys {
     syncPlayUserName,
     defaultSuperResolutionMode,
     videoColour,
+    showColours,
+    ownLooks,
+    skipOpenings,
     audioTrack,
     subtitles,
     episodeGrid,

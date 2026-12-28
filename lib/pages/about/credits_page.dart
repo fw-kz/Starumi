@@ -19,15 +19,15 @@ class CreditsPage extends StatelessWidget {
               title: 'Contributions',
               children: const [
                 AboutLinkTile(
-                  icon: SF.people,
-                  title: 'Contributors',
-                  url: '${ApiEndpoints.sourceUrl}/graphs/contributors',
-                ),
-                AboutLinkTile(
                   icon: SF.code,
                   title: 'Kazumi',
-                  subtitle: 'The app this is built on',
-                  url: ApiEndpoints.sourceUrl,
+                  subtitle: 'Starumi is based on it, and modified',
+                  url: ApiEndpoints.kazumiUrl,
+                ),
+                AboutLinkTile(
+                  icon: SF.people,
+                  title: 'The people who made Kazumi',
+                  url: '${ApiEndpoints.kazumiUrl}/graphs/contributors',
                 ),
                 AboutLinkTile(
                   icon: SF.palette,
@@ -52,6 +52,12 @@ class CreditsPage extends StatelessWidget {
                   title: 'ani.zip, TheTVDB and Metahub',
                   subtitle: 'Title artwork',
                   url: 'https://www.thetvdb.com',
+                ),
+                AboutLinkTile(
+                  icon: SF.next,
+                  title: 'AniSkip',
+                  subtitle: 'Where openings and endings are',
+                  url: 'https://aniskip.com',
                 ),
                 AboutLinkTile(
                   icon: SF.imageSearch,

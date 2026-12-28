@@ -4,6 +4,8 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/bean/widget/pane.dart';
+import 'package:kazumi/bean/widget/coloured.dart';
+import 'package:kazumi/pages/player/pane/colour_pane.dart';
 import 'package:kazumi/pages/player/pane/speed_pane.dart';
 import 'package:kazumi/pages/player/pane/stream_pane.dart';
 import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
@@ -64,6 +66,14 @@ class OptionsPane extends StatelessWidget {
                   onPressed: () => navigator
                       .push(UpscalingPane(playerController: playerController)),
                 ),
+                if (Coloured.supported)
+                  PaneRow(
+                    icon: SF.palette,
+                    title: 'Colour',
+                    leadsOn: true,
+                    onPressed: () => navigator
+                        .push(ColourPane(playerController: playerController)),
+                  ),
                 PaneRow(
                   icon: SF.speed,
                   title: 'Speed',

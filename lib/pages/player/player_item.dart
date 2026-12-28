@@ -12,6 +12,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
@@ -22,6 +23,7 @@ import 'package:kazumi/pages/player/player_item_surface.dart';
 import 'package:mobx/mobx.dart' as mobx;
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
+import 'package:kazumi/services/player/skip_times.dart';
 
 class PlayerItem extends StatefulWidget {
   const PlayerItem({
@@ -66,6 +68,7 @@ class _PlayerItemState extends State<PlayerItem>
   late bool webDavEnableHistory;
 
   late bool autoPlayNext;
+  late bool skipOpenings;
   late bool backgroundPlayback;
   late bool brightnessVolumeGesture;
 
@@ -87,6 +90,7 @@ class _PlayerItemState extends State<PlayerItem>
   late double longPressPlaySpeed;
   late mobx.ReactionDisposer _fullscreenListener;
   late mobx.ReactionDisposer _paneListener;
+  late mobx.ReactionDisposer _subtitleListener;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
@@ -262,6 +266,64 @@ class _PlayerItemState extends State<PlayerItem>
     await playerController.seekBy(
       Duration(seconds: playerController.playback.buttonSkipTime),
     );
+  }
+
+  /// Those that were skipped once. Whoever goes back wants to see them.
+  final _skipped = <SkipPart>{};
+
+  Future<void> _skipPart(SkipPart part) async {
+    _skipped.add(part);
+    unawaited(HapticFeedback.lightImpact());
+    await playerController.seek(part.end);
+  }
+
+  void _skipByItself() {
+    if (!skipOpenings ||
+        !playerController.playback.playerPlaying ||
+        // The others in the room may want to see it.
+        playerController.syncplay.hasSession) {
+      return;
+    }
+    final position = playerController.playback.playerPosition;
+    final part = playerController.skipParts.value
+        .where((part) => part.holds(position) && !_skipped.contains(part))
+        .firstOrNull;
+    if (part == null) return;
+    unawaited(_skipPart(part));
+    KazumiDialog.showToast(message: part.kind.done);
+  }
+
+  /// Keeps the subtitles clear of the controls.
+  void _placeSubtitles() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = mounted ? context.findRenderObject() : null;
+      if (box is! RenderBox || !box.hasSize) return;
+      final panel = playerController.panel;
+      final picture = playerController.playback.videoController?.rect.value;
+      if (!panel.showVideoController ||
+          panel.lockPanel ||
+          picture == null ||
+          picture.isEmpty) {
+        playerController.playback.tracks.lift(0);
+        return;
+      }
+      final size = box.size;
+      final compact = PlayerItemPanel.isCompact(context, size.width);
+      final shown = applyBoxFit(
+              panel.aspectRatioMode.fit, picture.size, size)
+          .destination
+          .height;
+      final controls = PlayerItemPanel.heightAtBottom(
+        compact: compact,
+        home: !compact && widget.fillsWindow
+            ? MediaQuery.paddingOf(context).bottom
+            : 0,
+      );
+      // They have a margin of their own already.
+      playerController.playback.tracks.lift(
+          ((controls - (size.height - shown) / 2) / shown - 0.025)
+              .clamp(0.0, 0.4));
+    });
   }
 
   Future<void> _syncHistoryWithWebDav() async {
@@ -441,6 +503,7 @@ class _PlayerItemState extends State<PlayerItem>
       _panelVisibilityController.forward();
     }
     playerController.panel.showVideoController = true;
+    _placeSubtitles();
     if (restartHideTimer && _canHidePlayerPanel) {
       _startHideTimer();
     }
@@ -458,6 +521,7 @@ class _PlayerItemState extends State<PlayerItem>
     }
     _cancelHideTimer();
     playerController.panel.showVideoController = false;
+    _placeSubtitles();
   }
 
   PlayerPanelHold acquirePlayerPanelHold() {
@@ -580,6 +644,7 @@ class _PlayerItemState extends State<PlayerItem>
     return Timer.periodic(const Duration(seconds: 1), (timer) {
       playerController.syncPlaybackState();
       _syncAudioServiceState();
+      _skipByItself();
       if (!playerController.panel.brightnessSeeking) {
         ScreenBrightnessPlatform.instance.application.then((value) {
           if (!mounted) return;
@@ -625,6 +690,13 @@ class _PlayerItemState extends State<PlayerItem>
       (_) => playerController.panel.pane != null,
       _handlePaneChange,
     );
+    _subtitleListener = mobx.reaction<Object>(
+      (_) => (
+        playerController.panel.lockPanel,
+        playerController.panel.aspectRatioMode,
+      ),
+      (_) => _placeSubtitles(),
+    );
     WidgetsBinding.instance.addObserver(this);
     _panelVisibilityController = AnimationController(
       duration: const Duration(milliseconds: 300),
@@ -641,6 +713,7 @@ class _PlayerItemState extends State<PlayerItem>
     webDavEnable = GStorage.getSetting(SettingsKeys.webDavEnable);
     webDavEnableHistory = GStorage.getSetting(SettingsKeys.webDavEnableHistory);
     autoPlayNext = GStorage.getSetting(SettingsKeys.autoPlayNext);
+    skipOpenings = GStorage.getSetting(SettingsKeys.skipOpenings);
     backgroundPlayback = GStorage.getSetting(SettingsKeys.backgroundPlayback);
     brightnessVolumeGesture =
         GStorage.getSetting(SettingsKeys.brightnessVolumeGesture);
@@ -663,6 +736,7 @@ class _PlayerItemState extends State<PlayerItem>
     // The route-scoped PlayerController owns playback disposal.
     _fullscreenListener();
     _paneListener();
+    _subtitleListener();
     WidgetsBinding.instance.removeObserver(this);
     playerController.seeking.invalidateInteractiveSeek();
     playerTimer?.cancel();
@@ -772,6 +846,7 @@ class _PlayerItemState extends State<PlayerItem>
                           _handlePlayerMenuVisibilityChanged,
                       disableAnimations: widget.disableAnimations,
                       skipOP: skipOP,
+                      skipPart: _skipPart,
                     ),
                     Positioned.fill(
                       left: 16,

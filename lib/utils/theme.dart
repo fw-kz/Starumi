@@ -87,8 +87,16 @@ ThemeData buildAppTheme(Brightness brightness) {
     scheme = scheme.copyWith(primary: accent, onPrimary: inkOn(accent));
   }
   if (brightness == Brightness.dark) return base.copyWith(colorScheme: scheme);
-  // White cards on Apple's light grey, as in Settings.
-  const page = Color(0xFFF2F2F7);
+  // Pure white pages with light grey cards, or a soft white that is easier on
+  // the eyes, with cards that are a little lighter.
+  final pure = GStorage.getSetting(SettingsKeys.trueWhite);
+  Color tinted(Color color, double amount) => accent == null
+      ? color
+      : Color.alphaBlend(accent.withValues(alpha: amount), color);
+  final page = pure ? Colors.white : tinted(const Color(0xFFEAEAED), 0.035);
+  final card = pure
+      ? const Color(0xFFF2F2F7)
+      : tinted(const Color(0xFFF7F7F9), 0.02);
   return base.copyWith(
     scaffoldBackgroundColor: page,
     canvasColor: page,
@@ -101,12 +109,12 @@ ThemeData buildAppTheme(Brightness brightness) {
       onSurface: Colors.black,
       onSurfaceVariant: const Color(0xFF6C6C72),
       surfaceTint: Colors.transparent,
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: Colors.white,
-      surfaceContainer: Colors.white,
-      surfaceContainerHigh: const Color(0xFFE5E5EA),
-      surfaceContainerHighest: const Color(0xFFDCDCE1),
-      outlineVariant: const Color(0xFFD8D8DC),
+      surfaceContainerLowest: card,
+      surfaceContainerLow: card,
+      surfaceContainer: card,
+      surfaceContainerHigh: const Color(0xFFE1E1E6),
+      surfaceContainerHighest: const Color(0xFFD8D8DD),
+      outlineVariant: const Color(0xFFD4D4D9),
     ),
   );
 }

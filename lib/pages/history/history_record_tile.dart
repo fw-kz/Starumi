@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
+import 'package:kazumi/bean/widget/collect_button.dart' show CollectTypeSymbol;
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
@@ -228,30 +229,29 @@ class HistoryRecordTile extends StatelessWidget {
     }
 
     // The row itself plays.
-    return KazumiMenuButton(
-      menuChildren: [
-        KazumiMenuItem(
-          onPressed: () => ZoomCard.open(context, onDetails),
+    return GlassMenu(
+      entries: [
+        GlassMenuEntry(
           label: 'Details',
+          symbol: 'info.circle',
+          onPressed: () => ZoomCard.open(context, onDetails),
         ),
-        SubmenuButton(
-          menuChildren: [
-            for (final type in CollectType.values)
-              KazumiMenuItem(
-                selected: collectType == type,
-                onPressed: onChangeCollect == null
-                    ? null
-                    : () => onChangeCollect!(type),
-                label: type.label,
-              ),
-          ],
-          child: Text(collectType.label),
-        ),
-        const Divider(),
-        KazumiMenuItem(
+        if (onChangeCollect case final change?) ...[
+          const GlassMenuEntry.divider(),
+          for (final type in CollectType.values)
+            GlassMenuEntry(
+              label: type.label,
+              symbol: type.symbol,
+              selected: collectType == type,
+              onPressed: () => change(type),
+            ),
+        ],
+        const GlassMenuEntry.divider(),
+        GlassMenuEntry(
+          label: 'Delete from history',
+          symbol: 'trash',
           destructive: true,
           onPressed: onDelete,
-          label: 'Delete from history',
         ),
       ],
       builder: (context, toggle) => IconButton(

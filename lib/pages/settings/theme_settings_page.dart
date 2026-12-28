@@ -65,9 +65,22 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
     if (picked != null) await _setAccent(picked);
   }
 
+  SettingsTile _pure(String title, IconData icon, SettingKey<bool> key) {
+    final isOn = GStorage.getSetting(key);
+    return SettingsTile.switchTile(
+      leading: icon,
+      title: Text(title),
+      initialValue: isOn,
+      onToggle: (value) async {
+        await GStorage.putSetting(key, value ?? !isOn);
+        _rebuildThemes();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final trueBlack = GStorage.getSetting(SettingsKeys.oledEnhance);
+    final mode = GStorage.getSetting(SettingsKeys.themeMode);
     return SettingsDetailScaffold(
       large: true,
       title: const Text('Appearance'),
@@ -79,7 +92,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               SettingsDropdownTile<String>(
                 leading: SF.moon,
                 title: const Text('Theme'),
-                value: GStorage.getSetting(SettingsKeys.themeMode),
+                value: mode,
                 fallbackLabel: 'System',
                 options: const {
                   'system': 'System',
@@ -88,16 +101,11 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
                 },
                 onChanged: _setMode,
               ),
-              SettingsTile.switchTile(
-                leading: SF.contrast,
-                title: const Text('True black'),
-                initialValue: trueBlack,
-                onToggle: (value) async {
-                  await GStorage.putSetting(
-                      SettingsKeys.oledEnhance, value ?? !trueBlack);
-                  _rebuildThemes();
-                },
-              ),
+              // Each only where it makes a difference.
+              if (mode != 'light')
+                _pure('True black', SF.contrast, SettingsKeys.oledEnhance),
+              if (mode != 'dark')
+                _pure('True white', SF.sunHigh, SettingsKeys.trueWhite),
             ],
           ),
           SettingsSection(

@@ -7,9 +7,18 @@ import 'package:kazumi/services/player/colour_look.dart';
 
 /// Shows [child] in the colours of [look].
 class Coloured extends StatefulWidget {
-  const Coloured({super.key, required this.look, required this.child});
+  const Coloured({
+    super.key,
+    required this.look,
+    required this.child,
+    this.isSample = false,
+  });
 
   final ColourLook look;
+
+  /// Whether it is one of several small pictures, for which a rougher table is
+  /// good enough. It takes an eighth of the time.
+  final bool isSample;
   final Widget child;
 
   static ui.FragmentProgram? _program;
@@ -27,6 +36,40 @@ class Coloured extends StatefulWidget {
     }
   }
 
+  /// What becomes of each colour, in slices of blue beside each other.
+  static ui.Image _tableOf(ColourLook look, {bool isSample = false}) {
+    final shades = isSample ? 17 : 33;
+    final maths = ColourMaths(look.grade, look.strength);
+    final pixels = Uint8List(shades * shades * shades * 4);
+    final c = List<double>.filled(3, 0);
+    for (var g = 0; g < shades; g++) {
+      for (var b = 0; b < shades; b++) {
+        for (var r = 0; r < shades; r++) {
+          c[0] = r / (shades - 1);
+          c[1] = g / (shades - 1);
+          c[2] = b / (shades - 1);
+          maths.apply(c);
+          final at = ((g * shades + b) * shades + r) * 4;
+          for (var i = 0; i < 3; i++) {
+            pixels[at + i] = (c[i] * 255).round();
+          }
+          pixels[at + 3] = 255;
+        }
+      }
+    }
+    return ui.decodeImageFromPixelsSync(
+        pixels, shades * shades, shades, ui.PixelFormat.rgba8888);
+  }
+
+  static void _set(ui.FragmentShader shader, ColourLook look, ui.Image table) {
+    shader.setFloat(2 + ColourControl.effects.length, table.height.toDouble());
+    for (final (i, control) in ColourControl.effects.indexed) {
+      // The engine fills the first two with the size of the picture.
+      shader.setFloat(i + 2, look.grade[control] * look.strength / 10000);
+    }
+    shader.setImageSampler(1, table, filterQuality: FilterQuality.low);
+  }
+
   /// The same colours for a [png] that is to be kept.
   static Future<Uint8List> paint(Uint8List png, ColourLook look) async {
     final program = _program;
@@ -35,13 +78,12 @@ class Coloured extends StatefulWidget {
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
     final size = Size(image.width.toDouble(), image.height.toDouble());
+    final table = _tableOf(look);
     final shader = program.fragmentShader()
       ..setFloat(0, size.width)
       ..setFloat(1, size.height)
-      ..setImageSampler(0, image);
-    for (final (i, value) in look.uniforms.indexed) {
-      shader.setFloat(i + 2, value);
-    }
+      ..setImageSampler(0, image, filterQuality: FilterQuality.low);
+    _set(shader, look, table);
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawRect(Offset.zero & size, Paint()..shader = shader);
     final picture = recorder.endRecording();
@@ -53,6 +95,7 @@ class Coloured extends StatefulWidget {
       painted.dispose();
       picture.dispose();
       shader.dispose();
+      table.dispose();
       image.dispose();
     }
   }
@@ -64,9 +107,26 @@ class Coloured extends StatefulWidget {
 class _ColouredState extends State<Coloured> {
   final ui.FragmentShader? _shader = Coloured._program?.fragmentShader();
 
+  /// Worked out anew only when the look changes, not for each picture.
+  ui.Image? _table;
+  ColourLook? _tableLook;
+
+  ui.Image get _currentTable {
+    final look = widget.look;
+    if (_table case final table?
+        when _tableLook?.grade == look.grade &&
+            _tableLook?.strength == look.strength) {
+      return table;
+    }
+    _table?.dispose();
+    _tableLook = look;
+    return _table = Coloured._tableOf(look, isSample: widget.isSample);
+  }
+
   @override
   void dispose() {
     _shader?.dispose();
+    _table?.dispose();
     super.dispose();
   }
 
@@ -74,10 +134,7 @@ class _ColouredState extends State<Coloured> {
   Widget build(BuildContext context) {
     final shader = _shader;
     if (shader == null) return widget.child;
-    for (final (i, value) in widget.look.uniforms.indexed) {
-      // The engine fills the first two with the size of the picture.
-      shader.setFloat(i + 2, value);
-    }
+    Coloured._set(shader, widget.look, _currentTable);
     return ImageFiltered(
       // Off rather than gone, so that the video keeps its place in the tree.
       enabled: !widget.look.isOriginal,

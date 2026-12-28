@@ -59,4 +59,4 @@ class SyncPlayChatMessage {
 }
 
 /// What can open over the picture in place of the controls.
-enum PlayerPane { upscaling, speed, tracks, episodes, options }
+enum PlayerPane { upscaling, colour, speed, tracks, episodes, options }

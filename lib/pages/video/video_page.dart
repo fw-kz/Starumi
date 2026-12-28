@@ -17,9 +17,10 @@ import 'package:kazumi/pages/player/pane/player_pane_host.dart';
 import 'package:kazumi/pages/player/pane/speed_pane.dart';
 import 'package:kazumi/pages/player/pane/stream_pane.dart';
 import 'package:kazumi/pages/player/pane/tracks_pane.dart';
+import 'package:kazumi/pages/player/pane/colour_pane.dart';
 import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
-import 'package:kazumi/pages/player/player_glass.dart';
+import 'package:kazumi/pages/player/player_buttons.dart';
 import 'package:kazumi/pages/player/player_item.dart';
 import 'package:kazumi/pages/player/syncplay_sheet.dart';
 import 'package:kazumi/pages/player/video_details_sheet.dart';
@@ -155,6 +156,7 @@ class _VideoPageState extends State<VideoPage>
       switch (pane) {
         PlayerPane.upscaling =>
           UpscalingPane(playerController: playerController),
+        PlayerPane.colour => ColourPane(playerController: playerController),
         PlayerPane.speed => SpeedPane(playerController: playerController),
         PlayerPane.tracks => _tracks,
         PlayerPane.episodes => _episodes,
@@ -387,7 +389,7 @@ class _VideoPageState extends State<VideoPage>
   Widget _buildLoadingButtons(bool wide) {
     final size = wide ? 46.0 : 40.0;
     Widget action(IconData icon, String label, VoidCallback onPressed) =>
-        PlayerGlassAction(
+        PlayerAction(
           label: label,
           width: size,
           onPressed: onPressed,
@@ -404,14 +406,14 @@ class _VideoPageState extends State<VideoPage>
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              PlayerGlassCircle(
+              PlayerCircle(
                 label: 'Back',
                 size: size,
                 onPressed: _onBackPressed,
                 child: const SFIcon(SF.back, size: 22, color: Colors.white),
               ),
               const Spacer(),
-              PlayerGlassCapsule(
+              PlayerCapsule(
                 height: size,
                 children: [
                   action(

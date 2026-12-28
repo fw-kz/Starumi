@@ -4,21 +4,23 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/widget/collect_button.dart';
-import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/play_pause_icon.dart';
+import 'package:kazumi/bean/widget/press_dim.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
-import 'package:kazumi/pages/player/player_glass.dart';
+import 'package:kazumi/pages/player/player_buttons.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
+import 'package:kazumi/services/player/skip_times.dart';
 
-/// The controls on the picture, all of them clear glass.
+/// The controls on the picture.
 class PlayerItemPanel extends StatefulWidget {
   const PlayerItemPanel({
     super.key,
@@ -37,6 +39,7 @@ class PlayerItemPanel extends StatefulWidget {
     required this.acquirePlayerPanelHold,
     required this.onMenuVisibilityChanged,
     required this.skipOP,
+    required this.skipPart,
     this.disableAnimations = false,
   });
 
@@ -55,7 +58,16 @@ class PlayerItemPanel extends StatefulWidget {
   final ValueChanged<bool> onMenuVisibilityChanged;
   final VoidCallback onNextEpisode;
   final VoidCallback skipOP;
+  final ValueChanged<SkipPart> skipPart;
   final bool disableAnimations;
+
+  /// How much of the height the controls at the bottom take.
+  static double heightAtBottom({required bool compact, required double home}) =>
+      compact ? 8 + 34 : home.clamp(14, 40) + 38 + 10 + 46;
+
+  /// Whether a player this wide only has room for the most important ones.
+  static bool isCompact(BuildContext context, double width) =>
+      width < MediaQuery.textScalerOf(context).scale(600);
 
   @override
   State<PlayerItemPanel> createState() => _PlayerItemPanelState();
@@ -108,7 +120,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) => _build(
-          constraints.maxWidth < MediaQuery.textScalerOf(context).scale(600),
+          PlayerItemPanel.isCompact(context, constraints.maxWidth),
         ),
       );
 
@@ -169,12 +181,58 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                 ),
               ),
             ),
+            _skipButton(compact, home, inset),
             _hud(compact),
           ],
         );
       },
     );
   }
+
+  Widget _skipButton(bool compact, double home, Widget Function(Widget) inset) =>
+      ValueListenableBuilder(
+        valueListenable: playerController.skipParts,
+        builder: (context, parts, _) => Observer(
+          builder: (context) {
+            final position = playerController.playback.currentPosition;
+            final panel = playerController.panel;
+            final part = panel.lockPanel || panel.pane != null
+                ? null
+                : parts.where((part) => part.holds(position)).firstOrNull;
+            // It leaves after a while, but comes back with the controls.
+            final shown = part != null &&
+                (panel.showVideoController ||
+                    position - part.start < const Duration(seconds: 12));
+            return AnimatedPositioned(
+              duration: Duration(
+                  milliseconds: widget.disableAnimations ? 0 : 260),
+              curve: Curves.easeOutCubic,
+              right: 0,
+              bottom: panel.showVideoController
+                  ? PlayerItemPanel.heightAtBottom(
+                          compact: compact, home: home) +
+                      12
+                  : compact
+                      ? 14
+                      : home.clamp(24, 40),
+              child: inset(
+                AnimatedSwitcher(
+                  duration: Duration(
+                      milliseconds: widget.disableAnimations ? 0 : 200),
+                  child: shown
+                      ? _SkipButton(
+                          key: ValueKey(part),
+                          label: part.kind.action,
+                          compact: compact,
+                          onPressed: () => widget.skipPart(part),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            );
+          },
+        ),
+      );
 
   Widget _scrim({required bool top, required double height}) => Positioned(
         top: top ? 0 : null,
@@ -245,7 +303,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        PlayerGlassCircle(
+        PlayerCircle(
           label: 'Back 10 seconds',
           size: skip,
           onPressed: () => skipBy(-10),
@@ -256,7 +314,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
           builder: (context) {
             final playback = playerController.playback;
             final playing = playback.playing;
-            return PlayerGlassCircle(
+            return PlayerCircle(
               label: playing ? 'Pause' : 'Play',
               size: play,
               onPressed: () {
@@ -277,7 +335,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
           },
         ),
         gap,
-        PlayerGlassCircle(
+        PlayerCircle(
           label: 'Forward 10 seconds',
           size: skip,
           onPressed: () => skipBy(10),
@@ -293,7 +351,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     VoidCallback? onPressed, {
     double width = 46,
   }) =>
-      PlayerGlassAction(
+      PlayerAction(
         label: label,
         width: width,
         onPressed: onPressed,
@@ -306,7 +364,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     final seconds = playerController.playback.buttonSkipTime;
     return Row(
       children: [
-        PlayerGlassCircle(
+        PlayerCircle(
           label: 'Back',
           size: size,
           onPressed: widget.onBackPressed,
@@ -314,7 +372,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
         ),
         if (!compact) ...[
           const SizedBox(width: 10),
-          PlayerGlassCapsule(
+          PlayerCapsule(
             height: size,
             children: [
               _action(SF.camera, 'Screenshot', widget.handleScreenShot),
@@ -327,10 +385,10 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
           ),
         ],
         const Spacer(),
-        PlayerGlassCapsule(
+        PlayerCapsule(
           height: size,
           children: [
-            PlayerGlassAction(
+            PlayerAction(
               label: 'Skip $seconds seconds. Hold to change',
               width: width,
               onPressed: widget.skipOP,
@@ -368,7 +426,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
   Widget _unlockButton() => Row(
         children: [
           const SizedBox(width: 46 + 10 + 4 + 46),
-          PlayerGlassCircle(
+          PlayerCircle(
             label: 'Unlock controls',
             size: 46,
             onPressed: () => playerController.panel.lockPanel = false,
@@ -378,8 +436,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
       );
 
   Widget _bottomBar(bool compact) {
-    final timeline = Glass(
-      style: GlassStyle.clear,
+    final timeline = PlayerSurface(
       // The seconds only redraw the timeline.
       child: Observer(
         builder: (context) => PlayerProgressBar(
@@ -400,7 +457,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
         children: [
           Expanded(child: timeline),
           const SizedBox(width: 8),
-          PlayerGlassCircle(
+          PlayerCircle(
             label: videoPageController.isFullscreen
                 ? 'Exit full screen'
                 : 'Full screen',
@@ -432,7 +489,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               ),
             ),
             const SizedBox(width: 16),
-            PlayerGlassCapsule(
+            PlayerCapsule(
               height: 46,
               children: [
                 _action(
@@ -440,6 +497,12 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   'Upscaling',
                   () => widget.openPane(PlayerPane.upscaling),
                 ),
+                if (Coloured.supported)
+                  _action(
+                    SF.palette,
+                    'Colour',
+                    () => widget.openPane(PlayerPane.colour),
+                  ),
                 Observer(builder: (context) => _speedButton()),
                 _action(
                   SF.captions,
@@ -456,7 +519,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               ],
             ),
             const SizedBox(width: 10),
-            PlayerGlassCapsule(
+            PlayerCapsule(
               height: 46,
               children: [
                 _action(
@@ -479,7 +542,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     final speed = playerController.playback.playerSpeed;
     void open() => widget.openPane(PlayerPane.speed);
     if (speed == 1) return _action(SF.speed, 'Speed', open);
-    return PlayerGlassAction(
+    return PlayerAction(
       label: 'Speed, ${speedLabel(speed)}',
       width: 56,
       onPressed: open,
@@ -549,14 +612,54 @@ List<GlassMenuEntry> aspectRatioEntries(PlayerController playerController) => [
         ),
     ];
 
-/// Slides a bar in from outside the picture. Glass can't fade, and a bar that
-/// is away leaves nothing for the phone to draw.
+/// "Skip opening", in white so that it is seen without the controls.
+class _SkipButton extends StatelessWidget {
+  const _SkipButton({
+    super.key,
+    required this.label,
+    required this.compact,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool compact;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => PressDim(
+        label: label,
+        onPressed: onPressed,
+        child: Container(
+          constraints: BoxConstraints(minHeight: compact ? 34 : 44),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
+          decoration: const ShapeDecoration(
+            color: Color(0xF2FFFFFF),
+            shape: StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: Colors.black, fontSize: compact ? 13 : 15),
+              ),
+              SFIcon(SF.next, size: compact ? 14 : 16, color: Colors.black),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Fades a bar in as it comes a little way from the edge of the picture. One
+/// that is away leaves nothing for the phone to draw.
 class _Slid extends StatelessWidget {
   const _Slid({required this.shown, required this.from, required this.child});
 
   final Animation<double> shown;
 
-  /// How many of its own heights away the bar starts.
+  /// 1 for a bar that comes from below, -1 from above.
   final double from;
   final Widget child;
 
@@ -565,16 +668,19 @@ class _Slid extends StatelessWidget {
         animation: shown,
         builder: (context, child) => Offstage(
           offstage: shown.isDismissed,
-          child: FractionalTranslation(
-            translation: Offset(0, from * (1 - shown.value)),
-            child: child,
+          child: Opacity(
+            opacity: shown.value,
+            child: Transform.translate(
+              offset: Offset(0, from * 18 * (1 - shown.value)),
+              child: child,
+            ),
           ),
         ),
         child: child,
       );
 }
 
-/// Lets the buttons in the middle grow out of nothing.
+/// Fades the buttons in the middle in as they grow a little.
 class _Grown extends StatelessWidget {
   const _Grown({required this.shown, required this.child});
 
@@ -585,10 +691,13 @@ class _Grown extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: shown,
         builder: (context, child) => Offstage(
-          offstage: shown.value <= 0.02,
-          child: Transform.scale(
-            scale: shown.value.clamp(0.02, 1),
-            child: child,
+          offstage: shown.isDismissed,
+          child: Opacity(
+            opacity: shown.value,
+            child: Transform.scale(
+              scale: 0.84 + 0.16 * shown.value,
+              child: child,
+            ),
           ),
         ),
         child: child,

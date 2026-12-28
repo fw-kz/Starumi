@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:kazumi/bean/widget/expressive_motion.dart';
-import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_panel_controller.dart';
 import 'package:kazumi/bean/widget/pane.dart';
+import 'package:kazumi/pages/player/player_buttons.dart';
 import 'package:mobx/mobx.dart' show ReactionDisposer, reaction;
 
 /// Opens the panes over the picture, each out of the button it belongs to.
@@ -111,7 +111,8 @@ class _PlayerPaneHostState extends State<PlayerPaneHost>
   /// Where the middle of the button is: across the pane from -1 to 1, and in
   /// points from the edge that the pane grows out of.
   static ({double x, double y}) _originOf(PlayerPane pane) => switch (pane) {
-        PlayerPane.upscaling => (x: -0.65, y: -82),
+        PlayerPane.upscaling => (x: -0.91, y: -82),
+        PlayerPane.colour => (x: -0.65, y: -82),
         PlayerPane.speed => (x: -0.385, y: -82),
         PlayerPane.tracks => (x: -0.12, y: -82),
         PlayerPane.episodes => (x: 0.51, y: -82),
@@ -145,16 +146,19 @@ class _PlayerPaneHostState extends State<PlayerPaneHost>
               alignment: fromTop ? Alignment.topRight : Alignment.bottomRight,
               child: AnimatedBuilder(
                 animation: _shown,
-                builder: (context, child) => Transform.scale(
-                  scale: math.max(_shown.value, 0.02),
-                  alignment: Alignment(origin.x, fromTop ? -1 : 1),
-                  origin: Offset(0, origin.y),
-                  child: child,
+                builder: (context, child) => Opacity(
+                  opacity: (_shown.value * 2.5).clamp(0.0, 1.0),
+                  child: Transform.scale(
+                    scale: math.max(_shown.value, 0.02),
+                    alignment: Alignment(origin.x, fromTop ? -1 : 1),
+                    origin: Offset(0, origin.y),
+                    child: child,
+                  ),
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: _width),
-                  child: Glass(
-                    style: GlassStyle.pane,
+                  child: PlayerSurface(
+                    isPane: true,
                     radius: _radius,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(_radius),
@@ -195,8 +199,7 @@ class _PlayerPaneHostState extends State<PlayerPaneHost>
       );
 }
 
-/// What is on the glass follows once the glass has a shape. The glass itself
-/// can't fade.
+/// What is on the pane follows once the pane has a shape.
 class _Fade extends Animatable<double> {
   @override
   double transform(double t) => ((t - 0.35) / 0.5).clamp(0.0, 1.0);

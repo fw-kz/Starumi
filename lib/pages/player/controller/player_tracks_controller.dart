@@ -62,6 +62,7 @@ class PlayerTracksController extends ChangeNotifier {
     final wanted = _subtitleWish;
     for (final MapEntry(:key, :value) in {
       ..._style,
+      'sub-pos': '$_place',
       'sub-auto': 'all',
       'sub-file-paths': subtitleFolder ?? '',
       'alang': _audioWish.language,
@@ -168,6 +169,16 @@ class PlayerTracksController extends ChangeNotifier {
       ]);
     }
   }
+
+  /// Puts the subtitles higher by [part] of the picture, clear of the controls.
+  void lift(double part) {
+    final place = (100 - 100 * part).round();
+    if (place == _place) return;
+    _place = place;
+    unawaited(_mpv?.setProperty('sub-pos', '$place'));
+  }
+
+  int _place = 100;
 
   Future<void> chooseAudio(NamedTrack track) async {
     audioId = track.id;

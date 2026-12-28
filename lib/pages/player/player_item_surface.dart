@@ -4,6 +4,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/services/player/colour_look.dart';
 
 class PlayerItemSurface extends StatefulWidget {
   const PlayerItemSurface({
@@ -57,8 +58,12 @@ class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
       });
 
       final frameAspectRatio = aspectRatioMode.frameAspectRatio;
-      return Coloured(
-        look: look,
+      return ValueListenableBuilder(
+        valueListenable: playerController.showsOriginal,
+        builder: (context, showsOriginal, child) => Coloured(
+          look: showsOriginal ? ColourLook.original : look,
+          child: child!,
+        ),
         child: frameAspectRatio == null
             ? video
             : AspectRatio(aspectRatio: frameAspectRatio, child: video),

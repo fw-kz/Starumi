@@ -196,33 +196,65 @@ Future<int?> askNumber({
   required String title,
   required int current,
   String? message,
+}) async =>
+    int.tryParse(await KazumiDialog.show<String>(
+          builder: (context) => _FieldAlert(
+            title: title,
+            message: message,
+            current: '$current',
+            isNumber: true,
+          ),
+        ) ??
+        '');
+
+/// Asks for a short text, such as a name. Null when people close it.
+Future<String?> askText({
+  required String title,
+  String current = '',
+  String? message,
 }) =>
-    KazumiDialog.show<int>(
-      builder: (context) =>
-          _NumberAlert(title: title, message: message, current: current),
+    KazumiDialog.show<String>(
+      builder: (context) => _FieldAlert(
+        title: title,
+        message: message,
+        current: current,
+        isNumber: false,
+      ),
     );
 
-class _NumberAlert extends StatefulWidget {
-  const _NumberAlert(
-      {required this.title, required this.message, required this.current});
+class _FieldAlert extends StatefulWidget {
+  const _FieldAlert({
+    required this.title,
+    required this.message,
+    required this.current,
+    required this.isNumber,
+  });
 
   final String title;
   final String? message;
-  final int current;
+  final String current;
+  final bool isNumber;
 
   @override
-  State<_NumberAlert> createState() => _NumberAlertState();
+  State<_FieldAlert> createState() => _FieldAlertState();
 }
 
-class _NumberAlertState extends State<_NumberAlert> {
-  late final _text = TextEditingController(text: '${widget.current}')
+class _FieldAlertState extends State<_FieldAlert> {
+  late final _text = TextEditingController(text: widget.current)
     ..selection =
-        TextSelection(baseOffset: 0, extentOffset: '${widget.current}'.length);
+        TextSelection(baseOffset: 0, extentOffset: widget.current.length);
 
   @override
   void dispose() {
     _text.dispose();
     super.dispose();
+  }
+
+  /// Null for what can't be saved.
+  String? get _answer {
+    final text = _text.text.trim();
+    if (widget.isNumber) return (int.tryParse(text) ?? 0) > 0 ? text : null;
+    return text.isEmpty ? null : text;
   }
 
   @override
@@ -231,7 +263,7 @@ class _NumberAlertState extends State<_NumberAlert> {
     return ListenableBuilder(
       listenable: _text,
       builder: (context, field) {
-        final number = int.tryParse(_text.text) ?? 0;
+        final answer = _answer;
         return AppAlert(
           title: widget.title,
           message: widget.message,
@@ -241,8 +273,9 @@ class _NumberAlertState extends State<_NumberAlert> {
             AlertAction(
               'Save',
               isPreferred: true,
-              onPressed:
-                  number > 0 ? () => Navigator.of(context).pop(number) : null,
+              onPressed: answer == null
+                  ? null
+                  : () => Navigator.of(context).pop(answer),
             ),
           ],
         );
@@ -250,10 +283,12 @@ class _NumberAlertState extends State<_NumberAlert> {
       child: CupertinoTextField(
         controller: _text,
         autofocus: true,
-        keyboardType: TextInputType.number,
+        keyboardType:
+            widget.isNumber ? TextInputType.number : TextInputType.text,
+        textCapitalization: TextCapitalization.sentences,
         inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(5),
+          if (widget.isNumber) FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(widget.isNumber ? 5 : 24),
         ],
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         style: theme.textTheme.bodyLarge,
