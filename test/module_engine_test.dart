@@ -159,6 +159,27 @@ void main() {
           fails(contains('too long')));
     });
 
+    test('doesn\'t hold up another one', () async {
+      final other = await start(
+          'async function searchResults() { return "fine"; }',
+          timeLimit: limit);
+      final endless = await start(
+          'async function searchResults() { while (true) {} }',
+          timeLimit: const Duration(seconds: 1));
+      final last = await start('async function searchResults() {}',
+          timeLimit: limit);
+      var isStopped = false;
+      final end = endless
+          .call('searchResults', [])
+          .then<Object>((_) => '', onError: (Object failure) => failure)
+          .whenComplete(() => isStopped = true);
+      expect(await other.call('searchResults', []), 'fine');
+      expect(isStopped, isFalse);
+      last.close();
+      expect('${await end}', contains('too long'));
+      expect(await other.call('searchResults', []), 'fine');
+    });
+
     test('is given up when it only waits', () async {
       final engine = await start(
         'async function searchResults() { await new Promise(() => {}); }',

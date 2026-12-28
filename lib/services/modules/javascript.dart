@@ -28,7 +28,12 @@ class JavaScript {
     required String? Function(List<String> words) onCall,
     this.timeLimit = const Duration(seconds: 10),
   }) : _c = _Functions(library) {
-    _context = _c.createContext(nullptr);
+    // Unless each script brings a group of its own, iOS puts them all into one,
+    // because the app isn't linked with the engine. They would wait for each
+    // other, and one that had to be stopped would call [_onLimit] in the isolate
+    // of another, which ends the whole app.
+    _group = _c.createGroup();
+    _context = _c.createContext(_group, nullptr);
     _onCall = NativeCallable<_Callback>.isolateLocal(
       (_Ref _, _Ref _, _Ref _, int count, _Refs words, _Refs _) {
         final answer = onCall([
@@ -42,7 +47,7 @@ class JavaScript {
       exceptionalReturn: true,
     );
     _c.setTimeLimit?.call(
-      _c.groupOf(_context),
+      _group,
       timeLimit.inMilliseconds / Duration.millisecondsPerSecond,
       _onLimit.nativeFunction,
       nullptr,
@@ -73,6 +78,7 @@ class JavaScript {
   /// otherwise never give the isolate back.
   final Duration timeLimit;
 
+  late final _Ref _group;
   late final _Ref _context;
   late final NativeCallable<_Callback> _onCall;
   late final NativeCallable<_LimitCallback> _onLimit;
@@ -118,7 +124,9 @@ class JavaScript {
   /// Gives everything back. Nothing works after this.
   void close() {
     if (_listener != nullptr) _c.unprotect(_context, _listener);
-    _c.releaseContext(_context);
+    _c
+      ..releaseContext(_context)
+      ..releaseGroup(_group);
     _onCall.close();
     _onLimit.close();
   }
@@ -219,12 +227,14 @@ typedef _LimitCallback = Bool Function(_Ref context, _Ref data);
 /// The functions of the engine that are needed here, by simpler names.
 class _Functions {
   _Functions(DynamicLibrary library)
-      : createContext = library.lookupFunction<_Ref Function(_Ref),
-            _Ref Function(_Ref)>('JSGlobalContextCreate'),
+      : createGroup = library.lookupFunction<_Ref Function(), _Ref Function()>(
+            'JSContextGroupCreate'),
+        releaseGroup = library.lookupFunction<Void Function(_Ref),
+            void Function(_Ref)>('JSContextGroupRelease'),
+        createContext = library.lookupFunction<_Ref Function(_Ref, _Ref),
+            _Ref Function(_Ref, _Ref)>('JSGlobalContextCreateInGroup'),
         releaseContext = library.lookupFunction<Void Function(_Ref),
             void Function(_Ref)>('JSGlobalContextRelease'),
-        groupOf = library.lookupFunction<_Ref Function(_Ref),
-            _Ref Function(_Ref)>('JSContextGetGroup'),
         evaluate = library.lookupFunction<
             _Ref Function(_Ref, _Ref, _Ref, _Ref, Int, _Refs),
             _Ref Function(
@@ -276,9 +286,10 @@ class _Functions {
                   )
                 : null;
 
-  final _Ref Function(_Ref kind) createContext;
+  final _Ref Function() createGroup;
+  final void Function(_Ref group) releaseGroup;
+  final _Ref Function(_Ref group, _Ref kind) createContext;
   final void Function(_Ref context) releaseContext;
-  final _Ref Function(_Ref context) groupOf;
   final _Ref Function(_Ref context, _Ref code, _Ref self, _Ref name, int line,
       _Refs problem) evaluate;
   final _Ref Function(_Ref context, _Ref name,
