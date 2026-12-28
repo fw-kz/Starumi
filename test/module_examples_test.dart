@@ -10,13 +10,27 @@ import 'package:kazumi/services/modules/module_server.dart';
 import 'support/fake_jellyfin.dart';
 import 'support/real_javascript.dart';
 
-/// The examples of the guide, run from beginning to end: with the engine that
-/// iOS has, over the network of this computer.
+/// The examples of the guide, and a module of each other kind, run from
+/// beginning to end: with the engine that iOS has, over the network of this
+/// computer.
 void main() {
   const server = ModuleServer(createClient: HttpClient.new);
 
-  /// Starts the module [name], filled in as the guide says it.
-  Future<ModuleClient> start(String name, Map<String, String> filledIn) async {
+  /// Starts a module that was chosen from Files.
+  Future<ModuleClient> open(String json, String script) async {
+    final found = await const ModuleLink(server).read({
+      'module.json': utf8.encode(json),
+      'module.js': utf8.encode(script),
+    });
+    final site = await server.siteOf(found.module);
+    final engine = await startScript(found.script, ask: site.ask);
+    final client = ModuleClient(found.module, engine, site)..check();
+    addTearDown(client.close);
+    return client;
+  }
+
+  /// Starts the example [name], filled in as the guide says it.
+  Future<ModuleClient> start(String name, Map<String, String> filledIn) {
     String text(String file) {
       var text = File('docs/modules/$file').readAsStringSync();
       for (final MapEntry(:key, :value) in filledIn.entries) {
@@ -25,15 +39,7 @@ void main() {
       return text;
     }
 
-    final found = await const ModuleLink(server).read({
-      '$name.json': utf8.encode(text('$name.json')),
-      '$name.js': utf8.encode(text('$name.js')),
-    });
-    final site = await server.siteOf(found.module);
-    final engine = await startScript(found.script, ask: site.ask);
-    final client = ModuleClient(found.module, engine, site)..check();
-    addTearDown(client.close);
-    return client;
+    return open(text('$name.json'), text('$name.js'));
   }
 
   group('Jellyfin', () {
@@ -153,5 +159,71 @@ void main() {
       throwsA(isA<ModuleFailure>()
           .having((failure) => failure.isMissing, 'isMissing', isTrue)),
     );
+  }, skip: needsJavaScript);
+
+  test('a script that only reads the pages it gets', () async {
+    final site = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => site.close(force: true));
+    final asked = <Uri>[];
+    site.listen((request) {
+      asked.add(request.uri);
+      request.response
+        ..headers.contentType = ContentType.html
+        ..write(switch (request.uri.path) {
+          '/search' => '''
+            <a class="show" href="/show/1"><img src="/1.jpg"><b>Tom &amp; Jerry</b></a>
+            <a class="show" href="/show/2"><img src="/2.jpg"><b>Café ☕</b></a>''',
+          '/show/1' => '<p>Aired: Feb 10, 1940</p>'
+              '<a class="ep" href="/watch/2">2</a><a class="ep" href="/watch/1">1</a>',
+          '/watch/1' => '<script>const player = "/player/1";</script>',
+          '/player/1' => '{"file": "/media/1.m3u8"}',
+          _ => '',
+        })
+        ..close();
+    });
+    final address = 'http://127.0.0.1:${site.port}';
+    final client = await open(
+      jsonEncode({
+        'sourceName': 'Pages',
+        'baseUrl': address,
+        'searchBaseUrl': '$address/search?q=%s',
+        'scriptUrl': '$address/script.js',
+        'streamAsyncJS': true,
+      }),
+      r'''
+function searchResults(html) {
+  const found = [];
+  const show = /<a class="show" href="(.*?)"><img src="(.*?)"><b>(.*?)<\/b>/g;
+  let match;
+  while ((match = show.exec(html)) !== null) {
+    found.push({ title: match[3], image: match[2], href: match[1] });
+  }
+  return found;
+}
+function extractDetails(html) {
+  return [{ description: '', aliases: '', airdate: html.match(/Aired: (.*?)</)[1] }];
+}
+function extractEpisodes(html) {
+  return [...html.matchAll(/<a class="ep" href="(.*?)">(\d+)</g)]
+      .map((match) => ({ href: match[1], number: match[2] }));
+}
+async function extractStreamUrl(html) {
+  const path = html.match(/player = "(.*?)"/)[1];
+  const player = await fetch('SITE' + path);
+  return 'SITE' + JSON.parse(player).file;
+}
+'''.replaceAll('SITE', address),
+    );
+    final shows = await client.find('tom & jerry');
+    expect(shows.map((show) => (show.title, show.id)),
+        [('Tom & Jerry', '/show/1'), ('Café ☕', '/show/2')]);
+    expect(asked.single.queryParameters, {'q': 'tom & jerry'});
+    expect(await client.yearOf(shows.first), 1940);
+    final episodes = await client.episodesOf(shows.first);
+    expect(episodes.map((episode) => (episode.number, episode.id)),
+        [(1, '/watch/1'), (2, '/watch/2')]);
+    final stream = (await client.streamsOf(episodes.first)).single;
+    expect('${stream.address}', '$address/media/1.m3u8');
+    expect(stream.headers['Referer'], '$address/');
   }, skip: needsJavaScript);
 }
