@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:mobx/mobx.dart' as mobx;
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
@@ -63,6 +64,8 @@ class _VideoPageState extends State<VideoPage>
 
   late final bool disableAnimations;
 
+  late final mobx.ReactionDisposer _failureListener;
+
   late ModalRoute<Object?> _route;
 
   /// The page is open by then, and nothing on it stutters.
@@ -77,6 +80,20 @@ class _VideoPageState extends State<VideoPage>
 
     disableAnimations =
         GStorage.getSetting(SettingsKeys.playerDisableAnimations);
+    _failureListener = mobx.reaction<String?>(
+      (_) => playerController.playback.failure,
+      _skipBrokenStream,
+    );
+  }
+
+  /// A site often has the same video on several servers, and one may be down.
+  void _skipBrokenStream(String? failure) {
+    if (failure == null || _isExiting) return;
+    final next = videoPageController.skipBrokenStream(
+        playerController: playerController);
+    if (next == null) return;
+    final name = videoPageController.moduleVideo!.nameOf(next);
+    KazumiDialog.showToast(message: 'That stream didn\'t open. Trying $name');
   }
 
   @override
@@ -99,6 +116,7 @@ class _VideoPageState extends State<VideoPage>
 
   @override
   void dispose() {
+    _failureListener();
     clearExternalNavigationMark(_route);
     try {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();

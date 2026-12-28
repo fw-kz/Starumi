@@ -1,6 +1,8 @@
 class PlayerErrorMapper {
   const PlayerErrorMapper._();
 
+  static const wentQuiet = 'The server stopped answering. Try again';
+
   /// What the player's words mean for a video it couldn't open. Null for
   /// everything else it complains about.
   ///
@@ -22,7 +24,7 @@ class PlayerErrorMapper {
     if (message.contains('Failed to open')) {
       if (isFile) return 'The file couldn\'t be opened. Add it again';
       return isFromServer
-          ? 'The server stopped answering. Try again'
+          ? wentQuiet
           : 'The link didn\'t answer. Check that it still works';
     }
     return null;

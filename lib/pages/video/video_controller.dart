@@ -69,6 +69,9 @@ abstract class _VideoPageController with Store implements Disposable {
   @readonly
   ModuleVideo? _moduleVideo;
 
+  /// Those of the episode that couldn't be opened.
+  final _broken = <Uri>{};
+
   final fullscreen = VideoFullscreenController(
     applyFullscreen: DisplayModeService.applyVideoFullscreen,
   );
@@ -196,6 +199,7 @@ abstract class _VideoPageController with Store implements Disposable {
   }) async {
     final session = _playbackSessions.begin();
     _beginEpisodeSwitch(episode);
+    _broken.clear();
     await playerController.stop();
     if (session.isStale) {
       return;
@@ -244,6 +248,30 @@ abstract class _VideoPageController with Store implements Disposable {
   }) async {
     final found = _moduleVideo;
     if (found == null) return;
+    unawaited(modulesController.prefer(found.module, stream));
+    await _switchStream(found, stream, playerController);
+  }
+
+  /// Goes on with the next stream of the episode after one that couldn't be
+  /// opened, and returns it. Null when none is left.
+  ModuleStream? skipBrokenStream({required PlayerController playerController}) {
+    final found = _moduleVideo;
+    if (found == null) return null;
+    _broken.add(found.stream.address);
+    final next = found.streams
+        .where((stream) => !_broken.contains(stream.address))
+        .firstOrNull;
+    if (next == null) return null;
+    playerController.playback.failure = null;
+    unawaited(_switchStream(found, next, playerController));
+    return next;
+  }
+
+  Future<void> _switchStream(
+    ModuleVideo found,
+    ModuleStream stream,
+    PlayerController playerController,
+  ) async {
     final playback = playerController.playback;
     final position = playback.playerPosition.inSeconds;
     // One that couldn't be opened never got to where it should have begun.
@@ -256,7 +284,6 @@ abstract class _VideoPageController with Store implements Disposable {
     });
     KazumiLogger().i('VideoPageController: changed to another stream, '
         'from ${stream.address.host}');
-    unawaited(modulesController.prefer(found.module, stream));
     await playerController.stop();
     if (session.isStale) return;
     await _open(_streamOf(episode, stream, offset: offset), session,

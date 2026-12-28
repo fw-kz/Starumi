@@ -103,6 +103,7 @@ abstract class _PlayerPlaybackController with Store {
   Size _upscaledFrom = Size.zero;
   bool _redrawn = false;
   Timer? _drawTimer;
+  Timer? _pictureTimer;
   StreamSubscription<VideoParams>? _videoParams;
 
   bool hAenable = true;
@@ -331,9 +332,16 @@ abstract class _PlayerPlaybackController with Store {
       if (isLocalPlayback()) {
         // It would copy the whole file to another place on the phone.
         await pp.setProperty('cache', 'no');
-        if (!isCurrentPlayer(player)) {
-          return await _discardIfNotCurrent(candidate);
-        }
+      } else {
+        // Many sites name the parts of a video like pictures or pages, or give
+        // them no ending at all. Newer versions of FFmpeg refuse those.
+        await pp.command(
+            ['change-list', 'demuxer-lavf-o', 'append', 'extension_picky=0']);
+        // The five seconds of media_kit are short for a phone out and about.
+        await pp.setProperty('network-timeout', '15');
+      }
+      if (!isCurrentPlayer(player)) {
+        return await _discardIfNotCurrent(candidate);
       }
       await pp.setProperty("af", "scaletempo2=max-speed=8");
       if (!isCurrentPlayer(player)) {
@@ -430,6 +438,8 @@ abstract class _PlayerPlaybackController with Store {
         return await _discardIfNotCurrent(candidate);
       }
 
+      _expectPicture(player);
+
       if (cachePolicy.networkAutomatic) {
         KazumiDialog.showToast(message: 'Low memory mode turned on for mobile data. You can turn it off in Playback settings');
       }
@@ -446,6 +456,18 @@ abstract class _PlayerPlaybackController with Store {
       await candidate.dispose();
       Error.throwWithStackTrace(error, stackTrace);
     }
+  }
+
+  /// A server can keep the player waiting for ever without an error.
+  void _expectPicture(Player player) {
+    _pictureTimer?.cancel();
+    if (!isPrivate()) return;
+    _pictureTimer = Timer(const Duration(seconds: 30), () {
+      if (!isCurrentPlayer(player) || failure != null) return;
+      if (videoSize.isEmpty && playerPosition <= Duration.zero) {
+        failure = PlayerErrorMapper.wentQuiet;
+      }
+    });
   }
 
   Future<void> setShader(SuperResolutionMode mode, {Player? player}) async {
@@ -692,6 +714,7 @@ abstract class _PlayerPlaybackController with Store {
   }
 
   Future<void> stop() async {
+    _pictureTimer?.cancel();
     cachePolicy.stopWatching();
     tracks.release();
     _forgetDrawnSize();

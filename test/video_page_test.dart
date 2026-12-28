@@ -222,18 +222,30 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a stream that can\'t be played leads to the others',
+  testWidgets('a stream that can\'t be played gives way to the next',
       (tester) async {
     player = _Player()..broken.add('https://media.example/e1/1080p');
     await open(tester);
-    expect(find.text('Can\'t play this video'), findsOneWidget);
-    expect(find.text('It is gone'), findsOneWidget);
-    await tap(tester, 'Try another stream');
-    await tap(tester, '720p');
     expect(player.opened, [
       'https://media.example/e1/1080p',
       'https://media.example/e1/720p',
     ]);
+    expect(find.text('Can\'t play this video'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('without a stream that plays, one can be chosen again',
+      (tester) async {
+    const all = ['https://media.example/e1/1080p', 'https://media.example/e1/720p'];
+    player = _Player()..broken.addAll(all);
+    await open(tester);
+    expect(player.opened, all);
+    expect(find.text('Can\'t play this video'), findsOneWidget);
+    expect(find.text('It is gone'), findsOneWidget);
+    player.broken.clear();
+    await tap(tester, 'Try another stream');
+    await tap(tester, '1080p');
+    expect(player.opened, [...all, all.first]);
     expect(find.text('Can\'t play this video'), findsNothing);
     await close(tester);
   });
