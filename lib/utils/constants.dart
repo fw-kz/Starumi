@@ -102,6 +102,9 @@ const List<String> mpvShadersQuality = [
   'Anime4K_Clamp_Highlights.glsl',
   // Lets the two large models after it leave out flat colour.
   'Starumi_Edges.glsl',
+  // One of these two runs. A video in 1080p has few pixels left to win, and takes
+  // the one that is half the work. The conditions are in the files.
+  'Anime4K_Restore_CNN_L.glsl',
   'Anime4K_Restore_CNN_VL.glsl',
   'Anime4K_Upscale_CNN_x2_L.glsl',
   'Starumi_Finish.glsl',

@@ -1,6 +1,6 @@
 """Makes the Anime4K networks faster without changing what they draw.
 
-    python3 tool/anime4k_faster.py from.glsl to.glsl [--leave-out-flat]
+    python3 tool/anime4k_faster.py from.glsl to.glsl [--leave-out-flat] [--when 'CONDITION']
 
 Takes the files as https://github.com/bloc97/Anime4K has them. They read every
 pixel twice, once for what is above zero and once for what is below:
@@ -13,6 +13,8 @@ chip the level Quality takes half the time.
 With --leave-out-flat, the network also skips what Starumi_Edges.glsl found to be
 flat colour, which has to run before it. No pixel of the finished picture changed
 by more than 6 of 255 shades. This also takes files that were made faster before.
+
+With --when, the network only runs under a condition, in mpv's notation.
 """
 import re,sys
 import numpy as np
@@ -114,4 +116,7 @@ def leave_out_flat(text):
 if __name__=='__main__':
     text=convert(open(sys.argv[1]).read())
     if '--leave-out-flat' in sys.argv: text=leave_out_flat(text)
+    if '--when' in sys.argv:
+        only=sys.argv[sys.argv.index('--when')+1]
+        text=re.sub(r'(^//!DESC.*\n)',lambda m: m[1]+f'//!WHEN {only}\n',text,flags=re.M)
     open(sys.argv[2],'w').write(text)

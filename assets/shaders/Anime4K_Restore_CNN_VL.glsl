@@ -26,6 +26,7 @@
 // come out are the same. Flat colour is left out, see Starumi_Edges.glsl.
 
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x3
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND MAIN
 //!BIND STARUMI_EDGES
@@ -62,6 +63,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x3
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND MAIN
 //!BIND STARUMI_EDGES
@@ -98,6 +100,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_tf
 //!BIND conv2d_tf1
@@ -171,6 +174,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_tf
 //!BIND conv2d_tf1
@@ -244,6 +248,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_1_tf
 //!BIND conv2d_1_tf1
@@ -317,6 +322,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_1_tf
 //!BIND conv2d_1_tf1
@@ -390,6 +396,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
@@ -463,6 +470,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
@@ -536,6 +544,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_3_tf
 //!BIND conv2d_3_tf1
@@ -609,6 +618,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_3_tf
 //!BIND conv2d_3_tf1
@@ -682,6 +692,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_4_tf
 //!BIND conv2d_4_tf1
@@ -755,6 +766,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_4_tf
 //!BIND conv2d_4_tf1
@@ -828,6 +840,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_5_tf
 //!BIND conv2d_5_tf1
@@ -901,6 +914,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_5_tf
 //!BIND conv2d_5_tf1
@@ -974,6 +988,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_6_tf
 //!BIND conv2d_6_tf1
@@ -1047,6 +1062,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND conv2d_6_tf
 //!BIND conv2d_6_tf1
@@ -1120,6 +1136,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-3x1x1x112
+//!WHEN MAIN.w MAIN.h * 1500000 > !
 //!HOOK MAIN
 //!BIND MAIN
 //!BIND conv2d_1_tf
