@@ -37,4 +37,4 @@ jobs:
           path: Starumi.ipa
           if-no-files-found: error
 
-# Built again for the Quality fix of efd15d1.
+# Built again for the About page of 1.0.0.
