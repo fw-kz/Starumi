@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
-import 'package:kazumi/services/modules/module_client.dart';
+import 'package:kazumi/services/modules/module_models.dart';
 import 'package:kazumi/services/player/track_names.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:media_kit/media_kit.dart';
@@ -90,8 +90,8 @@ void main() {
       ('Signs', 'eng'),
       ('Dialogue', 'eng'),
     ])
-      ModuleSubtitles(
-        address: Uri.parse('http://192.168.1.20/$label.ass'),
+      ModuleSubtitleTrack(
+        url: 'http://192.168.1.20/$label.ass',
         label: label,
         language: language,
       ),
@@ -117,7 +117,7 @@ void main() {
     await pumpEventQueue();
     expect(tracks.subtitleId, has);
     expect([for (final command in player.mpv.commands) command[1]],
-        [for (final subtitles in offered) '${subtitles.address}']);
+        [for (final subtitles in offered) subtitles.url]);
     return [
       for (final command in player.mpv.commands)
         if (command[2] == 'select') command[3],

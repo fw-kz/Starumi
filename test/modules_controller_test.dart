@@ -4,10 +4,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
-import 'package:kazumi/services/modules/module_client.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
-import 'package:kazumi/services/modules/module_link.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_error.dart';
+import 'package:kazumi/services/modules/module_http_client.dart';
+import 'package:kazumi/services/modules/module_models.dart';
 
 import 'support/fake_jellyfin.dart';
 import 'support/fake_modules.dart';
@@ -34,18 +33,19 @@ BangumiItem show(int id, String title,
 
 void main() {
   late FakeJellyfin jellyfin;
-  late FakeStore store;
-  late FakeAccounts accounts;
+  late FakeDisk disk;
+  late FakeListings listings;
+  late FakeCredentials credentials;
   late ModulesController modules;
   final frieren = show(1, 'Frieren: Beyond Journey\'s End');
 
   /// The app after a start.
   Future<ModulesController> start() async {
     final modules = ModulesController(
-      store: store,
-      accounts: accounts,
-      server: const ModuleServer(
-          createClient: HttpClient.new, timeout: Duration(seconds: 2)),
+      openStore: disk.open,
+      credentials: credentials,
+      http: ModuleHttpClient(timeout: const Duration(seconds: 2)),
+      listings: listings,
       detailsOf: (id, {total}) async => const [],
     );
     await modules.init();
@@ -53,18 +53,17 @@ void main() {
   }
 
   Map<String, String> entered(FakeJellyfin server) => {
-        'server': server.address,
-        'username': 'kaito',
-        'password': 'pass word',
+        // The way it stands in the address bar of a browser.
+        'baseUrl': ' ${server.address}/web/index.html#!/home ',
+        'token': 'secret-token',
       };
 
-  Future<AddedModule> addJellyfin({String id = 'jellyfin', FakeJellyfin? on}) async {
-    final module = ModuleDefinition.read({...exampleModule('jellyfin'), 'id': id});
-    final account = await modules.trySignIn(module, entered(on ?? jellyfin));
-    await modules.add(
-      FoundModule(module, address: Uri.parse('https://example.com/$id.json')),
-      account: account,
-    );
+  Future<AddedModule> addJellyfin(
+      {String id = 'jellyfin', FakeJellyfin? on}) async {
+    final module = exampleModule('jellyfin',
+        changes: {'id': id}, sourceUrl: 'https://example.com/$id.json');
+    await modules.add(module,
+        signIn: await modules.trySignIn(module, entered(on ?? jellyfin)));
     return modules.moduleWith(id)!;
   }
 
@@ -73,44 +72,69 @@ void main() {
 
   setUp(() async {
     jellyfin = await FakeJellyfin.start();
-    store = FakeStore();
-    accounts = FakeAccounts();
+    disk = FakeDisk();
+    listings = FakeListings();
+    credentials = FakeCredentials();
     modules = await start();
   });
   tearDown(() => jellyfin.stop());
 
-  test('keeps modules, but nothing of the sign-in beside them', () async {
+  test('keeps modules, but none of the secrets beside them', () async {
     await addJellyfin();
-    expect(store.text, isNot(contains('secret-token')));
-    expect(store.text, isNot(contains('pass word')));
-    expect(accounts.values['jellyfin'], isNot(contains('password')));
+    expect(disk.text, isNot(contains('secret-token')));
+    expect(credentials.secrets['jellyfin'], {'token': 'secret-token'});
 
     modules = await start();
     final module = modules.modules.single;
     expect((module.name, module.isReady), ('Jellyfin', true));
-    expect('${module.link}', 'https://example.com/jellyfin.json');
-    expect(module.account!['token'], 'secret-token');
+    expect(module.link, 'https://example.com/jellyfin.json');
+    expect(module.values, {'baseUrl': jellyfin.address});
   });
 
   test('forgets what an app that was deleted has left in the Keychain',
       () async {
-    accounts.values['jellyfin'] = {'token': 'old'};
+    credentials.secrets['jellyfin'] = {'token': 'old'};
+    // Starumi 0.8.3 kept its modules elsewhere, and people can go back to it.
+    listings.hasOlderModules = true;
     await start();
-    expect(accounts.values, isEmpty);
+    expect(credentials.secrets, isNotEmpty);
+    listings.hasOlderModules = false;
+    await start();
+    expect(credentials.secrets, isEmpty);
   });
 
   test('leaves out what can\'t be read any more', () async {
     await addJellyfin();
-    final state = jsonDecode(store.text!) as Map<String, dynamic>;
-    (state['modules'] as List).add({'file': {'format': 'other'}});
-    state['choices'] = [
-      {'id': 'x'},
-      5,
-    ];
-    store.text = jsonEncode(state);
+    final state = jsonDecode(disk.text!) as Map<String, dynamic>;
+    (state['modules'] as List)
+      ..add({'module': {'format': 'other'}})
+      ..add(5);
+    state['showBindings'] = {'anilist:1': 5};
+    disk.text = jsonEncode(state);
     expect((await start()).modules, hasLength(1));
-    store.text = 'nonsense';
+    disk.text = 'nonsense';
     expect((await start()).modules, isEmpty);
+  });
+
+  test('says what is missing or wrong before a module is added', () async {
+    final module = exampleModule('jellyfin');
+    Matcher fails(Object message) => throwsA(isA<ModuleException>()
+        .having((failure) => failure.message, 'message', message));
+    await expectLater(modules.trySignIn(module, {'baseUrl': 'a.example'}),
+        fails('Fill in “API key”.'));
+    await expectLater(
+        modules.trySignIn(module, {'baseUrl': 'my server', 'token': 'a'}),
+        fails('Enter a valid web address.'));
+    await expectLater(
+        modules.trySignIn(module, {...entered(jellyfin), 'token': 'wrong'}),
+        fails('The server rejected the sign-in details.'));
+    jellyfin.instead = (request) => request.response
+      ..write('<html>')
+      ..close();
+    await expectLater(modules.trySignIn(module, entered(jellyfin)),
+        fails(contains('not in the way the module expects')));
+    expect(disk.text, isNull);
+    expect(credentials.secrets, isEmpty);
   });
 
   test('finds a show and gets the address of an episode', () async {
@@ -119,18 +143,21 @@ void main() {
     expect(search.source!.listing.episodes.keys, [1, 2, 3]);
     expect(modules.sources[1]!.module.id, 'jellyfin');
     final stream = await modules.play(frieren, 2);
-    expect('${stream.address}', contains('/Videos/e2/stream'));
-    await expectLater(modules.play(frieren, 9), throwsA(isA<ModuleFailure>()));
+    expect(stream.streamUrl, contains('/Videos/e2/stream'));
+    expect(stream.headers,
+        {'Authorization': 'MediaBrowser Token=secret-token'});
+    await expectLater(
+        modules.play(frieren, 9), throwsA(isA<ModuleException>()));
     await expectLater(modules.play(show(2, 'Something else'), 1),
-        throwsA(isA<ModuleFailure>()));
+        throwsA(isA<ModuleException>()));
   });
 
   test('knows a show that was played after a restart as well', () async {
     await addJellyfin();
     await modules.search(frieren);
-    expect(store.shows, isEmpty);
+    expect(listings.shows, isEmpty);
     await modules.play(frieren, 2);
-    expect(store.shows, [1]);
+    expect(listings.shows, [1]);
 
     modules = await start();
     final asked = jellyfin.asked.length;
@@ -155,10 +182,10 @@ void main() {
     // Both for those who were in the app all along and those who weren't.
     for (final before in [modules, await start()]) {
       modules = before;
-      expect('${(await modules.play(frieren, 1)).address}',
+      expect((await modules.play(frieren, 1)).streamUrl,
           contains('/Videos/new1/'));
       await expectLater(
-          modules.play(frieren, 2), throwsA(isA<ModuleFailure>()));
+          modules.play(frieren, 2), throwsA(isA<ModuleException>()));
     }
 
     // One that is off has nothing to play.
@@ -171,19 +198,19 @@ void main() {
     jellyfin.shows = [];
     await modules.search(frieren);
     expect(playable(1), isEmpty);
-    expect(store.shows, isEmpty);
+    expect(listings.shows, isEmpty);
   });
 
   test('looks for a show that is played without having been looked for',
       () async {
     await addJellyfin();
-    expect('${(await modules.play(frieren, 2)).address}', contains('/e2/'));
+    expect((await modules.play(frieren, 2)).streamUrl, contains('/e2/'));
     // One that isn't in the library any more is only looked for once more.
     jellyfin.missing = {'e3'};
     final asked = jellyfin.asked.length;
     await expectLater(
       modules.play(frieren, 3),
-      throwsA(isA<ModuleFailure>()
+      throwsA(isA<ModuleException>()
           .having((failure) => failure.isMissing, 'isMissing', isTrue)),
     );
     expect(jellyfin.asked.length - asked, lessThan(5));
@@ -191,8 +218,8 @@ void main() {
     await jellyfin.stop();
     await expectLater(
       modules.play(show(8, 'Something else'), 1),
-      throwsA(isA<ModuleFailure>().having((failure) => failure.message,
-          'message', contains('doesn\'t answer'))),
+      throwsA(isA<ModuleException>().having((failure) => failure.message,
+          'message', contains('Could not reach the server'))),
     );
     jellyfin = await FakeJellyfin.start();
   });
@@ -237,7 +264,7 @@ void main() {
     final search = await modules.search(frieren);
     expect(search.source!.module.id, 'jellyfin');
     expect(search.problems.single.$1.id, 'other');
-    expect(search.problems.single.$2.message, contains('doesn\'t answer'));
+    expect(search.problems.single.$2.message, contains('Could not reach the server'));
   });
 
   test('remembers what was chosen for a show', () async {
@@ -268,10 +295,10 @@ void main() {
 
     final module = modules.modules.single;
     final found = (await modules.candidates(module, cutie)).single;
-    expect(found.id, 'b');
+    expect(found.showId, 'b');
     expect(await modules.seasonsToChoose(cutie, module, found), {1: 3, 2: 3});
     final chosen = await modules.choose(cutie, module, found, season: 2);
-    expect(chosen.source!.listing.episodes[1]!.id, 'b2-1');
+    expect(chosen.source!.listing.episodes[1]!.episodeId, 'b2-1');
 
     modules = await start();
     expect((await modules.search(cutie)).source!.listing.season, 2);
@@ -292,7 +319,7 @@ void main() {
     expect(await modules.candidates(module, other), isEmpty);
     final [found] =
         await modules.candidates(module, other, title: 'no frieren');
-    expect(found.id, 's1');
+    expect(found.showId, 's1');
     expect(await modules.seasonsToChoose(other, module, found), isEmpty);
     // It could be the special that the library keeps with the show.
     expect(
@@ -305,7 +332,7 @@ void main() {
 
     jellyfin.episodes = {};
     await expectLater(modules.seasonsToChoose(other, module, found),
-        throwsA(isA<ModuleFailure>()));
+        throwsA(isA<ModuleException>()));
   });
 
   test('a show can be in none of them', () async {
@@ -333,26 +360,38 @@ void main() {
     expect(modules.modules.single.needsSignIn, isTrue);
     expect(modules.canPlay, isFalse);
 
-    await modules.signIn(modules.modules.single, entered(jellyfin));
+    await modules.signIn(
+        modules.modules.single, {...entered(jellyfin), 'token': 'another'});
     expect(modules.modules.single.isReady, isTrue);
     expect((await modules.search(frieren)).source, isNotNull);
 
     await modules.signOut(modules.modules.single);
-    expect(accounts.values, isEmpty);
+    expect(credentials.secrets, isEmpty);
+    expect(modules.modules.single.isSignedIn, isFalse);
     expect(modules.modules.single.needsSignIn, isTrue);
   });
 
   test('takes everything along when a module is deleted', () async {
     final module = await addJellyfin();
     await modules.choose(
-        frieren, module, const ModuleShow({'id': 's1', 'title': 'Frieren'}));
+      frieren,
+      module,
+      const RemoteShowMatch(
+        moduleId: 'jellyfin',
+        moduleName: 'Jellyfin',
+        showId: 's1',
+        title: 'Frieren',
+      ),
+    );
     await modules.play(frieren, 1);
-    expect(store.shows, [1]);
+    expect(listings.shows, [1]);
     await modules.remove(module);
-    expect(store.shows, isEmpty);
+    expect(listings.shows, isEmpty);
     expect(modules.modules, isEmpty);
-    expect(accounts.values, isEmpty);
-    expect(jsonDecode(store.text!)['choices'], isEmpty);
+    expect(credentials.secrets, isEmpty);
+    final kept = jsonDecode(disk.text!) as Map;
+    expect(kept['showBindings'], isEmpty);
+    expect(kept['nonSecretConfigs'], isEmpty);
   });
 
   test('takes a folder without seasons for the season it was chosen for',
@@ -377,21 +416,21 @@ void main() {
   test('says whether a module works', () async {
     final module = await addJellyfin();
     expect(await modules.test(module),
-        'It works, and has 4 episodes of “Frieren: Beyond Journey\'s End”');
+        'It works, and has 4 episodes of “Frieren: Beyond Journey\'s End”.');
     jellyfin.shows = [
       {'Id': 'f1', 'Name': 'Your Name.', 'Type': 'Movie'},
     ];
-    expect(await modules.test(module), 'It works, and has “Your Name.”');
+    expect(await modules.test(module), 'It works, and has “Your Name.”.');
     jellyfin.shows = [
       {'Id': 's1', 'Name': 'Another', 'Type': 'Series'},
     ];
     expect(await modules.test(module),
-        'It works, and has 4 episodes of “Another”');
+        'It works, and has 4 episodes of “Another”.');
     jellyfin.shows = [];
     expect(await modules.test(module),
-        'The server answers, but it has no shows yet');
+        'The server answers, but it found nothing to try.');
     await jellyfin.stop();
-    await expectLater(modules.test(module), throwsA(isA<ModuleFailure>()));
+    await expectLater(modules.test(module), throwsA(isA<ModuleException>()));
   });
 
   group('a newer version', () {
@@ -407,19 +446,19 @@ void main() {
     tearDown(() => files.close(force: true));
 
     Future<AddedModule> addFromLink() async {
-      file = exampleModule('jellyfin');
-      final found = await modules
-          .open(Uri.parse('http://127.0.0.1:${files.port}/jellyfin.json'));
-      await modules.add(found as FoundModule,
-          account: await modules.trySignIn(found.module, entered(jellyfin)));
+      file = exampleFile('jellyfin');
+      final module = await modules.open('127.0.0.1:${files.port}/module.json')
+          as StarumiModule;
+      await modules.add(module,
+          signIn: await modules.trySignIn(module, entered(jellyfin)));
       return modules.modules.single;
     }
 
     test('is offered and keeps the sign-in', () async {
       final module = await addFromLink();
-      file = {...exampleModule('jellyfin'), 'version': '1.1', 'name': 'New'};
+      file = {...exampleFile('jellyfin'), 'version': '1.1', 'name': 'New'};
       await modules.lookForUpdates();
-      expect(modules.updates['jellyfin']!.module.version, '1.1');
+      expect(modules.updates['jellyfin']!.version, '1.1');
       // Nothing changes before somebody says so.
       expect(modules.modules.single.name, 'Jellyfin');
       await modules.update(module);
@@ -431,36 +470,94 @@ void main() {
     test('that goes to another server doesn\'t get the sign-in', () async {
       final module = await addFromLink();
       file = {
-        ...exampleModule('jellyfin'),
+        ...exampleFile('jellyfin'),
         'version': '2',
-        'baseUrl': 'https://example.com',
+        'source': {'defaultBaseUrl': 'https://example.com'},
       };
       await modules.lookForUpdates();
       await modules.update(module);
       expect(modules.modules.single.needsSignIn, isTrue);
-      expect(accounts.values, isEmpty);
+      expect(credentials.secrets, isEmpty);
     });
 
     test('isn\'t offered when it is the same or another module', () async {
       await addFromLink();
       await modules.lookForUpdates();
       expect(modules.updates, isEmpty);
-      file = {...exampleModule('jellyfin'), 'version': '3', 'id': 'other'};
+      file = {...exampleFile('jellyfin'), 'version': '3', 'id': 'other'};
       modules = await start();
       await modules.lookForUpdates();
       expect(modules.updates, isEmpty);
     });
   });
 
+  test('a module that is added again gets nothing of the one before', () async {
+    await modules.setOn(await addJellyfin(), false);
+    await modules.add(exampleModule('jellyfin', changes: {
+      'source': {'defaultBaseUrl': 'https://example.com'},
+    }));
+    expect(credentials.secrets, isEmpty);
+    final module = modules.modules.single;
+    expect((module.isOn, module.needsSignIn), (false, true));
+    expect(module.values, isEmpty);
+  });
+
+  test('adds what a list has, in its order', () async {
+    final files = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => files.close(force: true));
+    files.listen((request) {
+      final name = request.uri.pathSegments.last;
+      final file = switch (name) {
+        'list.json' => {
+            'name': 'Mine',
+            'author': 'Me',
+            'modules': [
+              for (final id in ['a', 'gone', 'other', 'b'])
+                {'id': id, 'name': id.toUpperCase(), 'url': '$id.json'},
+              {'name': 'Without an id', 'url': 'c.json'},
+            ],
+          },
+        'gone.json' => null,
+        'other.json' => {...exampleFile('jellyfin'), 'id': 'another'},
+        _ => {...exampleFile('jellyfin'), 'id': name.split('.').first},
+      };
+      request.response
+        ..statusCode = file == null ? HttpStatus.notFound : HttpStatus.ok
+        ..write(jsonEncode(file))
+        ..close();
+    });
+    final list = await modules.open('127.0.0.1:${files.port}/list.json')
+        as ModuleRepositoryManifest;
+    expect((list.name, list.modules.length), ('Mine', 5));
+    final problems = await modules.addAll(list);
+    expect(modules.modules.map((module) => module.id), ['a', 'b', 'c']);
+    expect({
+      for (final MapEntry(:key, :value) in problems.entries)
+        key.id: value.message,
+    }, {
+      'gone': 'There is nothing at this address.',
+      'other': 'The list calls it “other”, but it is “another”.',
+    });
+    expect([for (final entry in list.modules) modules.has(entry)],
+        [true, false, false, true, true]);
+    // The second time there is nothing left to add.
+    expect(await modules.addAll(list), hasLength(2));
+    expect(modules.modules, hasLength(3));
+  });
+
   test('keeps lists of modules', () async {
-    final address = Uri.parse('https://example.com/list.json');
-    ModuleRepository list(String name) =>
-        ModuleRepository(address: address, name: name, author: '', modules: []);
-    await modules.addRepository(list('Old'));
-    await modules.addRepository(list('New'));
+    ModuleRepositoryManifest list(String name, {String? url}) =>
+        ModuleRepositoryManifest(
+            url: url, name: name, author: 'Me', modules: const []);
+    const url = 'https://example.com/list.json';
+    await modules.addRepository(list('Old', url: url));
+    await modules.addRepository(list('New', url: url));
+    // There is no way back to one from a file.
+    await modules.addRepository(list('File'));
     modules = await start();
-    expect(modules.repositories.single.name, 'New');
-    await modules.removeRepository(modules.repositories.single);
+    expect(modules.repositories.map((list) => (list.name, list.author)),
+        [('New', 'Me')]);
+    await modules.removeRepository(url);
     expect((await start()).repositories, isEmpty);
   });
 }

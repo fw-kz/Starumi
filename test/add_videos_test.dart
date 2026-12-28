@@ -25,8 +25,10 @@ void main() {
   late _Picker picker;
   late _Server server;
   late _Videos videos;
-  final modules =
-      ModulesController(store: FakeStore(), accounts: FakeAccounts());
+  final modules = ModulesController(
+      openStore: FakeDisk().open,
+      credentials: FakeCredentials(),
+      listings: FakeListings());
   /// What the sheet has returned. Null while it is open.
   List<int>? added;
   var showId = 0;
@@ -41,6 +43,7 @@ void main() {
     DioFactory.apiDio.httpClientAdapter = _Server(const {
       'content-type': 'application/json',
     }, '{"episodes": {"4": {"title": {"en": "The Land Where Souls Rest"}}}}');
+    await modules.init();
   });
 
   setUp(() {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'module_trust.dart';
+
 class ModuleSourceSpec {
   const ModuleSourceSpec({
     this.defaultBaseUrl = '',
@@ -40,19 +42,29 @@ class ModuleAuthField {
     required this.label,
     this.secret = false,
     this.required = false,
+    this.help = '',
   });
+
+  /// What the address of the server is called.
+  static const baseUrl = 'baseUrl';
 
   final String key;
   final String label;
   final bool secret;
   final bool required;
 
+  /// Where people find it, if the module says that.
+  final String help;
+
   factory ModuleAuthField.fromJson(Map<String, dynamic> json) {
+    final key = (json['key'] as String? ?? '').trim();
+    final label = (json['label'] as String? ?? '').trim();
     return ModuleAuthField(
-      key: (json['key'] as String? ?? '').trim(),
-      label: (json['label'] as String? ?? '').trim(),
+      key: key,
+      label: label.isEmpty ? key : label,
       secret: json['secret'] == true,
       required: json['required'] == true,
+      help: json['help'] is String ? (json['help'] as String).trim() : '',
     );
   }
 
@@ -61,6 +73,7 @@ class ModuleAuthField {
         'label': label,
         'secret': secret,
         'required': required,
+        if (help.isNotEmpty) 'help': help,
       };
 }
 
@@ -115,7 +128,7 @@ class ModuleAuthSpec {
       fields: rawFields
           .whereType<Map<String, dynamic>>()
           .map(ModuleAuthField.fromJson)
-          .where((f) => f.key.isNotEmpty)
+          .where((f) => f.key.isNotEmpty && !ModuleTrust.reserves(f.key))
           .toList(),
       inject: rawInject is Map<String, dynamic>
           ? ModuleAuthInject.fromJson(rawInject)
@@ -222,6 +235,31 @@ class StarumiModule {
   final ModuleAuthSpec auth;
   final ModuleRequests requests;
   final String? sourceUrl;
+
+  /// What to ask for before the first request. The address of the server is
+  /// part of it when the module doesn't know one, and never when it is fixed.
+  List<ModuleAuthField> get askedFields {
+    const address = ModuleAuthField.baseUrl;
+    final isKnown = source.defaultBaseUrl.isNotEmpty;
+    return [
+      if (!isKnown && !auth.fields.any((field) => field.key == address))
+        const ModuleAuthField(
+          key: address,
+          label: 'Server address',
+          required: true,
+        ),
+      for (final field in auth.fields)
+        if (field.key != address)
+          field
+        else if (!isKnown || source.allowCustomBaseUrl)
+          ModuleAuthField(
+            key: address,
+            label: field.label,
+            required: !isKnown || field.required,
+            help: field.help,
+          ),
+    ];
+  }
 
   factory StarumiModule.fromJson(
     Map<String, dynamic> json, {
@@ -348,11 +386,14 @@ class ModuleRepoEntry {
   final String version;
   final String author;
 
-  factory ModuleRepoEntry.fromJson(Map<String, dynamic> json) {
+  /// The file of a module is often beside the [list], and its address only says
+  /// how to get there.
+  factory ModuleRepoEntry.fromJson(Map<String, dynamic> json, {Uri? list}) {
+    final url = (json['url'] as String? ?? '').trim();
     return ModuleRepoEntry(
       id: (json['id'] as String? ?? '').trim(),
       name: (json['name'] as String? ?? '').trim(),
-      url: (json['url'] as String? ?? '').trim(),
+      url: url.isEmpty || list == null ? url : list.resolve(url).toString(),
       version: (json['version'] as String? ?? '').trim(),
       author: (json['author'] as String? ?? '').trim(),
     );
@@ -364,22 +405,34 @@ class ModuleRepositoryManifest {
     required this.name,
     required this.author,
     required this.modules,
+    this.url,
   });
 
   final String name;
   final String author;
   final List<ModuleRepoEntry> modules;
 
-  factory ModuleRepositoryManifest.fromJson(Map<String, dynamic> json) {
+  /// Where the list is. Null for one from a file.
+  final String? url;
+
+  static bool isOne(Map<String, dynamic> json) =>
+      json['modules'] is List && json['requests'] == null;
+
+  factory ModuleRepositoryManifest.fromJson(
+    Map<String, dynamic> json, {
+    String? url,
+  }) {
     final rawList = json['modules'] as List<dynamic>? ?? const [];
+    final list = url == null ? null : Uri.parse(url);
     return ModuleRepositoryManifest(
       name: (json['name'] as String? ?? 'Repository').trim(),
       author: (json['author'] as String? ?? 'Unknown').trim(),
       modules: rawList
           .whereType<Map<String, dynamic>>()
-          .map(ModuleRepoEntry.fromJson)
+          .map((entry) => ModuleRepoEntry.fromJson(entry, list: list))
           .where((e) => e.url.isNotEmpty && e.name.isNotEmpty)
           .toList(),
+      url: url,
     );
   }
 }
@@ -390,14 +443,44 @@ class RemoteShowMatch {
     required this.moduleName,
     required this.showId,
     required this.title,
+    this.originalTitle = '',
     this.year,
   });
+
+  /// Null for what was stored in a way that can't be read any more.
+  static RemoteShowMatch? fromJson(Object? json) => switch (json) {
+        {
+          'moduleId': final String moduleId,
+          'moduleName': final String moduleName,
+          'showId': final String showId,
+          'title': final String title,
+        } =>
+          RemoteShowMatch(
+            moduleId: moduleId,
+            moduleName: moduleName,
+            showId: showId,
+            title: title,
+            originalTitle: '${json['originalTitle'] ?? ''}',
+            year: json['year'] is int ? json['year'] as int : null,
+          ),
+        _ => null,
+      };
 
   final String moduleId;
   final String moduleName;
   final String showId;
   final String title;
+  final String originalTitle;
   final int? year;
+
+  Map<String, dynamic> toJson() => {
+        'moduleId': moduleId,
+        'moduleName': moduleName,
+        'showId': showId,
+        'title': title,
+        if (originalTitle.isNotEmpty) 'originalTitle': originalTitle,
+        'year': ?year,
+      };
 }
 
 class RemoteEpisodeItem {
@@ -406,12 +489,39 @@ class RemoteEpisodeItem {
     required this.title,
     this.season,
     this.episodeNumber,
+    this.aired,
   });
+
+  /// Null for what was stored in a way that can't be read any more.
+  static RemoteEpisodeItem? fromJson(Object? json) => switch (json) {
+        {'episodeId': final String episodeId, 'title': final String title} =>
+          RemoteEpisodeItem(
+            episodeId: episodeId,
+            title: title,
+            season: json['season'] is int ? json['season'] as int : null,
+            episodeNumber: json['episode'] is int ? json['episode'] as int : null,
+            aired: DateTime.tryParse('${json['aired'] ?? ''}'),
+          ),
+        _ => null,
+      };
 
   final String episodeId;
   final String title;
+
+  /// Null when the library has no seasons. The specials are season 0.
   final int? season;
+
+  /// As the library counts, which may start over with each season or not.
   final int? episodeNumber;
+  final DateTime? aired;
+
+  Map<String, dynamic> toJson() => {
+        'episodeId': episodeId,
+        'title': title,
+        'season': ?season,
+        'episode': ?episodeNumber,
+        'aired': ?aired?.toIso8601String(),
+      };
 }
 
 class ModuleSubtitleTrack {

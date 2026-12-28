@@ -14,7 +14,7 @@ import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/videos/playable_episode.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
+import 'package:kazumi/services/modules/module_models.dart';
 import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -214,7 +214,7 @@ void main() {
           video(12, status: DownloadStatus.downloading),
           PlayableEpisode(13,
               module: AddedModule(
-                  ModuleDefinition.read(exampleModule('jellyfin')))),
+                  InstalledModuleState(module: exampleModule('jellyfin')))),
         ],
         playing: 7,
       );

@@ -10,8 +10,9 @@ import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:kazumi/services/modules/module_client.dart' show ModuleStream;
-import 'package:kazumi/services/modules/module_server.dart' show ModuleFailure;
+import 'package:kazumi/services/modules/module_error.dart';
+import 'package:kazumi/services/modules/module_models.dart'
+    show ResolvedModuleStream;
 import 'package:kazumi/modules/bangumi/episode_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/comments/comment_response.dart';
@@ -220,13 +221,13 @@ abstract class _VideoPageController with Store implements Disposable {
         final stream = await modulesController.play(bangumiItem, episode);
         if (session.isStale) return;
         KazumiLogger().i('VideoPageController: changed to episode $episode, '
-            'from ${stream.address.host}');
+            'from ${Uri.parse(stream.streamUrl).host}');
         playback = _playbackOf(
           episode,
-          address: '${stream.address}',
+          address: stream.streamUrl,
           stream: stream,
         );
-      } on ModuleFailure catch (failure) {
+      } on ModuleException catch (failure) {
         if (session.isActive) _failLoading(failure.message);
         return;
       }
@@ -249,7 +250,7 @@ abstract class _VideoPageController with Store implements Disposable {
     required String address,
     bool isFile = false,
     String? subtitleFolder,
-    ModuleStream? stream,
+    ResolvedModuleStream? stream,
   }) =>
       PlaybackInitParams(
         videoUrl: address,

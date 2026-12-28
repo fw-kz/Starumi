@@ -12,11 +12,11 @@ import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
-import 'package:kazumi/services/modules/module_link.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_error.dart';
+import 'package:kazumi/services/modules/module_models.dart';
+import 'package:kazumi/services/modules/module_repository.dart';
+import 'package:kazumi/services/modules/module_trust.dart';
 import 'package:kazumi/services/video_files.dart';
-import 'package:kazumi/services/video_link.dart';
 
 /// Asks for a module, or a list of them, and adds it.
 Future<void> showAddModule(BuildContext context, ModulesController modules) =>
@@ -26,7 +26,7 @@ Future<void> showAddModule(BuildContext context, ModulesController modules) =>
 Future<void> showRepository(
   BuildContext context,
   ModulesController modules,
-  AddedRepository repository,
+  SavedRepository repository,
 ) =>
     showPaneSheet(
         context, _RepositoryPage(modules: modules, repository: repository));
@@ -40,8 +40,8 @@ Future<void> showModuleSignIn(
     showPaneSheet(
       context,
       SignInPage(
-        module: module.definition,
-        known: module.account ?? const {},
+        module: module.module,
+        known: module.values,
         onSignIn: (entered, trust) =>
             modules.signIn(module, entered, trust: trust),
       ),
@@ -83,15 +83,8 @@ class _AddModulePageState extends State<AddModulePage> {
   }
 
   Future<void> _openLink() async {
-    final text = _text.text;
-    final address = VideoLink.read(text);
-    if (address == null) {
-      setState(() => _problem = 'Enter an address that starts with https://');
-      return;
-    }
     _focus.unfocus();
-    await _open(
-        () => widget.modules.open(address, isGuess: !text.contains('://')));
+    await _open(() => widget.modules.open(_text.text));
   }
 
   Future<void> _openFile() => _open(() async {
@@ -102,15 +95,16 @@ class _AddModulePageState extends State<AddModulePage> {
         try {
           // Something else was chosen. It could be a whole video.
           if (await file.length() > 1024 * 1024) {
-            throw const ModuleFailure('This file isn\'t a module for Starumi');
+            throw const ModuleException(
+                'This file isn\'t a module for Starumi.');
           }
-          return await ModuleLink.read(await file.readAsBytes());
+          return await widget.modules.read(await file.readAsBytes());
         } finally {
           unawaited(VideoFiles.forget([file]));
         }
       });
 
-  Future<void> _open(Future<FoundFile?> Function() read) async {
+  Future<void> _open(Future<Object?> Function() read) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -121,23 +115,21 @@ class _AddModulePageState extends State<AddModulePage> {
       final found = await read();
       if (!mounted) return;
       switch (found) {
-        case null:
-          break;
-        case final FoundModule found:
+        case final StarumiModule module:
           PaneNavigator.of(context)
-              .push(_PreviewPage(modules: widget.modules, found: found));
-        case FoundRepository(:final repository):
-          await widget.modules.addRepository(repository);
+              .push(_PreviewPage(modules: widget.modules, module: module));
+        case final ModuleRepositoryManifest list:
+          await widget.modules.addRepository(list);
           if (!mounted) return;
           PaneNavigator.of(context)
-              .push(_RepositoryPage(modules: widget.modules, open: repository));
+              .push(_RepositoryPage(modules: widget.modules, open: list));
       }
-    } on ModuleFailure catch (failure) {
+    } on ModuleException catch (failure) {
       problem = failure.message;
     } catch (e, stackTrace) {
       KazumiLogger().e('AddModulePage: failed to read a module',
           error: e, stackTrace: stackTrace);
-      problem = 'Couldn\'t read it. Try again';
+      problem = 'Couldn\'t read it. Try again.';
     }
     if (!mounted) return;
     setState(() {
@@ -255,10 +247,10 @@ class _KeyboardSpace extends StatelessWidget {
 
 /// Says what a module is before it is added.
 class _PreviewPage extends StatefulWidget {
-  const _PreviewPage({required this.modules, required this.found});
+  const _PreviewPage({required this.modules, required this.module});
 
   final ModulesController modules;
-  final FoundModule found;
+  final StarumiModule module;
 
   @override
   State<_PreviewPage> createState() => _PreviewPageState();
@@ -267,24 +259,24 @@ class _PreviewPage extends StatefulWidget {
 class _PreviewPageState extends State<_PreviewPage> {
   bool _busy = false;
 
-  ModuleDefinition get _module => widget.found.module;
+  StarumiModule get _module => widget.module;
 
-  Future<void> _add([Map<String, String>? account]) async {
-    await widget.modules.add(widget.found, account: account);
+  Future<void> _add([SignIn? signIn]) async {
+    await widget.modules.add(_module, signIn: signIn);
     if (!mounted) return;
     KazumiDialog.showToast(message: 'Added ${_module.name}');
     PaneNavigator.of(context).close();
   }
 
   void _goOn() {
-    if (!_module.needsSignIn) {
+    if (_module.askedFields.isEmpty) {
       setState(() => _busy = true);
       unawaited(_add());
       return;
     }
     PaneNavigator.of(context).push(SignInPage(
       module: _module,
-      known: widget.modules.moduleWith(_module.id)?.account ?? const {},
+      known: widget.modules.moduleWith(_module.id)?.values ?? const {},
       onSignIn: (entered, trust) async => _add(
           await widget.modules.trySignIn(_module, entered, trust: trust)),
       closes: false,
@@ -293,29 +285,30 @@ class _PreviewPageState extends State<_PreviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final known = widget.modules.moduleWith(_module.id);
+    final fields = _module.askedFields;
+    final host = Uri.tryParse(_module.source.defaultBaseUrl)?.host ?? '';
     return PanePage(
       title: _module.name,
       children: [
-        if (_module.description.isNotEmpty) PaneNote(_module.description),
         PaneSection(
           children: [
-            _FactRow('Plays from', _module.host ?? _module.server),
-            if (_module.fields.isNotEmpty)
-              _FactRow('Asks for',
-                  _module.fields.map((field) => field.label).join(', ')),
+            _FactRow('Plays from', host.isEmpty ? 'Your own server' : host),
+            if (fields.isNotEmpty)
+              _FactRow(
+                  'Asks for', fields.map((field) => field.label).join(', ')),
             _FactRow('Made by', _module.author),
             _FactRow('Version', _module.version),
           ],
         ),
-        PaneNote(_module.fields.isEmpty
+        PaneNote(fields.isEmpty
             ? 'Its server learns which shows you open in Starumi.'
-            : 'What you enter goes to that server, and your iPhone keeps it '
-                'in its Keychain. The server learns which shows you open.'),
+            : 'What you enter only goes to that server, and your iPhone keeps '
+                'passwords and keys in its Keychain. The server learns which '
+                'shows you open.'),
         PaneAction(
-          label: _module.needsSignIn
+          label: fields.isNotEmpty
               ? 'Continue'
-              : known == null
+              : widget.modules.moduleWith(_module.id) == null
                   ? 'Add module'
                   : 'Replace module',
           busy: _busy,
@@ -374,9 +367,9 @@ class SignInPage extends StatefulWidget {
     this.closes = true,
   });
 
-  final ModuleDefinition module;
+  final StarumiModule module;
 
-  /// What was entered the last time.
+  /// What was entered the last time, without the secrets.
   final Map<String, String> known;
 
   /// Fails when the server doesn't accept what was entered.
@@ -391,12 +384,11 @@ class SignInPage extends StatefulWidget {
 }
 
 class _SignInPageState extends State<SignInPage> {
+  late final _fields = widget.module.askedFields;
   late final _texts = {
-    for (final field in widget.module.fields)
+    for (final field in _fields)
       field.key: TextEditingController(
-        text: field.isSecret
-            ? ''
-            : widget.known[field.key] ?? field.initial,
+        text: field.secret ? '' : widget.known[field.key] ?? '',
       ),
   };
   bool _busy = false;
@@ -418,8 +410,12 @@ class _SignInPageState extends State<SignInPage> {
     super.dispose();
   }
 
-  bool get _isComplete => widget.module.fields.every((field) =>
-      !field.isRequired || _texts[field.key]!.text.trim().isNotEmpty);
+  /// Some modules only want to know where the server is.
+  late final _hasAccount =
+      _fields.any((field) => field.key != ModuleAuthField.baseUrl);
+
+  bool get _isComplete => _fields.every((field) =>
+      !field.required || _texts[field.key]!.text.trim().isNotEmpty);
 
   Future<void> _signIn([ModuleTrust? trust]) async {
     if (_busy || !_isComplete) return;
@@ -438,12 +434,12 @@ class _SignInPageState extends State<SignInPage> {
       setState(() => _busy = false);
       if (await _isFineWith(doubt)) return _signIn(doubt.trust);
       problem = doubt.message;
-    } on ModuleFailure catch (failure) {
+    } on ModuleException catch (failure) {
       problem = failure.message;
     } catch (e, stackTrace) {
       KazumiLogger().e('SignInPage: failed to sign in',
           error: e, stackTrace: stackTrace);
-      problem = 'Couldn\'t sign in. Try again';
+      problem = 'Couldn\'t sign in. Try again.';
     }
     if (!mounted) return;
     setState(() {
@@ -457,8 +453,8 @@ class _SignInPageState extends State<SignInPage> {
         ? (
             'Connect without encryption?',
             '${doubt.host} doesn\'t use https. Others on the way to it, such as '
-                'in a public Wi-Fi, could read your password and see what you '
-                'watch.',
+                'in a public Wi-Fi, could read how you sign in and see what '
+                'you watch.',
             'Connect',
           )
         : (
@@ -493,7 +489,7 @@ class _SignInPageState extends State<SignInPage> {
     final scaler = MediaQuery.textScalerOf(context);
     final style = Theme.of(context).textTheme.bodyLarge;
     var width = scaler.scale(92);
-    for (final field in widget.module.fields) {
+    for (final field in _fields) {
       final name = TextPainter(
         text: TextSpan(text: field.label, style: style),
         textDirection: TextDirection.ltr,
@@ -507,27 +503,26 @@ class _SignInPageState extends State<SignInPage> {
 
   @override
   Widget build(BuildContext context) {
-    final fields = widget.module.fields;
     final nameWidth = _nameWidth(context);
     final help = [
-      for (final field in fields)
+      for (final field in _fields)
         if (field.help.isNotEmpty) field.help,
     ].join(' ');
     return PanePage(
-      title: widget.module.signIn == null
-          ? widget.module.name
-          : 'Sign in to ${widget.module.name}',
+      title: _hasAccount
+          ? 'Sign in to ${widget.module.name}'
+          : widget.module.name,
       children: [
         AutofillGroup(
           child: PaneSection(
             children: [
-              for (final (i, field) in fields.indexed)
+              for (final (i, field) in _fields.indexed)
                 _SignInRow(
                   field: field,
                   nameWidth: nameWidth,
                   controller: _texts[field.key]!,
                   enabled: !_busy,
-                  isLast: i == fields.length - 1,
+                  isLast: i == _fields.length - 1,
                   onDone: _signIn,
                 ),
             ],
@@ -538,7 +533,7 @@ class _SignInPageState extends State<SignInPage> {
         else if (help.isNotEmpty)
           PaneNote(help),
         PaneAction(
-          label: widget.module.signIn == null ? 'Connect' : 'Sign in',
+          label: _hasAccount ? 'Sign in' : 'Connect',
           busy: _busy,
           onPressed: _isComplete ? _signIn : null,
         ),
@@ -558,7 +553,7 @@ class _SignInRow extends StatelessWidget {
     required this.onDone,
   });
 
-  final SignInField field;
+  final ModuleAuthField field;
 
   /// The same for all, so that what people type stands in one column.
   final double nameWidth;
@@ -594,23 +589,23 @@ class _SignInRow extends StatelessWidget {
             child: TextField(
               controller: controller,
               enabled: enabled,
-              obscureText: field.isSecret,
+              obscureText: field.secret,
               autocorrect: false,
               enableSuggestions: false,
-              keyboardType: field.type == SignInFieldType.url
+              keyboardType: field.key == ModuleAuthField.baseUrl
                   ? TextInputType.url
                   : TextInputType.text,
               textInputAction:
                   isLast ? TextInputAction.done : TextInputAction.next,
-              autofillHints: switch (field.type) {
-                SignInFieldType.password => const [AutofillHints.password],
-                SignInFieldType.text => const [AutofillHints.username],
-                _ => null,
+              autofillHints: switch (field) {
+                ModuleAuthField(secret: true) => const [AutofillHints.password],
+                ModuleAuthField(key: ModuleAuthField.baseUrl) => null,
+                _ => const [AutofillHints.username],
               },
               onSubmitted: isLast ? (_) => onDone() : null,
               style: style,
               decoration: InputDecoration(
-                hintText: field.isRequired ? 'Required' : 'Optional',
+                hintText: field.required ? 'Required' : 'Optional',
                 hintStyle: style?.copyWith(
                     color: colors.onSurfaceVariant.withValues(alpha: 0.6)),
                 border: InputBorder.none,
@@ -633,19 +628,19 @@ class _RepositoryPage extends StatefulWidget {
   final ModulesController modules;
 
   /// Null when it has to be read first.
-  final ModuleRepository? open;
-  final AddedRepository? repository;
+  final ModuleRepositoryManifest? open;
+  final SavedRepository? repository;
 
   @override
   State<_RepositoryPage> createState() => _RepositoryPageState();
 }
 
 class _RepositoryPageState extends State<_RepositoryPage> {
-  late ModuleRepository? _list = widget.open;
+  late ModuleRepositoryManifest? _list = widget.open;
   String? _problem;
 
   /// The one that is being read.
-  RepositoryEntry? _opening;
+  ModuleRepoEntry? _opening;
   bool _isAddingAll = false;
 
   @override
@@ -657,19 +652,14 @@ class _RepositoryPageState extends State<_RepositoryPage> {
   Future<void> _read() async {
     setState(() => _problem = null);
     try {
-      final found = await widget.modules.open(widget.repository!.address);
-      if (!mounted) return;
-      setState(() => switch (found) {
-            FoundRepository(:final repository) => _list = repository,
-            FoundModule() =>
-              _problem = 'There is no list at its address any more',
-          });
-    } on ModuleFailure catch (failure) {
+      final list = await widget.modules.openRepository(widget.repository!);
+      if (mounted) setState(() => _list = list);
+    } on ModuleException catch (failure) {
       if (mounted) setState(() => _problem = failure.message);
     }
   }
 
-  Future<void> _openEntry(RepositoryEntry entry) async {
+  Future<void> _openEntry(ModuleRepoEntry entry) async {
     if (_opening != null || _isAddingAll) return;
     setState(() {
       _opening = entry;
@@ -677,11 +667,11 @@ class _RepositoryPageState extends State<_RepositoryPage> {
     });
     String? problem;
     try {
-      final found = await widget.modules.openEntry(entry);
+      final module = await widget.modules.openEntry(entry);
       if (!mounted) return;
       PaneNavigator.of(context)
-          .push(_PreviewPage(modules: widget.modules, found: found));
-    } on ModuleFailure catch (failure) {
+          .push(_PreviewPage(modules: widget.modules, module: module));
+    } on ModuleException catch (failure) {
       problem = failure.message;
     }
     if (!mounted) return;
@@ -691,7 +681,7 @@ class _RepositoryPageState extends State<_RepositoryPage> {
     });
   }
 
-  Future<void> _addAll(ModuleRepository list) async {
+  Future<void> _addAll(ModuleRepositoryManifest list) async {
     if (_opening != null || _isAddingAll) return;
     setState(() {
       _isAddingAll = true;
@@ -707,27 +697,32 @@ class _RepositoryPageState extends State<_RepositoryPage> {
           'Couldn\'t add ${key.name}. $value',
         final all => 'Couldn\'t add '
             '${all.map((problem) => problem.key.name).join(', ')}. '
-            'Tap one to see why',
+            'Tap one to see why.',
       };
     });
   }
 
-  Future<void> _remove() async {
-    final address = _list?.address ?? widget.repository!.address;
-    for (final repository in widget.modules.repositories.toList()) {
-      if (repository.address == address) {
-        await widget.modules.removeRepository(repository);
-      }
-    }
+  /// Where the list is. Null for one from a file, which isn't kept.
+  String? get _url => widget.repository?.url ?? _list?.url;
+
+  Future<void> _remove(String url) async {
+    await widget.modules.removeRepository(url);
     if (mounted) PaneNavigator.of(context).close();
   }
+
+  static String? _detailOf(ModuleRepoEntry entry) => switch (entry) {
+        ModuleRepoEntry(version: '', author: '') => null,
+        ModuleRepoEntry(author: '') => 'Version ${entry.version}',
+        ModuleRepoEntry(version: '') => 'By ${entry.author}',
+        _ => 'Version ${entry.version} by ${entry.author}',
+      };
 
   @override
   Widget build(BuildContext context) {
     final list = _list;
     final left = [
-      for (final entry in list?.modules ?? const <RepositoryEntry>[])
-        if (widget.modules.moduleWith(entry.id) == null) entry,
+      for (final entry in list?.modules ?? const <ModuleRepoEntry>[])
+        if (!widget.modules.has(entry)) entry,
     ];
     return PanePage(
       title: list?.name ?? widget.repository!.name,
@@ -738,7 +733,7 @@ class _RepositoryPageState extends State<_RepositoryPage> {
               for (final entry in list.modules)
                 PaneRow(
                   title: entry.name,
-                  detail: entry.description.isEmpty ? null : entry.description,
+                  detail: _detailOf(entry),
                   note: left.contains(entry) ? null : 'Added',
                   trailing: _opening == entry
                       ? const CupertinoActivityIndicator()
@@ -769,15 +764,16 @@ class _RepositoryPageState extends State<_RepositoryPage> {
           const PaneNote('Those that need it ask you to sign in on their own '
               'page. Their servers learn which shows you open.'),
         ],
-        PaneSection(
-          children: [
-            PaneRow(
-              icon: SF.trash,
-              title: 'Remove this list',
-              onPressed: () => unawaited(_remove()),
-            ),
-          ],
-        ),
+        if (_url case final url?)
+          PaneSection(
+            children: [
+              PaneRow(
+                icon: SF.trash,
+                title: 'Remove this list',
+                onPressed: () => unawaited(_remove(url)),
+              ),
+            ],
+          ),
       ],
     );
   }

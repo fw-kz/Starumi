@@ -1,6 +1,4 @@
 {
-  "format": "starumi.repository",
-  "formatVersion": 1,
   "name": "Starumi examples",
   "author": "Starumi",
   "modules": [
@@ -8,22 +6,15 @@
       "id": "jellyfin",
       "name": "Jellyfin",
       "version": "1.0",
-      "description": "Plays the shows and films on your Jellyfin server.",
+      "author": "Starumi",
       "url": "jellyfin.json"
     },
     {
       "id": "emby",
       "name": "Emby",
       "version": "1.0",
-      "description": "Plays the shows and films on your Emby server.",
+      "author": "Starumi",
       "url": "emby.json"
-    },
-    {
-      "id": "folder",
-      "name": "Folder on a computer",
-      "version": "1.0",
-      "description": "Plays the videos in a folder that a computer shares with Caddy.",
-      "url": "folder.json"
     }
   ]
 }

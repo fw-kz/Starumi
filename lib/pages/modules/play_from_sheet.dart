@@ -7,8 +7,8 @@ import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:kazumi/services/modules/module_client.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_error.dart';
+import 'package:kazumi/services/modules/module_models.dart';
 
 /// Asks which show of the modules [show] is.
 Future<void> showPlayFrom(
@@ -41,11 +41,12 @@ class _PlayFromPageState extends State<PlayFromPage> {
   ];
 
   /// By the id of the module. One that is still looking isn't there.
-  var _answers = <String, ({List<ModuleShow> shows, String? problem})>{};
+  var _answers =
+      <String, ({List<RemoteShowMatch> shows, String? problem})>{};
   Object _search = Object();
 
   /// The one whose episodes are being looked at.
-  ModuleShow? _opening;
+  RemoteShowMatch? _opening;
   String? _problem;
 
   @override
@@ -69,12 +70,12 @@ class _PlayFromPageState extends State<PlayFromPage> {
     });
     for (final module in _asked) {
       unawaited(() async {
-        List<ModuleShow> shows = const [];
+        List<RemoteShowMatch> shows = const [];
         String? problem;
         try {
           shows = await widget.modules
               .candidates(module, widget.show, title: title);
-        } on ModuleFailure catch (failure) {
+        } on ModuleException catch (failure) {
           problem = failure.message;
         }
         if (!mounted || search != _search) return;
@@ -89,7 +90,7 @@ class _PlayFromPageState extends State<PlayFromPage> {
     _lookFor(text.trim());
   }
 
-  Future<void> _open(AddedModule module, ModuleShow found) async {
+  Future<void> _open(AddedModule module, RemoteShowMatch found) async {
     if (_opening != null) return;
     _focus.unfocus();
     setState(() {
@@ -111,7 +112,7 @@ class _PlayFromPageState extends State<PlayFromPage> {
               .choose(widget.show, module, found, season: season)),
         ));
       }
-    } on ModuleFailure catch (failure) {
+    } on ModuleException catch (failure) {
       problem = failure.message;
     }
     if (!mounted) return;
@@ -186,7 +187,7 @@ class _PlayFromPageState extends State<PlayFromPage> {
                     ? const CupertinoActivityIndicator()
                     : null,
                 selected: current?.module.id == module.id &&
-                    current?.listing.show.id == found.id,
+                    current?.listing.show.showId == found.showId,
                 onPressed: () => unawaited(_open(module, found)),
               ),
           ],
@@ -206,7 +207,7 @@ class _SeasonPage extends StatefulWidget {
     required this.onChosen,
   });
 
-  final ModuleShow found;
+  final RemoteShowMatch found;
 
   /// How many episodes each of them has.
   final Map<int?, int> seasons;

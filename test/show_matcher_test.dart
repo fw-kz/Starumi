@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
-import 'package:kazumi/services/modules/module_client.dart';
+import 'package:kazumi/services/modules/module_models.dart';
 import 'package:kazumi/services/modules/show_matcher.dart';
 import 'package:kazumi/services/show_details_service.dart';
 
@@ -32,29 +32,29 @@ void main() {
         info: episodes == null ? '' : '$episodes episodes',
       );
 
-  ModuleShow found(String title, {int? year, bool film = false, String? original}) =>
-      ModuleShow({
-        'id': title,
-        'title': title,
-        'year': '${year ?? ''}',
-        'originalTitle': original ?? '',
-      }, isFilm: film);
+  RemoteShowMatch found(String title, {int? year, String original = ''}) =>
+      RemoteShowMatch(
+        moduleId: 'own',
+        moduleName: 'Own',
+        showId: title,
+        title: title,
+        originalTitle: original,
+        year: year,
+      );
 
   /// Episodes a week apart from [first] on.
-  List<ModuleEpisode> season(int? season, Iterable<int> numbers,
+  List<RemoteEpisodeItem> season(int? season, Iterable<int> numbers,
           {String? first}) =>
       [
         for (final (i, number) in numbers.indexed)
-          ModuleEpisode(
-            {
-              'id': 's${season}e$number',
-              if (first != null)
-                'aired': DateTime.parse(first)
-                    .add(Duration(days: 7 * i))
-                    .toIso8601String(),
-            },
-            number: number,
+          RemoteEpisodeItem(
+            episodeId: 's${season}e$number',
+            title: '',
             season: season,
+            episodeNumber: number,
+            aired: first == null
+                ? null
+                : DateTime.parse(first).add(Duration(days: 7 * i)),
           ),
       ];
 
@@ -63,7 +63,7 @@ void main() {
 
   Map<int, String> ids(ModuleListing listing) => {
         for (final MapEntry(:key, :value) in listing.episodes.entries)
-          key: value.values['id']!,
+          key: value.episodeId,
       };
 
   group('a name', () {
@@ -140,7 +140,7 @@ void main() {
       ).listing(series, library);
       expect(listing.isSure, isTrue);
       expect(listing.episodes, hasLength(25));
-      expect(listing.episodes[25]!.values['id'], 's1e25');
+      expect(listing.episodes[25]!.episodeId, 's1e25');
     });
 
     test('has a later one', () {
@@ -419,18 +419,30 @@ void main() {
   });
 
   test('keeps films and series apart', () {
-    final episode = ModuleEpisode(found('Your Name.').values, number: 1);
+    const episode = RemoteEpisodeItem(
+        episodeId: 'Your Name', title: '', episodeNumber: 1);
     final film = WantedShow(show('Your Name.',
         airDate: '2016-08-26', episodes: 1, format: 'MOVIE'));
-    expect(film.listing(found('Your Name', year: 2016, film: true), [episode]).isSure,
+    expect(film.mayBeFilm, isTrue);
+    expect(film.listing(found('Your Name', year: 2016), [episode]).isSure,
         isTrue);
     expect(film.listing(found('Your Name', year: 2016), season(1, [1])).isSure,
         isFalse);
+    final series = WantedShow(show('Your Name.', airDate: '2016-08-26'));
+    expect(series.mayBeFilm, isFalse);
+    expect(series.listing(found('Your Name', year: 2016), [episode]).isSure,
+        isFalse);
+  });
+
+  test('counts episodes that have no number', () {
+    RemoteEpisodeItem episode(String id, [int? number]) => RemoteEpisodeItem(
+        episodeId: id, title: '', episodeNumber: number);
     expect(
-      WantedShow(show('Your Name.', airDate: '2016-08-26'))
-          .listing(found('Your Name', year: 2016, film: true), [episode])
-          .isSure,
-      isFalse,
+      numbered([episode('a'), episode('b')])
+          .map((episode) => (episode.episodeId, episode.episodeNumber)),
+      [('a', 1), ('b', 2)],
     );
+    // Where some have one, the others are something else.
+    expect(numbered([episode('a', 5), episode('extra')]).single.episodeId, 'a');
   });
 }

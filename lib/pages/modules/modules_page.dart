@@ -170,7 +170,7 @@ class _ModuleRow extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 38),
               child: Row(
                 children: [
-                  ModuleIcon(module.definition.icon),
+                  ModuleIcon(module.module.icon),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(

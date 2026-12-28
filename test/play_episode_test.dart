@@ -21,8 +21,6 @@ import 'package:kazumi/repositories/download_repository.dart';
 import 'package:kazumi/repositories/history_repository.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/services/download/download_manager.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
-import 'package:kazumi/services/modules/module_link.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -51,25 +49,26 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  setUp(() {
+  setUp(() async {
     server = LibraryServer(library = JellyfinLibrary());
     modules = ModulesController(
-      store: FakeStore(),
-      accounts: FakeAccounts(),
-      server: server,
+      openStore: FakeDisk().open,
+      credentials: FakeCredentials(),
+      http: server,
+      listings: FakeListings(),
       detailsOf: (_, {total}) async => const [],
     );
+    await modules.init();
     videos = _Videos();
     histories = _Histories();
   });
 
   Future<void> addJellyfin() async {
-    final module = ModuleDefinition.read(exampleModule('jellyfin'));
-    await modules.add(FoundModule(module),
-        account: await modules.trySignIn(module, {
-          'server': 'https://jellyfin.example',
-          'username': 'kaito',
-          'password': 'pass word',
+    final module = exampleModule('jellyfin');
+    await modules.add(module,
+        signIn: await modules.trySignIn(module, {
+          'baseUrl': 'https://jellyfin.example',
+          'token': 'secret-token',
         }));
   }
 
@@ -178,7 +177,7 @@ void main() {
     await addJellyfin();
     server.isOff = true;
     await play(tester, _frieren);
-    expect(find.text('Jellyfin: The server is off'), findsOneWidget);
+    expect(find.text('Jellyfin: The server took too long to reply.'), findsOneWidget);
     await close(tester);
   });
 
@@ -213,7 +212,7 @@ void main() {
     await tester.tap(find.text('Season 2'));
     await tester.pumpAndSettle();
     expect(plays(1), findsOneWidget);
-    expect(modules.sourceOf(3)!.listing.episodes[1]!.id, 'b2-1');
+    expect(modules.sourceOf(3)!.listing.episodes[1]!.episodeId, 'b2-1');
 
     // It isn't asked again.
     await play(tester, cutie);
@@ -247,7 +246,8 @@ void main() {
     expect(find.text('Play'), findsOneWidget);
 
     await play(tester, _frieren);
-    await tester.enterText(find.byType(TextField).last, 'pass word');
+    // The address is still there.
+    await tester.enterText(find.byType(TextField).last, 'another');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();

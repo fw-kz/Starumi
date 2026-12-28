@@ -7,8 +7,34 @@ library;
 import 'dart:math' as math;
 
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
-import 'package:kazumi/services/modules/module_client.dart';
+import 'package:kazumi/services/modules/module_models.dart';
 import 'package:kazumi/services/show_details_service.dart';
+
+/// [episodes] without those that have no number, unless none has one. They get
+/// theirs from their order then.
+List<RemoteEpisodeItem> numbered(List<RemoteEpisodeItem> episodes) {
+  if (episodes.any((episode) => episode.episodeNumber != null)) {
+    return [
+      for (final episode in episodes)
+        if (episode.episodeNumber != null) episode,
+    ];
+  }
+  return [
+    for (final (i, episode) in episodes.indexed)
+      RemoteEpisodeItem(
+        episodeId: episode.episodeId,
+        title: episode.title,
+        season: episode.season,
+        episodeNumber: i + 1,
+        aired: episode.aired,
+      ),
+  ];
+}
+
+extension on RemoteEpisodeItem {
+  /// See [numbered].
+  int get number => episodeNumber!;
+}
 
 /// The name of a show and what it says about the season.
 class ShowName {
@@ -142,11 +168,18 @@ class WantedShow {
   DateTime? get start => DateTime.tryParse(show.airDate);
   int? get year => start?.year;
 
+  /// The year a library has for it, which is that of the first season. Null
+  /// when nobody can say.
+  int? get seriesYear => isLater ? null : year;
+
   /// Null when AniList doesn't say what it is.
   bool? get isFilm => switch (show.images['format'] ?? '') {
         '' => null,
         final format => format == 'MOVIE',
       };
+
+  /// Whether a library could have it as a film, without a list of episodes.
+  bool get mayBeFilm => isFilm != false || count == 1;
 
   /// Libraries often keep those with the show they belong to, as season 0.
   bool get _mayBeSpecial => const {'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'}
@@ -207,7 +240,7 @@ class WantedShow {
     return text.replaceFirst(RegExp(r'[\s:\-–—,(]+$'), '');
   }
 
-  Fit fitOf(ModuleShow found) {
+  Fit fitOf(RemoteShowMatch found) {
     var best = Fit.other;
     for (final name in _namesOf(found)) {
       for (final wanted in _names) {
@@ -218,7 +251,7 @@ class WantedShow {
     return best;
   }
 
-  static List<ShowName> _namesOf(ModuleShow found) => [
+  static List<ShowName> _namesOf(RemoteShowMatch found) => [
         for (final title in {
           found.title,
           found.originalTitle,
@@ -259,7 +292,7 @@ class WantedShow {
   }
 
   /// Whether [found] is this very season, and not the series it belongs to.
-  bool _isSeasonItself(ModuleShow found) =>
+  bool _isSeasonItself(RemoteShowMatch found) =>
       isLater &&
       _namesOf(found).any((name) =>
           name.isLater &&
@@ -268,28 +301,33 @@ class WantedShow {
 
   /// Whether the years speak against it. A series has the year of its first
   /// season.
-  bool _isAnotherYear(ModuleShow found) {
-    final (wanted, other) = (year, found.year);
+  bool _isAnotherYear(RemoteShowMatch found) {
+    final (wanted, other) = (year, found.year ?? _yearIn(found.title));
     if (wanted == null || other == null) return false;
     return isLater && !_isSeasonItself(found)
         ? other > wanted
         : (other - wanted).abs() > 1;
   }
 
-  /// Which of [episodes], those of [found], belong to this show. With
-  /// [isChosen] somebody has said that it is the one, and with [season] which
-  /// season of it.
+  /// The names of folders often end with it.
+  static int? _yearIn(String title) => int.tryParse(
+      RegExp(r'\(((?:19|20)\d{2})\)').firstMatch(title)?.group(1) ?? '');
+
+  /// Which of [episodes], those of [found], belong to this show. They have to
+  /// have numbers. With [isChosen] somebody has said that it is the one, and
+  /// with [season] which season of it.
   ModuleListing listing(
-    ModuleShow found,
-    List<ModuleEpisode> episodes, {
+    RemoteShowMatch found,
+    List<RemoteEpisodeItem> episodes, {
     bool isChosen = false,
     int? season,
   }) {
     final fit = fitOf(found);
-    if (found.isFilm) {
+    // A film has no episodes and is played itself.
+    if (episodes.singleOrNull?.episodeId == found.showId) {
       return ModuleListing(
         show: found,
-        episodes: {1: ?episodes.firstOrNull},
+        episodes: {1: episodes.single},
         isClear: true,
         isSure: fit == Fit.same && isFilm != false && !_isAnotherYear(found),
       );
@@ -342,7 +380,7 @@ class ModuleListing {
   /// Null for what was stored in a way that can't be read any more.
   static ModuleListing? fromJson(Object? json) {
     if (json is! Map) return null;
-    final show = ModuleShow.fromJson(json['show']);
+    final show = RemoteShowMatch.fromJson(json['show']);
     final episodes = json['episodes'];
     if (show == null || episodes is! List) return null;
     return ModuleListing(
@@ -351,18 +389,18 @@ class ModuleListing {
       isSure: json['sure'] == true,
       episodes: {
         for (final entry in episodes.whereType<Map>())
-          if ((entry['at'], ModuleEpisode.fromJson(entry))
+          if ((entry['at'], RemoteEpisodeItem.fromJson(entry))
               case (final int number, final episode?))
             number: episode,
       },
     );
   }
 
-  final ModuleShow show;
+  final RemoteShowMatch show;
 
   /// Only when somebody has chosen it.
   final int? season;
-  final Map<int, ModuleEpisode> episodes;
+  final Map<int, RemoteEpisodeItem> episodes;
 
   /// Whether there is no need to ask which season of [show] it is.
   final bool isClear;
@@ -389,12 +427,12 @@ class _EpisodeMatcher {
   final WantedShow wanted;
 
   /// Without the specials.
-  final List<ModuleEpisode> episodes;
+  final List<RemoteEpisodeItem> episodes;
   final int? season;
 
   static const _tolerance = Duration(days: 3);
 
-  ({Map<int, ModuleEpisode> byNumber, bool isProven}) match() {
+  ({Map<int, RemoteEpisodeItem> byNumber, bool isProven}) match() {
     // Where TheTVDB puts each of them comes first, since it also knows shows
     // that start in the middle of a season.
     final seasons = {for (final episode in episodes) episode.season};
@@ -418,13 +456,13 @@ class _EpisodeMatcher {
 
   /// Null when it doesn't lead to episodes, or to such that came out on other
   /// days.
-  ({Map<int, ModuleEpisode> byNumber, bool isProven})? _byPlace(
+  ({Map<int, RemoteEpisodeItem> byNumber, bool isProven})? _byPlace(
     (int?, int)? Function(EpisodeInfo info) placeOf,
   ) {
     final at = {
       for (final episode in episodes) (episode.season, episode.number): episode,
     };
-    final found = <int, ModuleEpisode>{};
+    final found = <int, RemoteEpisodeItem>{};
     var right = 0, wrong = 0;
     for (final info in wanted.details) {
       final episode = at[placeOf(info)];
@@ -445,10 +483,10 @@ class _EpisodeMatcher {
   }
 
   /// Counts from the episode that came out when the show began.
-  Map<int, ModuleEpisode>? _fromFirstDay() {
+  Map<int, RemoteEpisodeItem>? _fromFirstDay() {
     final start = wanted.start;
     if (start == null) return null;
-    ModuleEpisode? first;
+    RemoteEpisodeItem? first;
     var closest = _tolerance;
     for (final episode in episodes) {
       final aired = episode.aired;
@@ -461,7 +499,7 @@ class _EpisodeMatcher {
     }
     if (first == null) return null;
     final last = wanted.count;
-    final found = <int, ModuleEpisode>{};
+    final found = <int, RemoteEpisodeItem>{};
     var before = first.number - 1;
     var season = first.season;
     var counted = 0;
@@ -483,12 +521,12 @@ class _EpisodeMatcher {
     return found;
   }
 
-  static int _inOrder(ModuleEpisode a, ModuleEpisode b) {
+  static int _inOrder(RemoteEpisodeItem a, RemoteEpisodeItem b) {
     final bySeason = (a.season ?? 1).compareTo(b.season ?? 1);
     return bySeason != 0 ? bySeason : a.number.compareTo(b.number);
   }
 
-  Map<int, ModuleEpisode> _bySeason(Set<int?> seasons) {
+  Map<int, RemoteEpisodeItem> _bySeason(Set<int?> seasons) {
     final season = this.season;
     if (season == null || episodes.isEmpty) return const {};
     final chosen = [

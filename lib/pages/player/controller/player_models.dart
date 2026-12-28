@@ -1,5 +1,5 @@
-import 'package:kazumi/services/modules/module_client.dart'
-    show ModuleSubtitles;
+import 'package:kazumi/services/modules/module_models.dart'
+    show ModuleSubtitleTrack;
 
 /// What the player opens.
 class PlaybackInitParams {
@@ -36,7 +36,7 @@ class PlaybackInitParams {
   final Map<String, String> headers;
 
   /// Those that a server has beside the video.
-  final List<ModuleSubtitles> subtitles;
+  final List<ModuleSubtitleTrack> subtitles;
 
   /// Whether the address is only meant for this phone. Such a one may have a
   /// token in it, so it is neither shown nor logged nor handed on.

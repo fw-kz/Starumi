@@ -10,8 +10,8 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
-import 'package:kazumi/services/modules/module_client.dart'
-    show ModuleSubtitles;
+import 'package:kazumi/services/modules/module_models.dart'
+    show ModuleSubtitleTrack;
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/logging/logger.dart';
@@ -266,7 +266,7 @@ abstract class _PlayerPlaybackController with Store {
     required bool Function() canInstall,
     int offset = 0,
     String? subtitleFolder,
-    List<ModuleSubtitles> subtitles = const [],
+    List<ModuleSubtitleTrack> subtitles = const [],
   }) async {
     startOffset = offset;
     superResolutionMode = SuperResolutionMode.fromStorageValue(

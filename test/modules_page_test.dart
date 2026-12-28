@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,39 +8,12 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/modules/modules_module.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_trust.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'support/fake_jellyfin.dart';
 import 'support/fake_modules.dart';
-
-/// Has the files of the guide as well, the way GitHub hands them out.
-class _Server extends LibraryServer {
-  _Server(super.library)
-      : super(
-          addresses: ModuleAddresses(
-              lookUp: (_) async => [InternetAddress('203.0.113.1')]),
-        );
-
-  final files = {
-    for (final name in ['jellyfin', 'folder', 'repository'])
-      'https://example.com/$name.json': exampleModule(name),
-  };
-
-  @override
-  Future<List<int>> fetch(
-    Uri address, {
-    String method = 'GET',
-    Map<String, String> headers = const {},
-    Object? body,
-    Map<String, String>? form,
-  }) async {
-    final file = files['$address'];
-    if (file == null) throw const ModuleFailure('Not there', isMissing: true);
-    return utf8.encode(jsonEncode(file));
-  }
-}
 
 class _Paths extends PathProviderPlatform {
   _Paths(this.root);
@@ -55,10 +26,10 @@ class _Paths extends PathProviderPlatform {
 
 void main() {
   late Directory root;
-  late FakeStore store;
-  late FakeAccounts accounts;
+  late FakeDisk disk;
+  late FakeCredentials credentials;
   late JellyfinLibrary library;
-  late _Server server;
+  late LibraryServer server;
   late ModulesController modules;
 
   // The pages wear the accent colour from the settings.
@@ -76,10 +47,16 @@ void main() {
   });
 
   setUp(() async {
+    server = LibraryServer(library = JellyfinLibrary());
+    // The files of the guide, the way GitHub hands them out.
+    for (final name in ['jellyfin', 'repository']) {
+      server.files['https://example.com/$name.json'] = exampleFile(name);
+    }
     modules = ModulesController(
-      store: store = FakeStore(),
-      accounts: accounts = FakeAccounts(),
-      server: server = _Server(library = JellyfinLibrary()),
+      openStore: (disk = FakeDisk()).open,
+      credentials: credentials = FakeCredentials(),
+      http: server,
+      listings: FakeListings(),
       detailsOf: (_, {total}) async => const [],
     );
     await modules.init();
@@ -135,12 +112,9 @@ void main() {
     await tap(tester, 'Continue');
   }
 
-  Future<void> signIn(WidgetTester tester, {required String password}) async {
-    for (final (i, text) in [
-      'https://jellyfin.example/web/#/home',
-      'kaito',
-      password,
-    ].indexed) {
+  Future<void> signIn(WidgetTester tester, {required String key}) async {
+    for (final (i, text)
+        in ['https://jellyfin.example/web/#/home', key].indexed) {
       await tester.enterText(find.byType(TextField).at(i), text);
     }
     await tester.pumpAndSettle();
@@ -151,40 +125,43 @@ void main() {
     await open(tester);
     expect(find.text('No modules yet'), findsOneWidget);
     await openLink(tester, 'example.com/nothing.json');
-    expect(find.text('There is nothing at this address'), findsOneWidget);
+    expect(find.text('There is nothing at this address.'), findsOneWidget);
 
     await tester.enterText(
         find.byType(TextField), 'https://example.com/jellyfin.json');
     await tester.pumpAndSettle();
     await tap(tester, 'Continue');
-    expect(find.text('Your own Jellyfin server'), findsOneWidget);
-    expect(find.text('Server, Username, Password'), findsOneWidget);
+    expect(find.text('Your own server'), findsOneWidget);
+    expect(find.text('Server address, API key'), findsOneWidget);
     // Nothing is added before somebody has said yes to all of it.
     expect(modules.modules, isEmpty);
 
     await tap(tester, 'Continue');
-    await signIn(tester, password: 'wrong');
-    expect(find.textContaining('doesn\'t accept this'), findsOneWidget);
+    // The module says where to find the key, until something is wrong.
+    expect(find.textContaining('under API Keys'), findsOneWidget);
+    await signIn(tester, key: 'wrong');
+    expect(find.text('The server rejected the sign-in details.'),
+        findsOneWidget);
     expect(modules.modules, isEmpty);
 
-    await signIn(tester, password: 'pass word');
+    await signIn(tester, key: 'secret-token');
     expect(modules.modules.single.isReady, isTrue);
     expect(find.text('No modules yet'), findsNothing);
     expect(find.text('On'), findsOneWidget);
-    expect(store.text, isNot(contains('secret-token')));
+    expect(disk.text, isNot(contains('secret-token')));
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
   testWidgets('people decide about a server that isn\'t safe', (tester) async {
-    server.doubt = const ModuleDoubt('jellyfin.example doesn\'t use https',
+    server.doubt = const ModuleDoubt('jellyfin.example doesn\'t use https.',
         'jellyfin.example', ModuleTrust.plain('jellyfin.example:80'));
     await open(tester);
     await openLink(tester, 'https://example.com/jellyfin.json');
     await tap(tester, 'Continue');
-    await signIn(tester, password: 'pass word');
+    await signIn(tester, key: 'secret-token');
     expect(find.text('Connect without encryption?'), findsOneWidget);
     await tap(tester, 'Cancel');
-    expect(find.text('jellyfin.example doesn\'t use https'), findsOneWidget);
+    expect(find.text('jellyfin.example doesn\'t use https.'), findsOneWidget);
     expect(modules.modules, isEmpty);
 
     await tap(tester, 'Sign in');
@@ -203,7 +180,7 @@ void main() {
     await open(tester);
     await openLink(tester, 'https://example.com/jellyfin.json');
     await tap(tester, 'Continue');
-    await signIn(tester, password: 'pass word');
+    await signIn(tester, key: 'secret-token');
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     await tap(tester, 'Jellyfin');
@@ -214,14 +191,14 @@ void main() {
 
     library.token = 'another';
     await tap(tester, 'Test it');
-    expect(find.textContaining('doesn\'t know this iPhone any more'),
+    expect(find.textContaining('doesn\'t accept the sign-in any more'),
         findsOneWidget);
     expect(find.text('Test it'), findsNothing);
     // The Keychain may refuse to save it, which doesn't keep it from working.
-    accounts.isBroken = true;
+    credentials.isBroken = true;
     await tap(tester, 'Sign in again');
-    // All but the password is still there.
-    await tester.enterText(find.byType(TextField).at(2), 'pass word');
+    // All but the key is still there.
+    await tester.enterText(find.byType(TextField).at(1), 'another');
     await tester.pumpAndSettle();
     await tap(tester, 'Sign in');
     await tap(tester, 'Test it');
@@ -234,7 +211,7 @@ void main() {
     await tap(tester, 'Delete module');
     await tap(tester, 'Delete');
     expect(modules.modules, isEmpty);
-    expect(accounts.values, isEmpty);
+    expect(credentials.secrets, isEmpty);
     expect(find.text('No modules yet'), findsOneWidget);
   });
 
@@ -242,8 +219,9 @@ void main() {
     await open(tester);
     await openLink(tester, 'https://example.com/repository.json');
     expect(find.text('Kept by Starumi.'), findsOneWidget);
-    await tap(tester, 'Folder on a computer');
-    expect(find.text('Your own computer'), findsOneWidget);
+    expect(find.text('Version 1.0 by Starumi'), findsNWidgets(2));
+    await tap(tester, 'Jellyfin');
+    expect(find.text('Your own server'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Close').last);
     await tester.pumpAndSettle();
 
@@ -251,7 +229,7 @@ void main() {
     await tap(tester, 'Starumi examples');
     // One of the files has gone.
     await tap(tester, 'Emby');
-    expect(find.text('There is nothing at this address'), findsOneWidget);
+    expect(find.text('There is nothing at this address.'), findsOneWidget);
     await tap(tester, 'Remove this list');
     expect(modules.repositories, isEmpty);
     expect(find.text('No modules yet'), findsOneWidget);
@@ -262,29 +240,71 @@ void main() {
     await openLink(tester, 'https://example.com/repository.json');
     await tap(tester, 'Add all');
     // One of the files has gone, which leaves nothing for the button to do.
-    expect(find.text('Couldn\'t add Emby. There is nothing at this address'),
+    expect(find.text('Couldn\'t add Emby. There is nothing at this address.'),
         findsOneWidget);
-    expect(find.text('Added'), findsNWidgets(2));
+    expect(find.text('Added'), findsOneWidget);
     expect(find.text('Add all'), findsNothing);
-    expect(modules.modules.map((module) => module.name),
-        ['Jellyfin', 'Folder on a computer']);
-    expect(accounts.values, isEmpty);
+    expect(modules.modules.map((module) => module.name), ['Jellyfin']);
+    expect(credentials.secrets, isEmpty);
 
-    // Each asks to sign in on its own page.
+    // It asks to sign in on its own page.
     await tester.tap(find.bySemanticsLabel('Close').last);
     await tester.pumpAndSettle();
-    expect(find.text('Sign in'), findsNWidgets(2));
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  testWidgets('a module can want to know no more than the address',
+      (tester) async {
+    final open_ = exampleFile('jellyfin');
+    server.files['https://example.com/open.json'] = {
+      ...open_,
+      'name': 'Open',
+      'auth': {'type': 'none'},
+      // The library only answers to those who have the key.
+      'requests': {
+        for (final MapEntry(:key, :value) in (open_['requests'] as Map).entries)
+          key: {
+            ...value as Map,
+            'headers': {'Authorization': 'MediaBrowser Token=secret-token'},
+          },
+      },
+    };
+    await open(tester);
+    await openLink(tester, 'https://example.com/open.json');
+    expect(find.text('Server address'), findsOneWidget);
+    await tap(tester, 'Continue');
+    expect(find.text('Sign in'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'jellyfin.example');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Connect');
+    expect(modules.modules.single.isReady, isTrue);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tap(tester, 'Open');
+    expect(find.text('jellyfin.example'), findsOneWidget);
+    expect(find.text('Change the address'), findsOneWidget);
+    expect(find.text('Sign out'), findsNothing);
+    await tap(tester, 'Test it');
+    expect(find.textContaining('It works, and has'), findsOneWidget);
   });
 
   testWidgets('something else isn\'t taken for a module', (tester) async {
-    server.files['https://example.com/other.json'] = {'type': 'something'};
+    server.files.addAll({
+      'https://example.com/other.json': {'type': 'something'},
+      'https://example.com/old.json': {'format': 'starumi.module'},
+    });
     await open(tester);
     await openLink(tester, 'https://example.com/other.json');
-    expect(find.text('This isn\'t a module for Starumi'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'what is this');
-    await tester.pumpAndSettle();
-    await tap(tester, 'Continue');
-    expect(find.textContaining('starts with https://'), findsOneWidget);
+    expect(find.text('The module is missing required fields.'), findsOneWidget);
+    for (final (typed, answer) in [
+      ('example.com/old.json', 'format of Starumi 0.8.3'),
+      ('what is this', 'Enter a valid web address.'),
+      ('http://example.com/jellyfin.json', 'Use https://'),
+    ]) {
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Continue');
+      expect(find.textContaining(answer), findsOneWidget);
+    }
     expect(modules.modules, isEmpty);
   });
 }

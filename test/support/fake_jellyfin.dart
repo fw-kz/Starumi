@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_error.dart';
+import 'package:kazumi/services/modules/module_http_client.dart';
+import 'package:kazumi/services/modules/module_trust.dart';
 
 /// What a Jellyfin server has and how it answers, as far as the app asks it.
 /// Emby, which Jellyfin was made from, answers in the same way.
@@ -38,16 +40,11 @@ class JellyfinLibrary {
   /// The ids that aren't in the library any more.
   Set<String> missing = {};
 
-  /// Changes when somebody signs out all devices.
+  /// The key that somebody has made in its dashboard.
   String token = 'secret-token';
 
-  /// The status and the answer. The user is "kaito" with "pass word".
-  (int, Object?) answer(Uri address, {String authorization = '', Object? body}) {
-    if (address.path == '/Users/AuthenticateByName') {
-      return body is Map && body['Username'] == 'kaito' && body['Pw'] == 'pass word'
-          ? (200, {'User': {'Id': 'u1'}, 'AccessToken': token})
-          : (401, null);
-    }
+  /// The status and the answer.
+  (int, Object?) answer(Uri address, {String authorization = ''}) {
     // Quotation marks around it are usual, but both do without.
     if (!RegExp('Token="?${RegExp.escape(token)}"?(,|\$)')
         .hasMatch(authorization)) {
@@ -106,10 +103,13 @@ class JellyfinLibrary {
 }
 
 /// Asks a [library] without a network, for tests in which time stands still.
-class LibraryServer extends ModuleServer {
-  LibraryServer(this.library, {super.addresses});
+class LibraryServer extends ModuleHttpClient {
+  LibraryServer(this.library);
 
   final JellyfinLibrary library;
+
+  /// What there is at example.com, by its address.
+  final files = <String, Object>{};
   bool isOff = false;
 
   /// Holds the answers back for as long as it isn't complete.
@@ -118,59 +118,66 @@ class LibraryServer extends ModuleServer {
 
   /// Nobody gets an answer who hasn't decided about this.
   ModuleDoubt? doubt;
+  ModuleTrust? _trust;
 
   @override
-  ModuleTrust? trust;
+  ModuleHttpClient trusting(ModuleTrust? trust) => this.._trust = trust;
 
   @override
-  ModuleServer of(Map<String, String> account,
-          {Duration? timeout, bool isSigningIn = false}) =>
-      this..trust = ModuleTrust.of(account);
+  ModuleHttpClient signingIn() => this;
 
   @override
-  Future<Object?> ask(
-    Uri address, {
-    String method = 'GET',
+  Future<Map<String, dynamic>> getJsonObject(
+    String rawUrl, {
     Map<String, String> headers = const {},
-    Object? body,
-    Map<String, String>? form,
+    Duration? timeout,
   }) async {
+    ModuleHttpClient.validateUrl(rawUrl, trust: _trust);
     asked++;
     await holds?.future;
-    if (isOff) throw const ModuleFailure('The server is off');
-    if (doubt case final doubt? when trust == null) throw doubt;
+    if (isOff) throw ModuleErrors.timedOut;
+    final address = Uri.parse(rawUrl);
+    if (address.host == 'example.com') {
+      final file = files[rawUrl];
+      if (file == null) throw ModuleErrors.httpStatus(404);
+      return ModuleHttpClient.parseJsonObject(utf8.encode(jsonEncode(file)));
+    }
+    if (doubt case final doubt? when _trust == null) throw doubt;
     final (status, json) = library.answer(address,
-        authorization: headers['Authorization'] ?? '', body: body);
-    return switch (status) {
-      200 => json,
-      401 => throw const ModuleFailure('Signed out', needsSignIn: true),
-      _ => throw const ModuleFailure('Not there', isMissing: true),
-    };
+        authorization: headers['Authorization'] ?? '');
+    if (status != 200) throw ModuleErrors.httpStatus(status);
+    return json as Map<String, dynamic>? ?? const {};
   }
 
   @override
-  Future<({Uri address, Map<String, String> headers})> locate(
-    Uri address, {
+  Future<({String url, Map<String, String> headers})> locate(
+    String rawUrl, {
+    Map<String, String> signIn = const {},
     Map<String, String> headers = const {},
+    Duration? timeout,
   }) async {
-    await ask(address, headers: headers);
-    return (address: address, headers: headers);
+    await getJsonObject(rawUrl, headers: signIn);
+    return (url: rawUrl, headers: {...headers, ...signIn});
   }
 }
 
 /// The same on this computer, for tests that go through the network.
 class FakeJellyfin extends JellyfinLibrary {
   FakeJellyfin._(this._server, {required this.isSecure})
-      : port = _server.port;
+      : host = _server.address.address,
+        port = _server.port;
 
-  /// With a [certificate] it only answers to https.
-  static Future<FakeJellyfin> start(
-      {SecurityContext? certificate, int port = 0}) async {
-    final here = InternetAddress.loopbackIPv4;
+  /// With a [certificate] it only answers to https. This computer has many
+  /// addresses, and all but the usual [host] pass for one in the internet.
+  static Future<FakeJellyfin> start({
+    SecurityContext? certificate,
+    String host = '127.0.0.1',
+    int port = 0,
+  }) async {
     final fake = FakeJellyfin._(
       certificate == null
-          ? await HttpServer.bind(here, port)
-          : await HttpServer.bindSecure(here, port, certificate),
+          ? await HttpServer.bind(host, port)
+          : await HttpServer.bindSecure(host, port, certificate),
       isSecure: certificate != null,
     );
     fake._server.listen(fake._answer, onError: (_) {});
@@ -180,8 +187,9 @@ class FakeJellyfin extends JellyfinLibrary {
   final HttpServer _server;
   final bool isSecure;
 
+  final String host;
   final int port;
-  String get address => '${isSecure ? 'https' : 'http'}://127.0.0.1:$port';
+  String get address => '${isSecure ? 'https' : 'http'}://$host:$port';
 
   /// What was asked for, without the address.
   final asked = <Uri>[];
@@ -200,7 +208,6 @@ class FakeJellyfin extends JellyfinLibrary {
       for (final name in const [
         'authorization',
         'accept',
-        'content-type',
         'range',
       ])
         name: ?request.headers.value(name),
@@ -211,11 +218,9 @@ class FakeJellyfin extends JellyfinLibrary {
 
   /// Answers with what is in the library.
   Future<void> respond(HttpRequest request) async {
-    final sent = await utf8.decodeStream(request);
     final (status, json) = answer(
       request.uri,
       authorization: request.headers.value('authorization') ?? '',
-      body: sent.isEmpty ? null : jsonDecode(sent),
     );
     request.response
       ..statusCode = status

@@ -1,85 +1,67 @@
 {
-  "format": "starumi.module",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "emby",
   "name": "Emby",
   "version": "1.0",
   "author": "Starumi",
-  "description": "Plays the shows and films on your Emby server.",
-  "server": "Your own Emby server",
-  "baseUrl": "{server}",
-  "signIn": {
+  "source": { "defaultBaseUrl": "", "allowCustomBaseUrl": true, "timeoutSeconds": 12 },
+  "auth": {
+    "type": "token",
     "fields": [
+      { "key": "baseUrl", "label": "Server address", "required": true },
       {
-        "key": "server",
-        "label": "Server",
-        "type": "url",
-        "help": "The address you open Emby with, such as 192.168.1.20:8096.",
-        "until": "/web"
-      },
-      { "key": "username", "label": "Username" },
-      { "key": "password", "label": "Password", "type": "password", "required": false }
+        "key": "token",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "help": "Make the API key in the settings of your Emby server, under Advanced and then API Keys."
+      }
     ],
-    "request": {
-      "path": "/Users/AuthenticateByName",
-      "headers": {
-        "Authorization": "MediaBrowser Client=\"Starumi\", Device=\"iPhone\", DeviceId=\"{device}\", Version=\"1.0\""
-      },
-      "body": { "Username": "{username}", "Pw": "{password}" },
-      "keep": { "token": "AccessToken", "userId": "User.Id" }
+    "inject": {
+      "location": "header",
+      "name": "Authorization",
+      "prefix": "MediaBrowser Token=",
+      "fieldKey": "token"
     }
   },
-  "headers": {
-    "Authorization": "MediaBrowser Token=\"{token}\", Client=\"Starumi\", Device=\"iPhone\", DeviceId=\"{device}\", Version=\"1.0\""
-  },
   "requests": {
-    "find": {
+    "search": {
       "path": "/Items",
       "query": {
-        "UserId": "{userId}",
-        "SearchTerm": "{title}",
-        "IncludeItemTypes": "Series,Movie",
-        "Recursive": "true",
-        "Fields": "OriginalTitle,ProductionYear",
-        "Limit": "20"
+        "searchTerm": "{{query}}",
+        "includeItemTypes": "Series,Movie",
+        "recursive": "true",
+        "fields": "OriginalTitle,ProductionYear",
+        "limit": "20"
       },
-      "items": "Items",
-      "fields": {
+      "mapping": {
+        "itemsPath": "Items",
         "id": "Id",
         "title": "Name",
         "originalTitle": "OriginalTitle",
         "year": "ProductionYear"
-      },
-      "film": { "Type": "Movie" }
+      }
     },
     "episodes": {
-      "path": "/Shows/{show.id}/Episodes",
-      "query": { "UserId": "{userId}", "Fields": "PremiereDate" },
-      "items": "Items",
-      "where": { "LocationType": ["", "FileSystem"] },
-      "fields": {
+      "path": "/Shows/{{showId}}/Episodes",
+      "query": { "isMissing": "false", "fields": "PremiereDate" },
+      "mapping": {
+        "itemsPath": "Items",
         "id": "Id",
-        "number": "IndexNumber",
-        "season": "ParentIndexNumber",
         "title": "Name",
+        "season": "ParentIndexNumber",
+        "episode": "IndexNumber",
         "aired": "PremiereDate"
       }
     },
-    "play": {
-      "path": "/Items/{episode.id}/PlaybackInfo",
-      "query": { "UserId": "{userId}" },
-      "keep": { "source": "MediaSources[0].Id" },
-      "address": "/Videos/{episode.id}/stream?Static=true&MediaSourceId={play.source}",
-      "subtitles": {
-        "items": "MediaSources[0].MediaStreams",
-        "where": { "Type": "Subtitle", "IsExternal": true, "IsTextSubtitleStream": true },
-        "fields": {
-          "index": "Index",
-          "codec": "Codec",
-          "label": ["Title", "DisplayTitle"],
-          "language": "Language"
-        },
-        "address": "/Videos/{episode.id}/{play.source}/Subtitles/{subtitle.index}/Stream.{subtitle.codec}"
+    "stream": {
+      "path": "/Items/{{episodeId}}/PlaybackInfo",
+      "mapping": {
+        "url": "/Videos/{{episodeId}}/stream?static=true",
+        "subtitlesPath": "MediaSources[0].MediaStreams",
+        "subtitleUrl": "DeliveryUrl",
+        "subtitleLang": "Language",
+        "subtitleLabel": "DisplayTitle"
       }
     }
   }

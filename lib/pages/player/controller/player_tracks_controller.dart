@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:kazumi/services/modules/module_client.dart'
-    show ModuleSubtitles;
+import 'package:kazumi/services/modules/module_models.dart'
+    show ModuleSubtitleTrack;
 import 'package:kazumi/services/player/track_names.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:media_kit/media_kit.dart';
@@ -18,7 +18,7 @@ class PlayerTracksController extends ChangeNotifier {
   bool _wishesMet = false;
 
   /// Subtitles that a server has beside the video, until the video is open.
-  List<ModuleSubtitles> _offered = const [];
+  List<ModuleSubtitleTrack> _offered = const [];
 
   List<NamedTrack> audio = const [];
   List<NamedTrack> subtitles = const [];
@@ -50,7 +50,7 @@ class PlayerTracksController extends ChangeNotifier {
   Future<void> prepare(
     Player player, {
     String? subtitleFolder,
-    List<ModuleSubtitles> offered = const [],
+    List<ModuleSubtitleTrack> offered = const [],
   }) async {
     unawaited(_changes?.cancel());
     final mpv = _mpv = player.platform as NativePlayer;
@@ -161,10 +161,10 @@ class PlayerTracksController extends ChangeNotifier {
       if (!identical(_mpv, mpv)) return;
       await mpv.command([
         'sub-add',
-        '${subtitles.address}',
+        subtitles.url,
         shown?.id == '$i' ? 'select' : 'auto',
-        subtitles.label,
-        subtitles.language,
+        subtitles.label ?? '',
+        subtitles.language ?? '',
       ]);
     }
   }

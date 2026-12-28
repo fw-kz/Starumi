@@ -10,8 +10,9 @@ import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/modules/add_module_sheet.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_error.dart';
+import 'package:kazumi/services/modules/module_models.dart';
+import 'package:kazumi/services/modules/module_trust.dart';
 
 /// One module: whether it is used, who is signed in and whether it works.
 class ModulePage extends StatefulWidget {
@@ -46,7 +47,7 @@ class _ModulePageState extends State<ModulePage> {
     ({String text, bool isProblem}) result;
     try {
       result = (text: await _controller.test(module), isProblem: false);
-    } on ModuleFailure catch (failure) {
+    } on ModuleException catch (failure) {
       result = (text: failure.message, isProblem: true);
     }
     if (!mounted) return;
@@ -115,17 +116,14 @@ class _ModulePageState extends State<ModulePage> {
                     ),
                     if (update != null)
                       SettingsTile<void>(
-                        title: Text('Update to ${update.module.version}'),
+                        title: Text('Update to ${update.version}'),
                         onPressed: (_) =>
                             unawaited(_controller.update(module)),
                         trailing: const SettingsChevron(),
                       ),
                   ],
-                  bottomInfo: module.definition.description.isEmpty
-                      ? null
-                      : Text(module.definition.description),
                 ),
-                if (module.definition.needsSignIn) _account(module),
+                if (module.module.askedFields.isNotEmpty) _account(module),
                 if (!module.needsSignIn) _testSection(context, module),
                 _about(module),
                 SettingsSection(
@@ -144,34 +142,38 @@ class _ModulePageState extends State<ModulePage> {
       );
 
   Widget _account(AddedModule module) {
-    final account = module.account;
+    final fields = module.module.askedFields;
+    // Some only want to know where the server is.
+    final hasAccount =
+        fields.any((field) => field.key != ModuleAuthField.baseUrl);
     return SettingsSection(
-      title: const Text('Account'),
+      title: Text(hasAccount ? 'Account' : 'Server'),
       tiles: [
-        if (account != null)
-          for (final field in module.definition.fields)
-            if (!field.isSecret && (account[field.key] ?? '').isNotEmpty)
-              SettingsTile<void>(
-                title: Text(field.label),
-                value: Text(field.type == SignInFieldType.url
-                    ? account[field.key]!.replaceFirst('https://', '')
-                    : account[field.key]!),
-              ),
+        for (final field in fields)
+          if (!field.secret && (module.values[field.key] ?? '').isNotEmpty)
+            SettingsTile<void>(
+              title: Text(field.label),
+              value: Text(
+                  module.values[field.key]!.replaceFirst('https://', '')),
+            ),
         SettingsTile<void>(
-          title: Text(account == null ? 'Sign in' : 'Sign in again'),
+          title: Text(switch (hasAccount) {
+            true => module.isSignedIn ? 'Sign in again' : 'Sign in',
+            false => module.isSignedIn ? 'Change the address' : 'Enter the address',
+          }),
           trailing: const SettingsChevron(),
           onPressed: (_) => unawaited(_signIn(module)),
         ),
-        if (account != null)
+        if (hasAccount && module.isSignedIn)
           SettingsTile<void>(
             title: const Text('Sign out'),
             onPressed: (_) => unawaited(_controller.signOut(module)),
           ),
       ],
-      bottomInfo: switch (ModuleTrust.of(account ?? const {})) {
+      bottomInfo: switch (ModuleTrust.of(module.values)) {
         _ when module.isExpired =>
-          const Text('The server doesn\'t know this iPhone any more.'),
-        _ when account != null && !module.isKept =>
+          const Text('The server doesn\'t accept the sign-in any more.'),
+        _ when module.isSignedIn && !module.isKept =>
           const Text('The Keychain of this iPhone couldn\'t save this, so '
               'you have to sign in again when Starumi opens the next time.'),
         final trust? when trust.isPlain =>
@@ -204,7 +206,7 @@ class _ModulePageState extends State<ModulePage> {
           (:final text, :final isProblem) => Semantics(
               liveRegion: true,
               child: Text(
-                '$text.',
+                text,
                 style: isProblem
                     ? TextStyle(color: Theme.of(context).colorScheme.error)
                     : null,
@@ -218,15 +220,18 @@ class _ModulePageState extends State<ModulePage> {
         tiles: [
           SettingsTile<void>(
             title: const Text('Made by'),
-            value: Text(module.definition.author),
+            value: Text(module.module.author),
           ),
           SettingsTile<void>(
             title: const Text('Version'),
-            value: Text(module.definition.version),
+            value: Text(module.module.version),
           ),
           SettingsTile<void>(
             title: const Text('Added from'),
-            value: Text(module.link?.host ?? 'A file'),
+            value: Text(switch (module.link) {
+              final link? => Uri.parse(link).host,
+              null => 'A file',
+            }),
           ),
         ],
       );
