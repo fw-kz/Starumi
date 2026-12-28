@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 typedef KazumiMenuBuilder =
     Widget Function(BuildContext context, VoidCallback? toggle);
@@ -46,6 +47,7 @@ class KazumiMenuButton extends StatelessWidget {
       child: MenuAnchor(
         controller: controller,
         consumeOutsideTap: true,
+        alignmentOffset: const Offset(0, 6),
         crossAxisUnconstrained: crossAxisUnconstrained,
         animated: animated && !MediaQuery.disableAnimationsOf(context),
         onOpen: onOpen,
@@ -86,11 +88,7 @@ class KazumiMenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final color = destructive
-        ? colors.error
-        : selected == true
-        ? colors.primary
-        : null;
+    final color = destructive ? colors.error : null;
     final foregroundColor = color == null
         ? null
         : WidgetStateProperty.resolveWith<Color?>(
@@ -104,10 +102,20 @@ class KazumiMenuItem extends StatelessWidget {
         iconColor: foregroundColor,
       ),
       leadingIcon: leadingIcon,
+      trailingIcon: selected == null
+          ? null
+          : SizedBox(
+              width: 20,
+              child: selected! ? const SFIcon(SF.check, size: 17) : null,
+            ),
       child: Semantics(
         selected: selected,
         inMutuallyExclusiveGroup: selected == null ? null : true,
-        child: Text(label, textAlign: TextAlign.start),
+        child: Text(
+          label,
+          textAlign: TextAlign.start,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: color),
+        ),
       ),
     );
   }

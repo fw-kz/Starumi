@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/card/character_card.dart';
 import 'package:kazumi/bean/card/staff_card.dart';
@@ -205,7 +206,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                 if (!widget.relationsHasLoaded || widget.relationsIsLoading) {
                   return const SliverFillRemaining(
                     hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: LoadingIndicator()),
                   );
                 }
                 final relations = widget.relationList;

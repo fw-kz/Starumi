@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart' as mobx;
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
+import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
 import 'package:kazumi/navigation.dart';
@@ -346,7 +347,7 @@ class _VideoPageState extends State<VideoPage>
         Positioned.fill(
           child: failure == null
               ? const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
+                  child: LoadingIndicator(color: Colors.white),
                 )
               : _buildFailure(failure, episode),
         ),

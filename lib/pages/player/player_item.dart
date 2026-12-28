@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_item_panel.dart';
 import 'package:kazumi/pages/player/player_keyboard_shortcuts.dart';
@@ -699,7 +700,7 @@ class _PlayerItemState extends State<PlayerItem>
                             !playerController.panel.showVideoController)
                         ? const Positioned.fill(
                             child: Center(
-                              child: CircularProgressIndicator(),
+                              child: LoadingIndicator(color: Colors.white),
                             ),
                           )
                         : Container(),

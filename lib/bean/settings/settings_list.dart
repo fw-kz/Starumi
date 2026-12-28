@@ -120,6 +120,7 @@ class SettingsRadioSection<T> extends StatelessWidget {
     required this.tiles,
     this.title,
     this.bottomInfo,
+    this.margin,
   });
 
   final T? groupValue;
@@ -127,6 +128,7 @@ class SettingsRadioSection<T> extends StatelessWidget {
   final List<Widget> tiles;
   final Widget? title;
   final Widget? bottomInfo;
+  final EdgeInsetsGeometry? margin;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +139,7 @@ class SettingsRadioSection<T> extends StatelessWidget {
         title: title,
         tiles: tiles,
         bottomInfo: bottomInfo,
+        margin: margin,
       ),
     );
   }
@@ -397,9 +400,12 @@ class SettingsTile<T> extends StatelessWidget with GroupedRow {
     return MergeSemantics(
       child: Semantics(
         button: _kind == _TileKind.plain && onTap != null,
+        inMutuallyExclusiveGroup: _kind == _TileKind.radio ? true : null,
+        selected: _kind == _TileKind.radio
+            ? RadioGroup.maybeOf<T>(context)?.groupValue == radioValue
+            : null,
         child: InkWell(
           onTap: onTap,
-          statesController: SplitListRow.statesOf(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
             child: ConstrainedBox(
@@ -445,7 +451,15 @@ class SettingsTile<T> extends StatelessWidget with GroupedRow {
                   ],
                   if (_kind == _TileKind.radio) ...[
                     const SizedBox(width: 12),
-                    Radio<T>(value: radioValue as T, enabled: enabled),
+                    // What is chosen has a tick, and the rest nothing.
+                    SizedBox(
+                      width: 22,
+                      child: RadioGroup.maybeOf<T>(context)?.groupValue ==
+                              radioValue
+                          ? SFIcon(SF.check,
+                              size: 20, color: colorScheme.primary)
+                          : null,
+                    ),
                   ],
                 ],
               ),

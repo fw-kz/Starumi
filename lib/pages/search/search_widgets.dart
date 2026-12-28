@@ -128,10 +128,7 @@ class _SearchSpinner extends StatelessWidget {
         padding: EdgeInsets.all(28),
         child: SizedBox.square(
           dimension: 24,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            semanticsLabel: 'Searching',
-          ),
+          child: LoadingIndicator(),
         ),
       );
 }

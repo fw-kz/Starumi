@@ -177,7 +177,7 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
         insetPadding: const EdgeInsets.all(24),
         backgroundColor: colors.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(34)),
         clipBehavior: Clip.antiAlias,
         scrollable: true,
         iconPadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
@@ -187,8 +187,7 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
             child: _running
                 ? LoadingIndicator(
                     key: const ValueKey('syncing'),
-                    size: 64,
-                    color: colors.primary,
+                    size: 36,
                     semanticsLabel: 'Syncing library',
                   )
                 : StateIcon(

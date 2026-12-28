@@ -186,67 +186,50 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                       busy: _action == _BangumiAction.sync,
                       progress: _progress,
                     ),
-                  TonalCard(
-                    child: ExpansionTile(
-                      shape: const Border(),
-                      collapsedShape: const Border(),
-                      leading: const SFIcon(SF.sliders),
-                      title: const Text('Sync preferences'),
-                      subtitle: Text('If there\'s a conflict: ${priority.label}'),
-                      tilePadding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 4),
-                      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      children: [
-                        RadioGroup<BangumiSyncPriority>(
-                          groupValue: priority,
-                          onChanged: (value) async {
-                            if (value == null || _busy) return;
-                            await GStorage.putSetting(
-                                SettingsKeys.bangumiSyncPriority, value.value);
-                            if (mounted) setState(() {});
-                          },
-                          child: Column(
-                            children: [
-                              for (final option in BangumiSyncPriority.values)
-                                RadioListTile<BangumiSyncPriority>(
-                                  value: option,
-                                  enabled: !_busy,
-                                  title: Text(switch (option) {
-                                    BangumiSyncPriority.localFirst => 'Keep this device\'s status',
-                                    BangumiSyncPriority.bangumiFirst =>
-                                      'Keep Bangumi\'s status',
-                                    BangumiSyncPriority.timeFirst => 'Keep the most recent',
-                                  }),
-                                  subtitle: Text(switch (option) {
-                                    BangumiSyncPriority.localFirst =>
-                                      'Update Bangumi from this device',
-                                    BangumiSyncPriority.bangumiFirst =>
-                                      'Update this device from Bangumi',
-                                    BangumiSyncPriority.timeFirst =>
-                                      'Compare update times',
-                                  }),
-                                ),
-                            ],
-                          ),
+                  SettingsRadioSection<BangumiSyncPriority>(
+                    title: const Text('When both have changed'),
+                    margin: EdgeInsets.zero,
+                    groupValue: priority,
+                    onChanged: (value) async {
+                      if (value == null || _busy) return;
+                      await GStorage.putSetting(
+                          SettingsKeys.bangumiSyncPriority, value.value);
+                      if (mounted) setState(() {});
+                    },
+                    tiles: [
+                      for (final option in BangumiSyncPriority.values)
+                        SettingsTile<BangumiSyncPriority>.radioTile(
+                          radioValue: option,
+                          enabled: !_busy,
+                          title: Text(switch (option) {
+                            BangumiSyncPriority.localFirst =>
+                              'Keep this device\'s status',
+                            BangumiSyncPriority.bangumiFirst =>
+                              'Keep Bangumi\'s status',
+                            BangumiSyncPriority.timeFirst =>
+                              'Keep the most recent',
+                          }),
                         ),
-                        const Divider(indent: 16, endIndent: 16),
-                        SwitchListTile(
-                          title: const Text('Show sync results'),
-                          subtitle: const Text('Show the result after changing a status'),
-                          value: showToast,
-                          onChanged: _busy
-                              ? null
-                              : (value) async {
-                                  await GStorage.putSetting(
-                                    SettingsKeys
-                                        .bangumiImmediateSyncToastEnable,
-                                    value,
-                                  );
-                                  if (mounted) setState(() {});
-                                },
-                        ),
-                      ],
-                    ),
+                    ],
+                  ),
+                  SettingsSection(
+                    margin: EdgeInsets.zero,
+                    bottomInfo:
+                        const Text('Says what came of it after you change a status.'),
+                    tiles: [
+                      SettingsTile<void>.switchTile(
+                        title: const Text('Show sync results'),
+                        initialValue: showToast,
+                        enabled: !_busy,
+                        onToggle: (value) async {
+                          await GStorage.putSetting(
+                            SettingsKeys.bangumiImmediateSyncToastEnable,
+                            value ?? !showToast,
+                          );
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -300,22 +283,24 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
       );
 
   Widget _accountCard(bool configured) => TonalCard(
-        child: ExpansionTile(
-          initiallyExpanded: !configured,
-          maintainState: true,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          leading: const SFIcon(SF.personCircle),
-          title: Text(configured ? 'Bangumi account' : 'Connect a Bangumi account'),
-          subtitle: Text(_bangumi.initialized
-              ? _bangumi.username
-              : configured
-                  ? 'Access saved'
-                  : 'Use an access token'),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 12),
+            Text(
+              configured ? 'Bangumi account' : 'Connect a Bangumi account',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              _bangumi.initialized
+                  ? _bangumi.username
+                  : configured
+                      ? 'Access saved'
+                      : 'Use an access token',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 14),
             TextField(
               controller: _tokenController,
               enabled: !_busy,
@@ -334,7 +319,6 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                 helperText:
                     _action == _BangumiAction.verify ? 'Verifying…' : _tokenStatus,
                 helperMaxLines: 3,
-                border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   tooltip: _passwordVisible ? 'Hide token' : 'Show token',
                   onPressed: () =>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/services/show_details_service.dart';
@@ -88,7 +89,7 @@ class SliverEpisodes extends StatelessWidget {
                 child: Center(
                   child: SizedBox.square(
                     dimension: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                    child: LoadingIndicator(),
                   ),
                 ),
               ),

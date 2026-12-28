@@ -1,8 +1,13 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart'
+    show
+        CupertinoTheme,
+        CupertinoThemeData,
+        CupertinoTimerPicker,
+        CupertinoTimerPickerMode;
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
-import 'package:kazumi/bean/widget/scroll_field.dart';
-import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/services/logging/logger.dart';
 
 class TimedShutdownService {
@@ -85,25 +90,18 @@ class TimedShutdownService {
         if (identical(_expiryDialog, dialog)) _expiryDialog = null;
       },
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Sleep timer'),
-          content: const Text('Sleep timer ended. Video paused'),
+        return AppAlert(
+          title: 'Sleep timer',
+          message: 'Time is up, so the video is paused.',
           actions: [
-            TextButton(
+            AlertAction('Close', onPressed: dialog.dismiss),
+            AlertAction(
+              'Repeat',
+              isPreferred: true,
               onPressed: () {
                 start(_lastSetMinutes, onExpired: _onExpiredCallback);
                 KazumiDialog.showToast(message: 'Timer restarted for $_lastSetMinutes minutes');
               },
-              child: const Text('Repeat'),
-            ),
-            TextButton(
-              onPressed: () {
-                dialog.dismiss();
-              },
-              child: Text(
-                'Close',
-                style: TextStyle(color: Theme.of(context).colorScheme.outline),
-              ),
             ),
           ],
         );
@@ -154,139 +152,42 @@ class _CustomTimerDialog extends StatefulWidget {
 }
 
 class _CustomTimerDialogState extends State<_CustomTimerDialog> {
-  int _hours = 0;
-  int _minutes = 0;
-
-  int get _totalMinutes => _hours * 60 + _minutes;
+  int _minutes = 30;
 
   void _confirm() {
-    final totalMinutes = _totalMinutes;
     KazumiDialog.dismiss(context: context);
-    TimedShutdownService().start(totalMinutes, onExpired: widget.onExpired);
+    TimedShutdownService().start(_minutes, onExpired: widget.onExpired);
     KazumiDialog.showToast(
       message:
-          'Stopping in ${TimedShutdownService().formatMinutesToDisplay(totalMinutes)}',
+          'Stopping in ${TimedShutdownService().formatMinutesToDisplay(_minutes)}',
     );
   }
 
-  Widget _buildField({
-    required String label,
-    required int itemCount,
-    required ValueChanged<int> onChanged,
-  }) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ScrollField(
-          itemCount: itemCount,
-          semanticLabel: label,
-          onChanged: onChanged,
-        ),
-        const SizedBox(height: 8),
-        ExcludeSemantics(
-          child: Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSeparator() {
-    final theme = Theme.of(context);
-    return SizedBox(
-      width: 16,
-      height: ScrollField.height,
-      child: OverflowBox(
-        minWidth: 0,
-        minHeight: 0,
-        maxWidth: double.infinity,
-        maxHeight: double.infinity,
-        child: Transform.translate(
-          offset: const Offset(0, -4),
-          child: ExcludeSemantics(
-            child: Text(
-              ':',
-              textScaler: MediaQuery.textScalerOf(context).clamp(
-                maxScaleFactor: ScrollField.maxTextScaleFactor,
-              ),
-              style: theme.textTheme.displayLarge?.copyWith(
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Follows the M3 Expressive vibrant time picker dialog: no headline, and a
-  // 12dp inset that keeps the 16dp fields concentric with the 28dp container.
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Dialog(
-      constraints: const BoxConstraints(),
-      insetPadding: const EdgeInsets.all(24),
-      backgroundColor: colors.surfaceContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        scopesRoute: true,
-        namesRoute: true,
-        explicitChildNodes: true,
-        label: 'Custom timer',
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
-          child: IntrinsicWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildField(
-                      label: 'hours',
-                      itemCount: 25,
-                      onChanged: (index) => setState(() => _hours = index),
-                    ),
-                    _buildSeparator(),
-                    _buildField(
-                      label: 'minutes',
-                      itemCount: 60,
-                      onChanged: (index) => setState(() => _minutes = index),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  spacing: 8,
-                  overflowAlignment: OverflowBarAlignment.end,
-                  overflowSpacing: 8,
-                  children: [
-                    TextButton(
-                      style: StateActionButton.styleOf(context),
-                      onPressed: () => KazumiDialog.dismiss(context: context),
-                      child: const Text('Cancel'),
-                    ),
-                    StateActionButton(
-                      onPressed: _totalMinutes > 0 ? _confirm : null,
-                      text: 'Start',
-                    ),
-                  ],
-                ),
-              ],
+  Widget build(BuildContext context) => AppAlert(
+        title: 'Sleep timer',
+        message: 'The video pauses when the time is up.',
+        content: SizedBox(
+          height: 180,
+          child: CupertinoTheme(
+            data: CupertinoThemeData(
+                brightness: Theme.of(context).brightness),
+            child: CupertinoTimerPicker(
+              mode: CupertinoTimerPickerMode.hm,
+              initialTimerDuration: Duration(minutes: _minutes),
+              onTimerDurationChanged: (time) =>
+                  setState(() => _minutes = time.inMinutes),
             ),
           ),
         ),
-      ),
-    );
-  }
+        actions: [
+          AlertAction('Cancel',
+              onPressed: () => KazumiDialog.dismiss(context: context)),
+          AlertAction(
+            'Start',
+            isPreferred: true,
+            onPressed: _minutes > 0 ? _confirm : null,
+          ),
+        ],
+      );
 }

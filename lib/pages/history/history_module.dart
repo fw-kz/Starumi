@@ -9,9 +9,7 @@ final historyModule = createModule(
     c.route(
       '/',
       child: (context, state) => TabBarPage(
-        child: HistoryPage(
-          controller: inject<HistoryController>(),
-        ),
+        child: HistoryPage(controller: inject<HistoryController>()),
       ),
     );
   },

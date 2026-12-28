@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/widget/glass.dart';
@@ -175,7 +176,7 @@ class _CategoryPageState extends State<CategoryPage> {
         child: Center(
           child: SizedBox.square(
             dimension: 24,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
+            child: LoadingIndicator(),
           ),
         ),
       );

@@ -4,7 +4,7 @@ import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
@@ -55,27 +55,15 @@ class _ModulePageState extends State<ModulePage> {
   }
 
   Future<void> _delete(AddedModule module) async {
-    final sure = await KazumiDialog.show<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete ${module.name}?'),
-        content: const Text('Shows that play from it need another module. How '
-            'far you have watched them stays.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final sure = await askFirst(
+      context,
+      title: 'Delete ${module.name}?',
+      message: 'Shows that play from it need another module. How far you have '
+          'watched them stays.',
+      action: 'Delete',
+      isDestructive: true,
     );
-    if (sure != true || !mounted) return;
+    if (!sure || !mounted) return;
     context.maybePop();
     await _controller.remove(module);
   }

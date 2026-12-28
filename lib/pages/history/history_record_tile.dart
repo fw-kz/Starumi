@@ -50,16 +50,20 @@ class HistoryRecordTile extends StatelessWidget {
     final title = history.bangumiItem.title;
     final number = history.lastWatchEpisode;
     final episode = episodeTitle(
-        number, properEpisodeName(number, history.lastWatchEpisodeName));
-    final time =
-        TimeOfDay.fromDateTime(history.lastWatchTime.toLocal()).format(context);
+      number,
+      properEpisodeName(number, history.lastWatchEpisodeName),
+    );
+    final time = TimeOfDay.fromDateTime(
+      history.lastWatchTime.toLocal(),
+    ).format(context);
     final image = history.bangumiItem.images['large'] ?? '';
     final position = _position;
 
     return Dismissible(
       key: ValueKey(history.key),
-      direction:
-          busy || editing ? DismissDirection.none : DismissDirection.endToStart,
+      direction: busy || editing
+          ? DismissDirection.none
+          : DismissDirection.endToStart,
       // The parent removes saved deletions; failed writes keep the row usable.
       confirmDismiss: (_) async {
         await onDelete();
@@ -69,9 +73,10 @@ class HistoryRecordTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
         decoration: BoxDecoration(
-            color: colors.errorContainer, borderRadius: borderRadius),
-        child:
-            SFIcon(SF.trash, color: colors.onErrorContainer),
+          color: colors.errorContainer,
+          borderRadius: borderRadius,
+        ),
+        child: SFIcon(SF.trash, color: colors.onErrorContainer),
       ),
       child: Material(
         color: colors.surfaceContainerLow,
@@ -83,99 +88,116 @@ class HistoryRecordTile extends StatelessWidget {
             Positioned.fill(
               child: Semantics(
                 button: !editing && !busy,
-                label: [title, episode, position, time]
-                    .where((text) => text.isNotEmpty)
-                    .join(', '),
+                label: [
+                  title,
+                  episode,
+                  position,
+                  time,
+                ].where((text) => text.isNotEmpty).join(', '),
                 child: InkWell(onTap: editing || busy ? null : onPlay),
               ),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: LayoutBuilder(builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 600;
-                final largeText =
-                    MediaQuery.textScalerOf(context).scale(14) > 21;
-                final coverWidth = wide ? 72.0 : 68.0;
-                final content = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 600;
+                  final largeText =
+                      MediaQuery.textScalerOf(context).scale(14) > 21;
+                  final coverWidth = wide ? 72.0 : 68.0;
+                  final content = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
-                    Text(episode,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        episode,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: colors.onSurfaceVariant)),
-                    if (position.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(position,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      if (position.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          position,
                           style: theme.textTheme.labelMedium?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w600)),
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(
+                        time,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     ],
-                    const SizedBox(height: 8),
-                    Text(
-                      time,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                );
-                final actions = _actions(context, wide: wide || largeText);
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        ExcludeSemantics(
-                          child: IgnorePointer(
-                            child: SizedBox(
-                              width: coverWidth,
-                              height: coverWidth * 1.4,
-                              child: ZoomCard(
-                                radius: 8,
-                                child: image.isEmpty
-                                    ? ColoredBox(
-                                        color: colors.surfaceContainerHighest,
-                                        child: SFIcon(SF.film,
-                                            color: colors.onSurfaceVariant),
-                                      )
-                                    : NetworkImgLayer(
-                                        src: image,
-                                        width: coverWidth,
-                                        height: coverWidth * 1.4,
-                                        borderRadius: BorderRadius.zero,
-                                      ),
+                  );
+                  final actions = _actions(context);
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ExcludeSemantics(
+                            child: IgnorePointer(
+                              child: SizedBox(
+                                width: coverWidth,
+                                height: coverWidth * 1.4,
+                                child: ZoomCard(
+                                  radius: 8,
+                                  child: image.isEmpty
+                                      ? ColoredBox(
+                                          color: colors.surfaceContainerHighest,
+                                          child: SFIcon(
+                                            SF.film,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        )
+                                      : NetworkImgLayer(
+                                          src: image,
+                                          width: coverWidth,
+                                          height: coverWidth * 1.4,
+                                          borderRadius: BorderRadius.zero,
+                                        ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ExcludeSemantics(
-                            child: IgnorePointer(child: content),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ExcludeSemantics(
+                              child: IgnorePointer(child: content),
+                            ),
                           ),
-                        ),
-                        if (!largeText) ...[
-                          const SizedBox(width: 8),
-                          actions,
+                          if (!largeText) ...[
+                            const SizedBox(width: 8),
+                            actions,
+                          ],
                         ],
+                      ),
+                      if (largeText) ...[
+                        const SizedBox(height: 12),
+                        Align(alignment: Alignment.centerRight, child: actions),
                       ],
-                    ),
-                    if (largeText) ...[
-                      const SizedBox(height: 12),
-                      Align(alignment: Alignment.centerRight, child: actions),
                     ],
-                  ],
-                );
-              }),
+                  );
+                },
+              ),
             ),
           ],
         ),
@@ -183,7 +205,7 @@ class HistoryRecordTile extends StatelessWidget {
     );
   }
 
-  Widget _actions(BuildContext context, {required bool wide}) {
+  Widget _actions(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     if (busy) {
       return const SizedBox(
@@ -196,62 +218,48 @@ class HistoryRecordTile extends StatelessWidget {
       return IconButton.filledTonal(
         tooltip: 'Delete from history',
         style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(40, 40),
           backgroundColor: colors.errorContainer,
           foregroundColor: colors.onErrorContainer,
         ),
         onPressed: onDelete,
-        icon: const SFIcon(SF.trash),
+        icon: const SFIcon(SF.trash, size: 20),
       );
     }
 
-    final buttons = [
-      IconButton.filledTonal(
-        tooltip: 'Resume',
-        style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          backgroundColor: colors.primaryContainer,
-          foregroundColor: colors.onPrimaryContainer,
+    // The row itself plays.
+    return KazumiMenuButton(
+      menuChildren: [
+        KazumiMenuItem(
+          onPressed: () => ZoomCard.open(context, onDetails),
+          label: 'Details',
         ),
-        onPressed: onPlay,
-        icon: const SFIcon(SF.play),
-      ),
-      KazumiMenuButton(
-        menuChildren: [
-          KazumiMenuItem(
-            onPressed: () => ZoomCard.open(context, onDetails),
-            label: 'Details',
-          ),
-          SubmenuButton(
-            menuChildren: [
-              for (final type in CollectType.values)
-                KazumiMenuItem(
-                  selected: collectType == type,
-                  onPressed: onChangeCollect == null
-                      ? null
-                      : () => onChangeCollect!(type),
-                  label: type.label,
-                ),
-            ],
-            child: Text(collectType.label),
-          ),
-          const Divider(),
-          KazumiMenuItem(
-            destructive: true,
-            onPressed: onDelete,
-            label: 'Delete from history',
-          ),
-        ],
-        builder: (context, toggle) => IconButton(
-          tooltip: 'More actions',
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          onPressed: toggle,
-          icon: const SFIcon(SF.more),
+        SubmenuButton(
+          menuChildren: [
+            for (final type in CollectType.values)
+              KazumiMenuItem(
+                selected: collectType == type,
+                onPressed: onChangeCollect == null
+                    ? null
+                    : () => onChangeCollect!(type),
+                label: type.label,
+              ),
+          ],
+          child: Text(collectType.label),
         ),
+        const Divider(),
+        KazumiMenuItem(
+          destructive: true,
+          onPressed: onDelete,
+          label: 'Delete from history',
+        ),
+      ],
+      builder: (context, toggle) => IconButton(
+        tooltip: 'More actions',
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        onPressed: toggle,
+        icon: const SFIcon(SF.more),
       ),
-    ];
-    return wide
-        ? Row(mainAxisSize: MainAxisSize.min, children: buttons)
-        : Column(mainAxisSize: MainAxisSize.min, children: buttons);
+    );
   }
 }

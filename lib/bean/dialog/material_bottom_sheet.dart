@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
 const EdgeInsets materialBottomSheetContentPadding =
@@ -60,10 +61,12 @@ class MaterialBottomSheetHeader extends StatelessWidget {
                 trailing!,
               ] else if (onClose != null) ...[
                 const SizedBox(width: 12),
-                IconButton(
+                GlassIconButton(
                   onPressed: onClose,
-                  tooltip: 'Close',
-                  icon: const SFIcon(SF.close),
+                  label: 'Close',
+                  icon: SF.close,
+                  symbol: 'xmark',
+                  size: 36,
                 ),
               ],
             ],

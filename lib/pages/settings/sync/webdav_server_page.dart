@@ -3,7 +3,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
-import 'package:kazumi/bean/widget/tonal_card.dart';
+import 'package:kazumi/bean/widget/field_card.dart';
 import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
@@ -82,17 +82,14 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
                 title: 'Connect WebDAV',
                 description: 'Your sign-in stays on this device. Some services need an app password',
               ),
-              TonalCard(
-                padding: const EdgeInsets.all(20),
-                child: Form(
+              Form(
                   key: _formKey,
                   onChanged: () {
                     if (_message != null && !_busy) {
                       setState(() => _message = null);
                     }
                   },
-                  child: Column(
-                    spacing: 20,
+                  child: FieldCard(
                     children: [
                       TextFormField(
                         controller: _url,
@@ -103,7 +100,6 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
                         decoration: const InputDecoration(
                           labelText: 'Server address',
                           hintText: 'https://example.com/dav/',
-                          border: OutlineInputBorder(),
                           errorMaxLines: 3,
                         ),
                         validator: (value) {
@@ -123,7 +119,6 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
                         autocorrect: false,
                         decoration: const InputDecoration(
                           labelText: 'Username',
-                          border: OutlineInputBorder(),
                         ),
                       ),
                       TextFormField(
@@ -135,7 +130,6 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
                         onFieldSubmitted: (_) => _save(),
                         decoration: InputDecoration(
                           labelText: 'Password or app password',
-                          border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             tooltip: _passwordVisible ? 'Hide password' : 'Show password',
                             onPressed: () => setState(
@@ -149,7 +143,6 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
                     ],
                   ),
                 ),
-              ),
               StateActionButton(
                 onPressed: _busy ? null : _save,
                 text: _busy ? 'Testing the connection…' : 'Save and test',

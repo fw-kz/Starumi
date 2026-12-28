@@ -27,7 +27,7 @@ BoxConstraints _adaptiveBottomSheetConstraints(
 }
 
 const ShapeBorder _materialSheetShape = RoundedRectangleBorder(
-  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  borderRadius: BorderRadius.vertical(top: Radius.circular(38)),
 );
 
 /// Fast off the edge and soft at the end, as the system's own sheets move.

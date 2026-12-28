@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 
@@ -26,7 +27,7 @@ class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
         return Container(
           color: Colors.black,
           child: const Center(
-            child: CircularProgressIndicator(),
+            child: LoadingIndicator(color: Colors.white),
           ),
         );
       }

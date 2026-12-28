@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/bean/widget/loading_indicator.dart';
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/widget/collect_button.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
@@ -95,44 +96,13 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     hold.release();
   }
 
-  void _showForwardChange() {
-    KazumiDialog.show(
-      builder: (context) {
-        var input = '';
-        return AlertDialog(
-          title: const Text('Skip length (seconds)'),
-          content: TextField(
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              floatingLabelBehavior: FloatingLabelBehavior.never,
-              labelText: playerController.playback.buttonSkipTime.toString(),
-            ),
-            onChanged: (value) {
-              input = value;
-            },
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => KazumiDialog.dismiss(),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: Theme.of(context).colorScheme.outline),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                if (input.isNotEmpty) {
-                  playerController.setButtonForwardTime(int.parse(input));
-                }
-                KazumiDialog.dismiss();
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
+  Future<void> _showForwardChange() async {
+    final seconds = await askNumber(
+      title: 'Skip length',
+      message: 'How many seconds the skip button goes forward.',
+      current: playerController.playback.buttonSkipTime,
     );
+    if (seconds != null) playerController.setButtonForwardTime(seconds);
   }
 
   @override
@@ -296,10 +266,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               child: playback.isBuffering || videoPageController.loading
                   ? SizedBox.square(
                       dimension: play * 0.4,
-                      child: const CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 3,
-                      ),
+                      child: const LoadingIndicator(color: Colors.white),
                     )
                   : PlayPauseIcon(
                       iconColor: Colors.white,

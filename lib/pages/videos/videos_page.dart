@@ -93,7 +93,6 @@ class _ShowRow extends StatelessWidget with GroupedRow {
         button: true,
         child: InkWell(
           onTap: onTap,
-          statesController: SplitListRow.statesOf(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
             child: Row(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
@@ -27,25 +28,13 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
 
   Future<void> _confirmClear() async {
     if (_clearing) return;
-    final confirmed = await KazumiDialog.show<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const SFIcon(SF.storage),
-        title: const Text('Clear image cache?'),
-        content: const Text('Images download again when needed. Videos, history and settings are kept.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Clear cache'),
-          ),
-        ],
-      ),
+    final confirmed = await askFirst(
+      context,
+      title: 'Clear image cache?',
+      message: 'Images download again when needed. Videos, history and settings are kept.',
+      action: 'Clear',
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _clearing = true);
     try {
       await _cache.clear();

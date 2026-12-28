@@ -44,22 +44,13 @@ class StateActionButton extends StatelessWidget {
   final String? reserveText;
   final bool _tonal;
 
-  /// Round at rest and squarer while pressed; [medium] is the 56dp size.
-  static ButtonStyle styleOf(BuildContext context, {bool medium = false}) {
-    return ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(64, medium ? 56 : 48)),
-      padding: WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: medium ? 24 : 16, vertical: 12)),
-      shape: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.pressed)
-              ? RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(medium ? 12 : 8))
-              : const StadiumBorder()),
-      animationDuration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-    );
-  }
+  /// [medium] is for the one button of a page.
+  static ButtonStyle styleOf(BuildContext context, {bool medium = false}) =>
+      ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size(64, medium ? 52 : 46)),
+        padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: medium ? 26 : 20, vertical: 10)),
+      );
 
   @override
   Widget build(BuildContext context) {

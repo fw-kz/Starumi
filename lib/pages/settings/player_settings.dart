@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_dropdown_tile.dart';
@@ -77,23 +77,13 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   }
 
   Future<void> resetPlayerSettings() async {
-    final bool shouldReset = await KazumiDialog.show<bool>(
-          builder: (context) => AlertDialog(
-            title: const Text('Reset playback settings'),
-            content: const Text('Playback, decoder, renderer and upscaling settings go back to default.'),
-            actions: [
-              TextButton(
-                onPressed: () => KazumiDialog.dismiss(popWith: false),
-                child: Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => KazumiDialog.dismiss(popWith: true),
-                child: Text('Reset'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final bool shouldReset = await askFirst(
+      context,
+      title: 'Reset playback settings?',
+      message: 'Playback, decoder, renderer and upscaling settings go back to default.',
+      action: 'Reset',
+      isDestructive: true,
+    );
     if (!shouldReset) return;
 
     await GStorage.resetPlayerSettings();
@@ -135,8 +125,11 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   }
 
   Future<void> updateButtonSkipTime() async {
-    final int? newButtonSkipTime = await _showSkipTimeChangeDialog(
-        title: 'Skip button length', initialValue: playerButtonSkipTime.toString());
+    final int? newButtonSkipTime = await askNumber(
+      title: 'Skip button length',
+      message: 'How many seconds the skip button goes forward.',
+      current: playerButtonSkipTime,
+    );
 
     if (newButtonSkipTime != null &&
         newButtonSkipTime != playerButtonSkipTime) {
@@ -145,57 +138,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
         playerButtonSkipTime = newButtonSkipTime;
       });
     }
-  }
-
-  Future<int?> _showSkipTimeChangeDialog(
-      {required String title, required String initialValue}) async {
-    return KazumiDialog.show<int>(builder: (context) {
-      String input = "";
-      return AlertDialog(
-        title: Text(title),
-        content: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setState) {
-          return TextField(
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-            ],
-            decoration: InputDecoration(
-              floatingLabelBehavior: FloatingLabelBehavior.never,
-              labelText: initialValue,
-            ),
-            onChanged: (value) {
-              input = value;
-            },
-          );
-        }),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => KazumiDialog.dismiss(),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: Theme.of(context).colorScheme.outline),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              final int? newValue = int.tryParse(input);
-
-              if (newValue == null) {
-                KazumiDialog.showToast(message: 'Enter a number');
-                return;
-              }
-
-              if (newValue <= 0) {
-                KazumiDialog.showToast(message: 'Enter a number above 0');
-                return;
-              }
-              KazumiDialog.dismiss(popWith: newValue);
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      );
-    });
   }
 
   double get playerControllerLayerDisappearSeconds =>

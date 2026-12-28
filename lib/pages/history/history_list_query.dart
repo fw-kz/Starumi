@@ -10,7 +10,8 @@ class HistoryDateGroup {
     final localNow = now.toLocal();
     final today = DateTime(localNow.year, localNow.month, localNow.day);
     if (date == today) return 'Today';
-    if (date == DateTime(today.year, today.month, today.day - 1)) return 'Yesterday';
+    if (date == DateTime(today.year, today.month, today.day - 1))
+      return 'Yesterday';
     final prefix = date.year == today.year ? '' : '${date.year} ';
     return '$prefix${date.day}/${date.month}';
   }
@@ -24,10 +25,12 @@ List<HistoryDateGroup> groupHistoryEntries(
   final filtered = entries.where((entry) {
     final item = entry.bangumiItem;
     return keyword.isEmpty ||
-        [item.name, item.nameCn, ...item.alias]
-            .any((value) => value.toLowerCase().contains(keyword));
-  }).toList()
-    ..sort((a, b) => b.lastWatchTime.compareTo(a.lastWatchTime));
+        [
+          item.name,
+          item.nameCn,
+          ...item.alias,
+        ].any((value) => value.toLowerCase().contains(keyword));
+  }).toList()..sort((a, b) => b.lastWatchTime.compareTo(a.lastWatchTime));
 
   final groups = <HistoryDateGroup>[];
   for (final entry in filtered) {

@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/connected_button_group.dart';
@@ -214,29 +215,16 @@ class _ImageSearchPageState extends State<ImageSearchPage> {
   void _showHelp() {
     KazumiDialog.show<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        icon: const SFIcon(SF.imageSearch),
-        title: const Text('Get better matches'),
-        content: const SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
-            children: [
-              Text('Use a full, uncropped screenshot from the show. Avoid black bars, subtitles, watermarks and collages.'),
-              Text('Drawings, manga and heavily cropped images usually won\'t match. Compare the picture or preview clip to be sure.'),
-              Text('Matching is by trace.moe. Your image or link is sent to that service when you start.'),
-            ],
-          ),
-        ),
+      builder: (context) => AppAlert(
+        title: 'Get better matches',
+        message: 'Use a full, uncropped screenshot from the show. Avoid black bars, subtitles, watermarks and collages.\n\n'
+            'Drawings, manga and heavily cropped images usually won\'t match. Compare the picture or preview clip to be sure.\n\n'
+            'Matching is by trace.moe. Your image or link is sent to that service when you start.',
         actions: [
-          TextButton(
-            onPressed: () => _openExternal(Uri.parse('https://trace.moe')),
-            child: const Text('Visit trace.moe'),
-          ),
-          FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Got it')),
+          AlertAction('Visit trace.moe',
+              onPressed: () => _openExternal(Uri.parse('https://trace.moe'))),
+          AlertAction('OK',
+              isPreferred: true, onPressed: () => Navigator.pop(context)),
         ],
       ),
     );

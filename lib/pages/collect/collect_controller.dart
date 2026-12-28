@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:kazumi/bean/dialog/app_alert.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_module.dart';
@@ -122,30 +123,20 @@ abstract class _CollectController with Store {
 
     return KazumiDialog.show<_BangumiDeleteSyncAction>(
       clickMaskDismiss: true,
-      builder: (context) => AlertDialog(
-        title: const Text('Bangumi can\'t remove saved shows'),
-        content: const Text(
-          'For safety, Bangumi doesn\'t let apps delete saved shows. You can mark it as Dropped in both places, or remove it here and delete it on the Bangumi website yourself.',
-        ),
+      builder: (context) => AppAlert(
+        title: 'Bangumi can\'t remove saved shows',
+        message: 'For safety, Bangumi doesn\'t let apps delete saved shows. You can mark it as Dropped in both places, or remove it here and delete it on the Bangumi website yourself.',
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(_BangumiDeleteSyncAction.cancel);
-            },
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(_BangumiDeleteSyncAction.openWeb);
-            },
-            child: const Text('Open website'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop(_BangumiDeleteSyncAction.markAbandoned);
-            },
-            child: const Text('Mark as Dropped'),
-          ),
+          AlertAction('Cancel',
+              onPressed: () => Navigator.of(context)
+                  .pop(_BangumiDeleteSyncAction.cancel)),
+          AlertAction('Open website',
+              onPressed: () => Navigator.of(context)
+                  .pop(_BangumiDeleteSyncAction.openWeb)),
+          AlertAction('Mark as Dropped',
+              isPreferred: true,
+              onPressed: () => Navigator.of(context)
+                  .pop(_BangumiDeleteSyncAction.markAbandoned)),
         ],
       ),
     );

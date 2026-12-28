@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
-/// Standalone tappable M3E card that opens a picker sheet.
+/// Standalone tappable card that opens a picker sheet.
 class SplitListSelectorCard extends StatelessWidget {
   const SplitListSelectorCard({
     super.key,
@@ -222,10 +222,7 @@ class SplitListOptionRow extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyLarge?.copyWith(
-                            color: SplitListRow.contentColorOf(
-                              context,
-                              colors.onSurface,
-                            ),
+                            color: colors.onSurface,
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w500,
                           ),
@@ -238,10 +235,7 @@ class SplitListOptionRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: SplitListRow.contentColorOf(
-                                context,
-                                subtitleColor ?? colors.onSurfaceVariant,
-                              ),
+                              color: subtitleColor ?? colors.onSurfaceVariant,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],

@@ -17,12 +17,14 @@ const ProgressIndicatorThemeData progressIndicatorTheme2024 =
     // ignore: deprecated_member_use
     ProgressIndicatorThemeData(year2023: false);
 
-/// Opts into the newer Material slider appearance while Flutter still exposes
-/// the compatibility flag.
-const SliderThemeData sliderTheme2024 = SliderThemeData(
-  // ignore: deprecated_member_use
-  year2023: false,
-  showValueIndicator: ShowValueIndicator.onDrag,
+/// A thin line and a white knob, as iOS has it.
+final SliderThemeData sliderTheme2024 = SliderThemeData(
+  trackHeight: 5,
+  thumbColor: Colors.white,
+  overlayShape: SliderComponentShape.noOverlay,
+  thumbShape: const RoundSliderThumbShape(
+      enabledThumbRadius: 13, elevation: 3, pressedElevation: 5),
+  showValueIndicator: ShowValueIndicator.never,
 );
 
 /// Layout breakpoint according to google:

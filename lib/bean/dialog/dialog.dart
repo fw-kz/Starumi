@@ -68,7 +68,7 @@ class KazumiDialog {
       themes: InheritedTheme.capture(from: ctx, to: navigator.context),
       barrierColor: DialogTheme.of(ctx).barrierColor ??
           Theme.of(ctx).dialogTheme.barrierColor ??
-          Colors.black54,
+          Colors.black45,
       barrierDismissible: clickMaskDismiss,
       traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
       settings: routeSettings,
@@ -220,7 +220,28 @@ class _KazumiDialogRoute<T> extends DialogRoute<T> {
     Widget child,
   ) =>
       transitionBuilder?.call(context, animation, secondaryAnimation, child) ??
-      super.buildTransitions(context, animation, secondaryAnimation, child);
+      _asOnIOS(context, animation, child);
+
+  /// It comes from a little nearer, and only fades when it goes.
+  static Widget _asOnIOS(
+      BuildContext context, Animation<double> animation, Widget child) {
+    final faded = FadeTransition(
+      opacity: CurvedAnimation(
+          parent: animation, curve: Curves.easeOut, reverseCurve: Curves.easeIn),
+      child: child,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return faded;
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (_, child) => Transform.scale(
+        scale: animation.status == AnimationStatus.reverse
+            ? 1
+            : 1.12 - 0.12 * Curves.easeOutCubic.transform(animation.value),
+        child: child,
+      ),
+      child: faded,
+    );
+  }
 }
 
 class KazumiDialogObserver extends NavigatorObserver {

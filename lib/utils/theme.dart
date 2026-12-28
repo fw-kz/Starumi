@@ -59,6 +59,10 @@ Color? chosenAccent() {
 Color inkOn(Color color) =>
     color.computeLuminance() > 0.36 ? Colors.black : Colors.white;
 
+/// Apple's red, which is a little lighter on dark pages.
+const _red = Color(0xFFFF3B30);
+const _redOnBlack = Color(0xFFFF453A);
+
 ThemeData buildAppTheme(Brightness brightness) {
   final accent = chosenAccent();
   final base = ThemeData(
@@ -78,10 +82,32 @@ ThemeData buildAppTheme(Brightness brightness) {
       GStorage.getSetting(SettingsKeys.oledEnhance)) {
     return oledDarkTheme(base, accent);
   }
-  if (accent == null) return base;
+  var scheme = base.colorScheme;
+  if (accent != null) {
+    scheme = scheme.copyWith(primary: accent, onPrimary: inkOn(accent));
+  }
+  if (brightness == Brightness.dark) return base.copyWith(colorScheme: scheme);
+  // White cards on Apple's light grey, as in Settings.
+  const page = Color(0xFFF2F2F7);
   return base.copyWith(
-    colorScheme: base.colorScheme
-        .copyWith(primary: accent, onPrimary: inkOn(accent)),
+    scaffoldBackgroundColor: page,
+    canvasColor: page,
+    colorScheme: scheme.copyWith(
+      error: _red,
+      onError: Colors.white,
+      errorContainer: _red,
+      onErrorContainer: Colors.white,
+      surface: page,
+      onSurface: Colors.black,
+      onSurfaceVariant: const Color(0xFF6C6C72),
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: Colors.white,
+      surfaceContainer: Colors.white,
+      surfaceContainerHigh: const Color(0xFFE5E5EA),
+      surfaceContainerHighest: const Color(0xFFDCDCE1),
+      outlineVariant: const Color(0xFFD8D8DC),
+    ),
   );
 }
 
@@ -112,6 +138,10 @@ ThemeData oledDarkTheme(ThemeData base, [Color? chosen]) {
     surfaceContainer: const Color(0xFF181818),
     surfaceContainerHigh: const Color(0xFF1E1E1E),
     surfaceContainerHighest: const Color(0xFF282828),
+    error: _redOnBlack,
+    onError: Colors.white,
+    errorContainer: _redOnBlack,
+    onErrorContainer: Colors.white,
     outline: const Color(0xFF6E6E6E),
     outlineVariant: const Color(0xFF303030),
   );
@@ -146,6 +176,8 @@ ThemeData showTheme(ThemeData base, ShowPalette palette) {
     surfaceContainerHigh: palette.surface,
     surfaceContainerHighest: palette.surface,
     outlineVariant: const Color(0x26FFFFFF),
+    error: _redOnBlack,
+    onError: Colors.white,
   );
   final themed = ThemeData(
     useMaterial3: true,
@@ -159,24 +191,64 @@ ThemeData showTheme(ThemeData base, ShowPalette palette) {
   return withAppleType(themed);
 }
 
-/// Short messages sit clear of the soft edge above the tab bar. On dark pages
-/// they are a lighter shade of the page instead of Material's white box.
+/// Short messages sit clear of the soft edge above the tab bar, in the shade of
+/// a raised card instead of Material's dark box.
 SnackBarThemeData _toastTheme(ColorScheme scheme, TextTheme text) {
-  const shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(18)));
-  const inset = EdgeInsets.fromLTRB(16, 5, 16, 34);
-  if (scheme.brightness == Brightness.light) {
-    return const SnackBarThemeData(
-        shape: shape, elevation: 0, insetPadding: inset);
-  }
+  final light = scheme.brightness == Brightness.light;
   return SnackBarThemeData(
-    shape: shape,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
+      side: BorderSide(
+        color: scheme.onSurface.withValues(alpha: light ? 0.08 : 0.1),
+        width: 0.5,
+      ),
+    ),
     elevation: 0,
-    insetPadding: inset,
-    backgroundColor: Color.alphaBlend(
-        const Color(0x26FFFFFF), scheme.surfaceContainerHigh),
-    contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+    insetPadding: const EdgeInsets.fromLTRB(16, 5, 16, 34),
+    backgroundColor: light
+        ? Colors.white
+        : Color.alphaBlend(
+            const Color(0x26FFFFFF), scheme.surfaceContainerHigh),
+    contentTextStyle: text.bodyMedium
+        ?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
     actionTextColor: scheme.primary,
+  );
+}
+
+/// Buttons with a text are capsules, and only get lighter under a finger.
+ButtonStyle _capsule(TextTheme text) => ButtonStyle(
+      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      splashFactory: NoSplash.splashFactory,
+      textStyle: WidgetStatePropertyAll(text.titleSmall),
+      elevation: const WidgetStatePropertyAll(0),
+    );
+
+WidgetStateProperty<Color?> _pressed(Color ink) =>
+    WidgetStateProperty.resolveWith((states) =>
+        states.contains(WidgetState.pressed)
+            ? ink.withValues(alpha: 0.12)
+            : Colors.transparent);
+
+/// Fields are filled and round, without a line around them.
+InputDecorationTheme _fieldTheme(ColorScheme colors, TextTheme text) {
+  OutlineInputBorder border([Color? line]) => OutlineInputBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
+        borderSide: line == null ? BorderSide.none : BorderSide(color: line),
+      );
+  return InputDecorationTheme(
+    filled: true,
+    fillColor: colors.onSurface.withValues(alpha: 0.07),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+    border: border(),
+    enabledBorder: border(),
+    focusedBorder: border(),
+    disabledBorder: border(),
+    errorBorder: border(colors.error),
+    focusedErrorBorder: border(colors.error),
+    hintStyle: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+    labelStyle: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+    floatingLabelStyle:
+        text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
   );
 }
 
@@ -224,6 +296,32 @@ ThemeData withAppleType(ThemeData base) {
     textTheme: text,
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: AppleFont.text),
     snackBarTheme: _toastTheme(base.colorScheme, text),
+    // A row turns grey under a finger. Nothing spreads from where it is.
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    hoverColor: Colors.transparent,
+    highlightColor: base.colorScheme.onSurface.withValues(alpha: 0.09),
+    filledButtonTheme: FilledButtonThemeData(style: _capsule(text)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: _capsule(text)),
+    textButtonTheme: TextButtonThemeData(style: _capsule(text)),
+    iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(overlayColor: _pressed(base.colorScheme.onSurface))),
+    inputDecorationTheme: _fieldTheme(base.colorScheme, text),
+    dialogTheme: DialogThemeData(
+      backgroundColor: base.colorScheme.brightness == Brightness.dark
+          ? const Color(0xFF2A2A2C)
+          : const Color(0xFFFAFAFA),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(34))),
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: base.colorScheme.primary,
+      selectionHandleColor: base.colorScheme.primary,
+      selectionColor: base.colorScheme.primary
+          .withValues(alpha: 0.3),
+    ),
     menuTheme: const MenuThemeData(
       style: MenuStyle(
         shape: WidgetStatePropertyAll(RoundedRectangleBorder(

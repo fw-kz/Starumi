@@ -669,7 +669,6 @@ class _SyncPlayServerSheetState extends State<_SyncPlayServerSheet> {
     final bool isCustom = endPoint == _customOption;
 
     return ListTile(
-      statesController: SplitListRow.statesOf(context),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18),
       leading: SFIcon(
         isCustom ? SF.pencil : SF.globeSearch,

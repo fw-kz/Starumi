@@ -8,7 +8,7 @@ import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/request/core/network_config.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
-import 'package:kazumi/bean/widget/tonal_card.dart';
+import 'package:kazumi/bean/widget/field_card.dart';
 import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 
 class ProxyEditorPage extends StatefulWidget {
@@ -97,12 +97,9 @@ class _ProxyEditorPageState extends State<ProxyEditorPage> {
       body: SyncPageBody(
         maxWidth: 640,
         children: [
-          TonalCard(
-            padding: const EdgeInsets.all(20),
-            child: Form(
+          Form(
               key: _formKey,
-              child: Column(
-                spacing: 20,
+              child: FieldCard(
                 children: [
                   TextFormField(
                     controller: urlController,
@@ -112,7 +109,6 @@ class _ProxyEditorPageState extends State<ProxyEditorPage> {
                     decoration: const InputDecoration(
                       labelText: 'Proxy address',
                       hintText: 'http://127.0.0.1:7890',
-                      border: OutlineInputBorder(),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -131,13 +127,11 @@ class _ProxyEditorPageState extends State<ProxyEditorPage> {
                     decoration: const InputDecoration(
                       labelText: 'Test address',
                       hintText: 'https://www.google.com',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
           StateActionButton(
             onPressed: saveAndTest,
             text: 'Save and test',

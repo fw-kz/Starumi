@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
@@ -167,17 +168,22 @@ class _LogsPageState extends State<LogsPage> {
       large: true,
       title: const Text('Logs'),
       actions: [
-        IconButton(
-          onPressed: empty ? null : _copyLogs,
-          tooltip: 'Copy logs',
-          icon: const SFIcon(SF.copy),
-        ),
-        IconButton(
-          onPressed: empty ? null : _clearLogs,
-          tooltip: 'Clear logs',
-          icon: const SFIcon(SF.trash),
-        ),
-        const SizedBox(width: 8),
+        if (!empty) ...[
+          GlassIconButton(
+            onPressed: _copyLogs,
+            label: 'Copy logs',
+            icon: SF.copy,
+            symbol: SF.names[SF.copy]!,
+          ),
+          const SizedBox(width: 10),
+          GlassIconButton(
+            onPressed: _clearLogs,
+            label: 'Clear logs',
+            icon: SF.trash,
+            symbol: SF.names[SF.trash]!,
+          ),
+          const SizedBox(width: 16),
+        ],
       ],
       body: Builder(
         builder: (context) => SelectionArea(

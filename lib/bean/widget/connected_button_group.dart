@@ -1,16 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'package:kazumi/bean/widget/expressive_motion.dart';
-
-// Compose Material 3 connected button group tokens, small size.
-const double _height = 40;
-const double _gap = 2;
-const double _innerCorner = 8;
-const double _pressedInnerCorner = 4;
-
-/// Single-choice Material 3 Expressive connected button group.
+/// The segmented control of iOS: a capsule in which a lighter one slides to
+/// what is chosen.
 class ConnectedButtonGroup<T> extends StatelessWidget {
   const ConnectedButtonGroup({
     super.key,
@@ -28,174 +22,178 @@ class ConnectedButtonGroup<T> extends StatelessWidget {
   final ValueChanged<T>? onSelected;
   final bool expanded;
 
-  /// Container of the unselected segments.
+  /// What the capsule is made of.
   final Color? color;
+
+  static const _inset = 3.0;
 
   @override
   Widget build(BuildContext context) {
-    final onSelected = this.onSelected;
-    return Row(
-      mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-      spacing: _gap,
-      children: [
-        for (final (index, segment) in segments.indexed)
-          Flexible(
-            flex: expanded ? 1 : 0,
-            fit: expanded ? FlexFit.tight : FlexFit.loose,
-            child: _ConnectedButton(
-              segment: segment,
-              expanded: expanded,
-              color: color,
-              selected: segment.value == selected,
-              leading: index == 0,
-              trailing: index == segments.length - 1,
-              onPressed: onSelected == null || !segment.enabled
-                  ? null
-                  : () => onSelected(segment.value),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final height = math.max(
+        36.0, MediaQuery.textScalerOf(context).scale(18) + 16);
+    final chosen = segments.indexWhere((segment) => segment.value == selected);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final at = segments.length < 2
+        ? 0.0
+        : (-1 + 2 * chosen / (segments.length - 1)) * (rtl ? -1 : 1);
+    final group = Container(
+      height: height,
+      padding: const EdgeInsets.all(_inset),
+      decoration: ShapeDecoration(
+        color: color ?? colors.onSurface.withValues(alpha: dark ? 0.12 : 0.07),
+        shape: const StadiumBorder(),
+      ),
+      child: Stack(
+        children: [
+          if (chosen >= 0)
+            Positioned.fill(
+              child: AnimatedAlign(
+                alignment: Alignment(at, 0),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                child: FractionallySizedBox(
+                  widthFactor: 1 / segments.length,
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: dark ? const Color(0x3DFFFFFF) : Colors.white,
+                      shape: const StadiumBorder(),
+                      shadows: dark
+                          ? null
+                          : const [
+                              BoxShadow(
+                                  color: Color(0x1F000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2)),
+                            ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: Row(
+              children: [
+                for (final (index, segment) in segments.indexed)
+                  Expanded(
+                    child: _Segment(
+                      segment: segment,
+                      isChosen: index == chosen,
+                      onPressed: onSelected == null || !segment.enabled
+                          ? null
+                          : () {
+                              if (index != chosen) {
+                                HapticFeedback.selectionClick();
+                              }
+                              onSelected!(segment.value);
+                            },
+                    ),
+                  ),
+              ],
             ),
           ),
+        ],
+      ),
+    );
+    if (expanded) return group;
+    // Every segment is as wide as the widest one.
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          child: Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: IntrinsicWidth(
+              child: Row(
+                children: [
+                  for (final segment in segments)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: segment.label == null ? 14 : 16),
+                        child: _SegmentLabel(segment: segment, isChosen: true),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(child: Center(child: group)),
+        SizedBox(height: height),
       ],
     );
   }
 }
 
-class _ConnectedButton extends StatefulWidget {
-  const _ConnectedButton({
+class _Segment extends StatelessWidget {
+  const _Segment({
     required this.segment,
-    required this.expanded,
-    required this.color,
-    required this.selected,
-    required this.leading,
-    required this.trailing,
+    required this.isChosen,
     required this.onPressed,
   });
 
   final ButtonSegment<Object?> segment;
-  final bool expanded;
-  final Color? color;
-  final bool selected;
-  final bool leading;
-  final bool trailing;
+  final bool isChosen;
   final VoidCallback? onPressed;
 
   @override
-  State<_ConnectedButton> createState() => _ConnectedButtonState();
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: isChosen,
+        enabled: onPressed != null,
+        inMutuallyExclusiveGroup: true,
+        label: segment.tooltip,
+        onTap: onPressed,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Opacity(
+            opacity: onPressed == null && !isChosen ? 0.4 : 1,
+            child: Center(
+              child: _SegmentLabel(segment: segment, isChosen: isChosen),
+            ),
+          ),
+        ),
+      );
 }
 
-class _ConnectedButtonState extends State<_ConnectedButton> {
-  final _states = WidgetStatesController();
-  bool _pressed = false;
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel({required this.segment, required this.isChosen});
 
-  @override
-  void initState() {
-    super.initState();
-    _states.addListener(_handleStates);
-  }
-
-  @override
-  void dispose() {
-    _states.dispose();
-    super.dispose();
-  }
-
-  void _handleStates() => runOutsideBuild(() {
-        if (!mounted) return;
-        final pressed = _states.value.contains(WidgetState.pressed);
-        if (pressed != _pressed) setState(() => _pressed = pressed);
-      });
+  final ButtonSegment<Object?> segment;
+  final bool isChosen;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final segment = widget.segment;
-    final height = math.max(
-      _height,
-      MediaQuery.textScalerOf(context).scale(20) + 20,
-    );
-    final (background, foreground) = widget.selected
-        ? (colors.primary, colors.onPrimary)
-        : (widget.color ?? colors.surfaceContainer, colors.onSurfaceVariant);
-
-    final button = SpringBuilder(
-      value: _pressed
-          ? _pressedInnerCorner
-          : widget.selected
-              ? height / 2
-              : _innerCorner,
-      spring: ExpressiveMotion.fastSpatial,
-      builder: (context, corner, child) {
-        final outer = Radius.circular(height / 2);
-        final inner = Radius.circular(corner.clamp(0, height / 2));
-        return TextButton(
-          onPressed: widget.onPressed,
-          statesController: _states,
-          style: ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size(48, height)),
-            // A stretched segment centers its content and only needs an inset.
-            padding: WidgetStatePropertyAll(
-              EdgeInsets.symmetric(
-                horizontal: widget.expanded
-                    ? 4
-                    : segment.label == null
-                        ? 12
-                        : 16,
-              ),
-            ),
-            visualDensity: VisualDensity.standard,
-            animationDuration: Duration.zero,
-            iconSize: const WidgetStatePropertyAll(20),
-            backgroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.disabled)
-                  ? colors.onSurface.withValues(alpha: 0.1)
-                  : background,
-            ),
-            foregroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.disabled)
-                  ? colors.onSurface.withValues(alpha: 0.38)
-                  : foreground,
-            ),
-            overlayColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.pressed) ||
-                  states.contains(WidgetState.focused)) {
-                return foreground.withValues(alpha: 0.1);
-              }
-              if (states.contains(WidgetState.hovered)) {
-                return foreground.withValues(alpha: 0.08);
-              }
-              return null;
-            }),
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(
-                borderRadius: BorderRadiusDirectional.horizontal(
-                  start: widget.leading ? outer : inner,
-                  end: widget.trailing ? outer : inner,
-                ),
-              ),
-            ),
-          ),
-          child: child!,
-        );
-      },
-      child: Semantics(
-        selected: widget.selected,
-        inMutuallyExclusiveGroup: true,
-        child: DefaultTextStyle.merge(
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              if (segment.icon != null) segment.icon!,
-              if (segment.label != null) Flexible(child: segment.label!),
-            ],
-          ),
+    final theme = Theme.of(context);
+    return IconTheme.merge(
+      data: IconThemeData(size: 18, color: theme.colorScheme.onSurface),
+      child: DefaultTextStyle.merge(
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.fade,
+        style: theme.textTheme.labelMedium?.copyWith(
+          fontSize: 14,
+          color: theme.colorScheme.onSurface,
+          fontWeight: isChosen ? FontWeight.w600 : FontWeight.w500,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            ?segment.icon,
+            if (segment.label case final label?) Flexible(child: label),
+          ],
         ),
       ),
     );
-
-    final tooltip = segment.tooltip;
-    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 }
