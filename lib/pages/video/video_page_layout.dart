@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Fullscreen fills the available window; rotation belongs to the OS.
 class VideoPageLayout extends StatelessWidget {
@@ -22,7 +23,7 @@ class VideoPageLayout extends StatelessWidget {
     return LayoutBuilder(builder: (context, constraints) {
       final fillsWindow =
           fullscreen || constraints.maxWidth > constraints.maxHeight;
-      return SafeArea(
+      final page = SafeArea(
         top: !fillsWindow,
         bottom: !fillsWindow,
         left: !fillsWindow,
@@ -52,6 +53,22 @@ class VideoPageLayout extends StatelessWidget {
               ],
             ),
             if (fillsWindow) Positioned.fill(child: pane),
+          ],
+        ),
+      );
+      // The clock stands on the black of the video in light mode, too.
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: const ColoredBox(color: Colors.black),
+            ),
+            Positioned.fill(child: page),
           ],
         ),
       );
