@@ -478,21 +478,34 @@ abstract class _ModulesController with Store {
   /// is in the names of many shows.
   static const _wellKnown = ['One Piece', 'Naruto', 'Frieren', 'a'];
 
+  static const _howFar = [
+    'It finds no shows',
+    'It finds shows, but no episodes',
+    'It finds episodes, but no video',
+  ];
+
   /// Goes the whole way to a video and says what came of it.
   Future<String> test(AddedModule module) => _asking(module, (client) async {
+        var step = 0;
         ModuleFailure? failure;
-        var found = 'It finds no shows';
+        void reach(int next) {
+          if (next <= step) return;
+          step = next;
+          // Some scripts only fail when a site doesn't have a show.
+          failure = null;
+        }
+
         for (final title in _wellKnown) {
           try {
             for (final show in (await client.find(title)).take(3)) {
-              if (failure == null) found = 'It finds shows, but no episodes';
+              reach(1);
               final episodes = await client.episodesOf(show);
               if (episodes.isEmpty) continue;
+              reach(2);
               // The first in the list may be a special that is only announced.
               final episode = episodes.firstWhere(
                   (episode) => episode.number == 1,
                   orElse: () => episodes.first);
-              found = 'It finds episodes, but no video';
               final streams = await client.streamsOf(episode);
               await client.look(_best(streams, module.stream));
               return episodes.length == 1
@@ -501,11 +514,12 @@ abstract class _ModulesController with Store {
                       '“${show.title}”';
             }
           } on ModuleFailure catch (e) {
-            failure = e;
+            // The first one says the most. A script that had to be stopped only
+            // says that it has stopped from then on.
+            failure ??= e;
           }
         }
-        throw ModuleFailure(
-            failure == null ? found : '$found. ${failure.message}');
+        throw ModuleFailure([_howFar[step], ?failure?.message].join('. '));
       }).timeout(
         const Duration(seconds: 90),
         onTimeout: () => throw const ModuleFailure('It takes too long to '

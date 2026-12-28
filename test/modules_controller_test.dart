@@ -633,8 +633,15 @@ void main() {
       one.episodes = {};
       await expectLater(modules.test(module),
           fails('It finds shows, but no episodes'));
+      // One that is only about a show the site doesn't have.
+      one.mistakes.add('No such show');
+      await expectLater(modules.test(module),
+          fails('It finds shows, but no episodes'));
       one.shows = [];
       await expectLater(modules.test(module), fails('It finds no shows'));
+      one.mistakes.addAll(['It took too long', 'It has stopped']);
+      await expectLater(modules.test(module),
+          fails('It finds no shows. It took too long'));
       one.isOff = true;
       await expectLater(modules.test(module),
           fails('It finds no shows. The site is off'));

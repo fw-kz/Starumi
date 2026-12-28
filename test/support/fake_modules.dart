@@ -71,6 +71,9 @@ class FakeSite {
   final asked = <String>[];
   bool isOff = false;
 
+  /// What it says instead of an answer, once each.
+  final mistakes = <String>[];
+
   /// Holds the answers back for as long as it isn't complete.
   Completer<void>? holds;
 
@@ -82,6 +85,7 @@ class FakeSite {
     asked.add('$function $word');
     await holds?.future;
     if (isOff) throw const ModuleFailure('The site is off');
+    if (mistakes.isNotEmpty) throw ModuleFailure(mistakes.removeAt(0));
     return switch (function) {
       'searchResults' => [
           for (final show in shows)
