@@ -15,9 +15,15 @@ jobs:
         include:
           # There are far more Macs with the Xcode before ("on: macos-26"), but
           # there the picture of the simulated iPhone stood still.
-          - { ref: v1.0.1, test: test23Flash }
-          - { ref: v1.0.0, test: test23Flash }
+          - { ref: v1.0.1, test: test23Flash, on: macos-15 }
+          - { ref: v1.0.0, test: test23Flash, on: macos-15 }
+          - { ref: v1.0.1, test: test23Flash, on: macos-26 }
     steps:
+      - name: Newest Xcode with a phone
+        if: matrix.on
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version; xcrun simctl list runtimes
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
