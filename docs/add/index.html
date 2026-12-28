@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Add Starumi to AltStore or SideStore</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Install Starumi on your iPhone with AltStore or SideStore, and get its new versions.">
+<meta name="theme-color" content="#06151f">
+<link rel="icon" href="../site/icon.png">
+<style>
+@font-face{font-family:Righteous;font-display:swap;src:url(../site/righteous.woff2) format("woff2")}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:40px max(20px,5vw);background:#06151f url(../site/sea.webp) 60% 100%/cover;color:#eef5f3;font:17px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:430px;padding:32px 26px;border-radius:32px;background:#06151ff5;box-shadow:inset 0 0 0 1px #ffffff24}
+img{display:block;border-radius:22%}
+h1{margin:20px 0 0;font:400 34px/1.12 Righteous,ui-rounded,system-ui,sans-serif;color:#8fe3e0;text-wrap:balance}
+p{margin:12px 0 0;color:#c4d5d3;text-wrap:pretty}
+a{color:inherit}
+.button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:12px;border:0;border-radius:27px;background:#ffffff1f;color:#fff;box-shadow:inset 0 0 0 1px #ffffff3d;font:650 17px/1.2 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;text-decoration:none;cursor:pointer}
+.button.first{margin-top:26px;background:#ffd08a;color:#1d1206;box-shadow:none}
+:focus-visible{outline:3px solid #ffd08a;outline-offset:3px}
+h2{margin:28px 0 0;font-size:17px}
+h2+p{margin-top:4px}
+code{display:block;margin-top:10px;padding:12px 14px;border-radius:14px;background:#ffffff14;font:14px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+code span{display:inline-block}
+</style>
+</head>
+<body>
+<main>
+  <img src="../site/store-icon.png" width="76" height="76" alt="">
+  <h1>Add Starumi</h1>
+  <p id="say">Tap the one you have on your iPhone. It opens with Starumi, ready to add and install.</p>
+  <a class="button first" id="altstore" href="altstore://source?url=https://fw-kz.github.io/Starumi/altstore.json">Add to AltStore</a>
+  <a class="button" id="sidestore" href="sidestore://source?url=https://fw-kz.github.io/Starumi/altstore.json">Add to SideStore</a>
+  <h2>Nothing opens?</h2>
+  <p>Set up <a href="https://altstore.io">AltStore</a> or <a href="https://sidestore.io">SideStore</a> first. Both are free, and need a computer for that. AltStore PAL can't install Starumi, so take AltStore Classic.</p>
+  <h2>Add it by hand</h2>
+  <p>Open Sources in the app, tap +, and paste this:</p>
+  <code id="address"><span>https://fw-kz.github.io</span><span>/Starumi/altstore.json</span></code>
+  <button class="button" id="copy" type="button">Copy the address</button>
+  <p>For other tools, <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app file</a>, or go <a href="../">back to the website</a>.</p>
+</main>
+<script>
+{
+  // An iPad says that it is a Mac, but no Mac has a touch screen.
+  const phone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  const to = new URLSearchParams(location.search).get('to');
+  const button = ['altstore', 'sidestore'].includes(to) && document.getElementById(to);
+  if (!phone) document.getElementById('say').textContent = 'Open this page on your iPhone, where AltStore or SideStore is.';
+  // Not before the page is complete, or the way to the app would stop it from loading.
+  else if (button) addEventListener('load', () => setTimeout(() => { location.href = button.href; }, 100));
+  const copy = document.getElementById('copy');
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('address').textContent);
+      copy.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(document.getElementById('address'));
+      copy.textContent = 'Hold the address to copy it';
+    }
+  };
+}
+</script>
+</body>
+</html>

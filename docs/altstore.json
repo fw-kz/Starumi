@@ -1,0 +1,83 @@
+{
+  "name": "Starumi",
+  "identifier": "app.starumi.source",
+  "subtitle": "Your anime, beautifully played.",
+  "description": "Starumi for iPhone, and each new version of it.",
+  "iconURL": "https://fw-kz.github.io/Starumi/site/store-icon.png",
+  "headerURL": "https://fw-kz.github.io/Starumi/site/store-header.jpg",
+  "website": "https://fw-kz.github.io/Starumi/",
+  "sourceURL": "https://fw-kz.github.io/Starumi/altstore.json",
+  "tintColor": "#FF5B77",
+  "featuredApps": [
+    "app.starumi.player"
+  ],
+  "apps": [
+    {
+      "name": "Starumi",
+      "bundleIdentifier": "app.starumi.player",
+      "developerName": "fw-kz",
+      "subtitle": "Your anime, beautifully played.",
+      "localizedDescription": "Browse anime, keep track of what you watch, and play your own videos with live upscaling.\n\n• Live Anime4K upscaling, made for the exact size of your screen\n• 19 colour looks, or one of your own\n• Skips openings and endings\n• Several sound tracks and subtitles\n• Watch Together with Syncplay\n• Show pages in the colours of their cover\n\nStarumi comes with no videos. Add the ones you have the right to watch: from Files, Photos, a link or your own server.\n\nFree and open source under the GPL-3.0, and based on Kazumi. The pictures are mock-ups with made-up shows.",
+      "iconURL": "https://fw-kz.github.io/Starumi/site/store-icon.png",
+      "tintColor": "#FF5B77",
+      "category": "entertainment",
+      "screenshots": [
+        {
+          "imageURL": "https://fw-kz.github.io/Starumi/site/store-discover.jpg",
+          "width": 402,
+          "height": 874
+        },
+        {
+          "imageURL": "https://fw-kz.github.io/Starumi/site/store-show.jpg",
+          "width": 402,
+          "height": 874
+        },
+        {
+          "imageURL": "https://fw-kz.github.io/Starumi/site/store-player.jpg",
+          "width": 874,
+          "height": 402
+        },
+        {
+          "imageURL": "https://fw-kz.github.io/Starumi/site/store-below.jpg",
+          "width": 402,
+          "height": 874
+        },
+        {
+          "imageURL": "https://fw-kz.github.io/Starumi/site/store-library.jpg",
+          "width": 402,
+          "height": 874
+        }
+      ],
+      "versions": [
+        {
+          "version": "1.0.1",
+          "buildVersion": "1001",
+          "date": "2026-12-28",
+          "localizedDescription": "• The screen no longer flashes black when you change the colour or the upscaling\n• Quality upscaling takes about half the time for 1080p videos, and a little less for 720p",
+          "downloadURL": "https://github.com/fw-kz/Starumi/releases/download/1.0.1/Starumi-1.0.1.ipa",
+          "size": 23022395,
+          "sha256": "906c929487e191300e290a9486d5c54bf6ee0c46afa44eb74b9eac72c7d09cf5",
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "1.0.0",
+          "buildVersion": "1000",
+          "date": "2026-12-28",
+          "localizedDescription": "The first official release: a new look for the player, 19 colour looks, sharper upscaling, and openings you can skip.",
+          "downloadURL": "https://github.com/fw-kz/Starumi/releases/download/1.0.0/Starumi-1.0.0.ipa",
+          "size": 22967605,
+          "sha256": "a8a1880598cd21cfe79838e3af1a2edcd35484a0bdfdb0982abba0bcba7964bd",
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Starumi plays videos from your own server or another device when you add it, and looks for TVs when you choose Cast.",
+          "NSPhotoLibraryAddUsageDescription": "Starumi saves screenshots and covers to Photos when you ask it to."
+        }
+      }
+    }
+  ],
+  "news": []
+}

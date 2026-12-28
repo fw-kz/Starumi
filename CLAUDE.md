@@ -24,6 +24,7 @@ dart analyze                    # no errors; the warning in lib/bbcode and the i
 1. Raise `version` in `pubspec.yaml`, such as `1.0.1+1001`.
 2. Push, then run the workflow **Build iPhone app** on the branch. A push to `main` starts it too.
 3. The artifact `Starumi-iPhone` holds `Starumi.ipa`. It isn't signed, because the owner signs it.
+4. Once the owner has published the release, with the file in it as `Starumi-1.0.1.ipa`, run `tool/altstore_source.py` on that same file and push the change. Until then, people with AltStore and SideStore don't get the new version.
 
 The job needs one of GitHub's Macs and takes about 8 minutes. When none is free, GitHub drops it after 15 minutes. Then run the failed job again.
 
@@ -50,6 +51,7 @@ The branch `lab` holds a second workflow. It opens the app on a simulated iPhone
 | `packages/media_kit_video/` | How each picture of the video gets to the screen. |
 | `shaders/` | What Flutter runs: glass, soft edges, colour looks. |
 | `docs/index.html`, `docs/site/` | The website, on GitHub Pages, and its pictures, which the README shows too. The moving stars are drawn by the script at the end of the page. They stand still with Reduce Motion, so keep the page whole without them. |
+| `docs/altstore.json`, `docs/add/` | The source from which AltStore and SideStore install the app, and the page behind their buttons. The page is needed because GitHub takes `altstore://` links out of a README. AltStore's own web links (`altstore.io/source/…`) only open AltStore PAL, which can't install an app that Apple hasn't notarised. |
 | `tool/site/` | Draws those pictures: `art.mjs` the made-up shows, `screens.mjs` and `screens.css` the mock-ups of the app. `build.mjs` says how to run it. |
 
 The shared pieces used most: `PageMotion`, `ZoomCard` and `PullToClose` (movement), `Glass`, `GlassIconButton` and `GlassMenuButton`, `PanePage` with `PaneRow` and `PaneSlider`, `LargeTitlePage`, `SettingsList`, `EdgeBlur`, `SF` with `SFIcon`, `PosterTile`, `KazumiDialog`.
