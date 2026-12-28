@@ -451,9 +451,12 @@ class _Episode extends StatelessWidget {
                         children: [
                           _still(context),
                           if (isPlaying)
-                            const ColoredBox(
-                              color: Color(0x80000000),
-                              child: Center(child: _Bars()),
+                            ColoredBox(
+                              // Lighter where there is no picture under it.
+                              color: info?.picture == null
+                                  ? const Color(0xFF48484A)
+                                  : const Color(0x80000000),
+                              child: const Center(child: _Bars()),
                             ),
                           if (part > 0 && !isSeen)
                             Align(
