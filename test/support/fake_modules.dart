@@ -78,7 +78,7 @@ class FakeSite {
   int started = 0;
   int running = 0;
 
-  Future<Object?> _answer(String function, String word) async {
+  Future<Object?> answer(String function, String word) async {
     asked.add('$function $word');
     await holds?.future;
     if (isOff) throw const ModuleFailure('The site is off');
@@ -140,7 +140,7 @@ class FakeEngine implements ModuleEngine {
 
   @override
   Future<String> call(String function, List<Object?> words) async =>
-      jsonEncode(await _site._answer(function, '${words.single}'));
+      jsonEncode(await _site.answer(function, '${words.single}'));
 
   @override
   void close() {

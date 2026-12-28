@@ -202,8 +202,9 @@ class _ScriptRoom {
   final _calls = <int>{};
   final _timers = <int, Timer>{};
 
-  /// What came back for the requests of the calls that aren't done.
+  /// What came back last, for a script that wants the bytes and not the text.
   final _bodies = <int, Uint8List>{};
+  static const _mostBodies = 8;
   Completer<String>? _about;
   bool _isClosed = false;
 
@@ -272,7 +273,8 @@ class _ScriptRoom {
       headers: answer.headers,
       bytes: bytes,
     );
-    if (_calls.isNotEmpty) _bodies[answer.id] = bytes;
+    _bodies[answer.id] = bytes;
+    if (_bodies.length > _mostBodies) _bodies.remove(_bodies.keys.first);
     _tell([
       'answer',
       '${answer.id}',

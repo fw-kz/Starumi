@@ -494,7 +494,7 @@ abstract class _ModulesController with Store {
                   orElse: () => episodes.first);
               found = 'It finds episodes, but no video';
               final streams = await client.streamsOf(episode);
-              await client.look(streams.first);
+              await client.look(_best(streams, module.stream));
               return episodes.length == 1
                   ? 'It works, and has “${show.title}”'
                   : 'It works, and has ${episodes.length} episodes of '
@@ -592,34 +592,29 @@ abstract class _ModulesController with Store {
     if (await _chosen(show.id, asked, wanted) case final source?) {
       return ShowSearch(source: source);
     }
+    final answers = await _askInOrder(asked, wanted);
     final problems = <(AddedModule, ModuleFailure)>[];
     var hasCandidates = false;
-    // A few at a time, so that a long list doesn't set all of its sites going.
-    for (final some in asked.slices(3)) {
-      final answers = await _firstToHave(
-          [for (final module in some) _askFor(module, wanted)]);
-      for (final (i, module) in some.indexed) {
-        final answer = answers[i];
-        if (answer == null) continue;
-        if (answer.failure case final failure?) {
-          problems.add((module, failure));
-        }
-        if (answer.listing case final listing?) {
-          return ShowSearch(
-              source: ModuleSource(module, listing), problems: problems);
-        }
-        hasCandidates |= answer.hasCandidates;
+    for (final (i, module) in asked.indexed) {
+      final answer = answers[i];
+      if (answer?.failure case final failure?) problems.add((module, failure));
+      if (answer?.listing case final listing?) {
+        return ShowSearch(
+            source: ModuleSource(module, listing), problems: problems);
       }
+      hasCandidates |= answer?.hasCandidates ?? false;
     }
     return ShowSearch(hasCandidates: hasCandidates, problems: problems);
   }
 
   static const _patienceForOthers = Duration(seconds: 4);
 
-  /// Waits until it is known which of [asked] is the first in the list to have
-  /// the show. Once one has it, those before it only get a little more time.
-  /// Null for one that nobody waited for.
-  static Future<List<_Answer?>> _firstToHave(List<Future<_Answer>> asked) {
+  /// Asks until it is known which of [asked] is the first to have the show, and
+  /// only a few at a time, so that a long list doesn't set all of its sites
+  /// going. Once one has it, those before it get a little more time. Null for
+  /// one that nobody waited for.
+  Future<List<_Answer?>> _askInOrder(
+      List<AddedModule> asked, WantedShow wanted) {
     final answers = List<_Answer?>.filled(asked.length, null);
     final done = Completer<List<_Answer?>>();
     Timer? patience;
@@ -628,15 +623,23 @@ abstract class _ModulesController with Store {
       if (!done.isCompleted) done.complete(List.of(answers));
     }
 
-    for (final (i, answer) in asked.indexed) {
-      unawaited(answer.then((answer) {
-        answers[i] = answer;
-        final first =
-            answers.indexWhere((answer) => answer?.listing != null);
+    var next = 0;
+    Future<void> work() async {
+      while (next < asked.length && !done.isCompleted) {
+        final i = next++;
+        answers[i] = await _askFor(asked[i], wanted);
+        final first = answers.indexWhere((answer) => answer?.listing != null);
         final before = first < 0 ? answers : answers.take(first);
         if (!before.contains(null)) return end();
-        if (first >= 0) patience ??= Timer(_patienceForOthers, end);
-      }));
+        if (first < 0) continue;
+        // Those after it don't matter any more.
+        patience ??= Timer(_patienceForOthers, end);
+        return;
+      }
+    }
+
+    for (var i = 0; i < 3; i++) {
+      unawaited(work());
     }
     return done.future;
   }
@@ -669,6 +672,7 @@ abstract class _ModulesController with Store {
   Future<_Answer> _askFor(AddedModule module, WantedShow wanted) async {
     final found = <String, ModuleShow>{};
     ModuleListing? listing;
+    ModuleFailure? missed;
     final failures = <ModuleFailure>[];
     try {
       await _asking(module, (client) async {
@@ -686,8 +690,16 @@ abstract class _ModulesController with Store {
             }
             for (final show in (await _ranked(client, fresh, wanted)).take(3)) {
               if (wanted.fitOf(show) == Fit.other) break;
-              final tried =
-                  wanted.listing(show, await client.episodesOf(show));
+              final List<ModuleEpisode> episodes;
+              try {
+                episodes = await client.episodesOf(show);
+              } on ModuleFailure catch (failure) {
+                // It could have been the one.
+                missed ??= failure;
+                failures.add(failure);
+                continue;
+              }
+              final tried = wanted.listing(show, episodes);
               if (tried.isSure) {
                 listing = tried;
                 return;
@@ -712,7 +724,9 @@ abstract class _ModulesController with Store {
       listing: listing,
       hasCandidates:
           found.values.any((show) => wanted.fitOf(show) != Fit.other),
-      failure: listing == null && found.isEmpty ? failures.firstOrNull : null,
+      failure: listing != null
+          ? null
+          : missed ?? (found.isEmpty ? failures.firstOrNull : null),
     );
   }
 

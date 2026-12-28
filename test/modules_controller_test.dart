@@ -31,6 +31,17 @@ BangumiItem show(int id, String title,
       info: '',
     );
 
+/// Finds shows, but has a bad day when it comes to their episodes.
+class _Broken extends FakeSite {
+  bool isBroken = false;
+
+  @override
+  Future<Object?> answer(String function, String word) =>
+      isBroken && function == 'extractEpisodes'
+          ? throw const ModuleFailure('Too busy')
+          : super.answer(function, word);
+}
+
 void main() {
   /// What the modules "one" and "two" are about.
   late FakeSite one;
@@ -274,6 +285,62 @@ void main() {
       final clock = Stopwatch()..start();
       expect((await modules.search(frieren)).source!.module.name, 'two');
       expect(clock.elapsed, lessThan(const Duration(seconds: 6)));
+    });
+
+    test('goes on to the rest of a long list while one is slow', () async {
+      final silent = FakeSite()..holds = Completer();
+      final nothing = FakeSite()..shows = [];
+      addTearDown(silent.holds!.complete);
+      modules = ModulesController(
+        store: store,
+        server: server,
+        startScript: FakeSites({
+          'silent': silent,
+          for (var i = 1; i <= 5; i++) 'nothing $i': nothing,
+          'one': one,
+          'two': two,
+        }).start,
+        rest: Duration.zero,
+        detailsOf: (id, {total}) async => const [],
+      );
+      for (final name in [
+        'silent', 'nothing 1', 'nothing 2', 'nothing 3', 'nothing 4', //
+        'nothing 5', 'one', 'two',
+      ]) {
+        await add(name);
+      }
+      final clock = Stopwatch()..start();
+      expect((await modules.search(frieren)).source!.module.name, 'one');
+      expect(clock.elapsed, lessThan(const Duration(seconds: 6)));
+      // One that comes after the one that has it doesn't have to be asked.
+      expect(two.asked, isEmpty);
+    });
+
+    test('says when the one that was meant can\'t be opened', () async {
+      final broken = _Broken();
+      modules = ModulesController(
+        store: store,
+        server: server,
+        startScript: FakeSites({'one': broken}).start,
+        rest: Duration.zero,
+        detailsOf: (id, {total}) async => const [],
+      );
+      await add('one');
+      await modules.play(frieren, 1);
+      broken.isBroken = true;
+      modules = ModulesController(
+        store: store,
+        server: server,
+        startScript: FakeSites({'one': broken}).start,
+        rest: Duration.zero,
+        detailsOf: (id, {total}) async => const [],
+      );
+      await modules.init();
+      final search = await modules.search(frieren);
+      expect((search.source, search.hasCandidates), (null, true));
+      expect(search.problems.single.$2.message, 'Too busy');
+      // Where it played from the last time is still worth a try.
+      expect(playable(1), [1, 2, 3]);
     });
 
     test('prefers the original sound, and the year that is meant', () async {
