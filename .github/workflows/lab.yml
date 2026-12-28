@@ -14,7 +14,9 @@ jobs:
         include:
           # There are far more Macs with the Xcode before ("on: macos-26"), but
           # there the picture of the simulated iPhone stood still.
-          - { ref: v0.8.5-modules, test: test16Scripts, film: 'no' }
+          - { ref: a31b170d8f1e7059226e996f453c69253cb6173d, test: test17Own, film: 'no' }
+          - { ref: 20b785793b5dbf5e5a46eae6609c9e7c719ec841, test: test17Own, film: 'no' }
+          - { ref: 20b785793b5dbf5e5a46eae6609c9e7c719ec841, test: test18Module, film: 'no' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -108,7 +110,7 @@ jobs:
           mkdir -p out/live
           (while sleep 15; do xcrun simctl io $ID screenshot --type jpeg "out/live/$(date +%H%M%S).jpg" > /dev/null 2>&1; done) & LIVE=$!
           (sleep 540; sample Runner 3 -file out/runner.txt > /dev/null 2>&1; vm_stat > out/memory.txt; ps -Ao rss,pcpu,comm -r | head -15 >> out/memory.txt) & LONG=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} ${{ matrix.also && format('-only-testing:LabUITests/LabTests/{0}', matrix.also) || '' }} -test-timeouts-enabled YES -default-test-execution-time-allowance 840 -maximum-test-execution-time-allowance 840 -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/${{ matrix.test }} ${{ matrix.also && format('-only-testing:LabUITests/LabTests/{0}', matrix.also) || '' }} -test-timeouts-enabled YES -default-test-execution-time-allowance 840 -maximum-test-execution-time-allowance 840 -resultBundlePath out/r.xcresult 2>&1 | tee out/xcodebuild.log | grep -E "^NOTE|error:|Test Case" | tail -120
           # The recording doesn't always end when it is told to.
           kill -INT $REC || true
           for i in $(seq 40); do kill -0 $REC 2> /dev/null || break; sleep 1; done

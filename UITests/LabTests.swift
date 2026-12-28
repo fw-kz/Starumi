@@ -545,6 +545,70 @@ final class LabTests: XCTestCase {
         signal("on")
     }
 
+    /// Writes down which buttons there are, and where.
+    private func note(_ text: String) {
+        let found = ["Back", "More options", "Next episode", "Full screen", "Close", "Close options", "Play", "Pause", "Overview"].compactMap { name -> String? in
+            let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+            let count = all.count
+            guard count > 0 else { return nil }
+            let f = (try? all.firstMatch.snapshot().frame) ?? .zero
+            return "\(name) x\(count) at \(Int(f.midX)),\(Int(f.midY))"
+        }
+        print("NOTE \(text): \(Int(app.frame.width))x\(Int(app.frame.height)) \(found.joined(separator: " | "))")
+        shot(text)
+    }
+
+    /// Presses a button of the player as soon as it is there.
+    private func press(_ label: String) {
+        let button = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        if !button.exists { at(0.3, wide ? 0.3 : 0.12).tap() }
+        let there = button.waitForExistence(timeout: 3)
+        print("NOTE press \(label): there \(there), \(there ? "\(button.frame)" : "")")
+        if there { button.tap() }
+        usleep(500_000)
+    }
+
+    /// Whether the buttons still work after a pane was closed with a tap beside
+    /// it. Ends on the page of the show, if they do.
+    private func pressAround(_ name: String, pane: Bool) {
+        hold(); note("\(name) held")
+        intoFullScreen(); note("\(name) wide")
+        if pane {
+            control("More options"); note("\(name) options")
+            beside(); note("\(name) beside"); sleep(5); note("\(name) rested")
+        }
+        press("Next episode"); sleep(6); note("\(name) next")
+        hold()
+        for i in 1...4 where !starts("Overview") {
+            press("Back"); sleep(4); note("\(name) back \(i)")
+        }
+        print("NOTE \(name) ended on the page of the show: \(starts("Overview"))")
+    }
+
+    /// With videos of one's own, so without any module.
+    func test17Own() {
+        n = 1200; guard openShow() else { return }
+        addThree(); pressAround("own", pane: false)
+        for _ in 0..<4 where !starts("Overview") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
+        play(); sleep(8); pressAround("own-pane", pane: true)
+    }
+
+    func test18Module() {
+        n = 1300; open(); toModules()
+        tap("Add a module"); sleep(2)
+        fill("https://", "127.0.0.1:8765/modules/jellyfin.json")
+        for _ in 0..<6 where !starts("Plays from", within: 1) {
+            tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+        }
+        for _ in 0..<3 where !holding("Jellyfin", "On") { tap("Add module", wait: 3, exact: true, last: true); sleep(4) }
+        guard openShow() else { return }
+        sleep(4); play(); sleep(10); pressAround("module", pane: true)
+        for _ in 0..<4 where !starts("Overview") { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
+        play(); sleep(10); hold()
+        control("More options"); tap("Stream", wait: 3); sleep(2); tapHolding("720p"); sleep(8)
+        note("other stream"); pressAround("stream", pane: true)
+    }
+
     private func toModules() {
         bar("Settings", at: 0.6); tap("Modules"); sleep(2)
     }
