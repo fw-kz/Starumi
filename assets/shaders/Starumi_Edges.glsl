@@ -26,7 +26,7 @@ vec4 hook() {
 		}
 	}
 	vec3 d = (hi - lo) * HOOKED_mul;
-	return vec4(max(d.r, max(d.g, d.b)) > 0.02 ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+	return vec4(max(d.r, max(d.g, d.b)) > 0.04 ? 1.0 : 0.0, 0.0, 0.0, 1.0);
 }
 
 //!DESC Starumi edges, around them

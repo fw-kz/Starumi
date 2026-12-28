@@ -12,7 +12,7 @@ chip the level Quality takes half the time.
 
 With --leave-out-flat, the network also skips what Starumi_Edges.glsl found to be
 flat colour, which has to run before it. No pixel of the finished picture changed
-by more than 2 of 255 shades. This also takes files that were made faster before.
+by more than 6 of 255 shades. This also takes files that were made faster before.
 """
 import re,sys
 import numpy as np
