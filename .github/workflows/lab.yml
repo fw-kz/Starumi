@@ -46,7 +46,7 @@ jobs:
           # there the picture of the simulated iPhone stood still.
           # Twice, because some of the Macs stand still now and then.
           - { ref: v0.8.4-modules, test: test15Modules, film: 'no' }
-          - { ref: 9b8a4a326f0c38f776c07ec5e53aeced6359b1b1, test: test15Modules, film: 'no' }
+          - { ref: 3f7506cf717df8078e3a58c934085d86b5a45afd, test: test15Modules, film: 'no' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4

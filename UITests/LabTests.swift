@@ -502,6 +502,7 @@ final class LabTests: XCTestCase {
     private func signIn() {
         // The key at the bottom right goes on to the next field.
         fill("Server address", "https://127.0.0.1:8765", submit: true); sleep(2); shot("address-typed")
+        if !app.keyboards.firstMatch.exists { shot("no-next-field"); tap("API key"); sleep(2) }
         // Nobody can see what is in a field for a secret, a test neither.
         app.typeText("0123456789abcdef"); sleep(1); shot("key-typed")
         app.typeText("\n"); sleep(5)
