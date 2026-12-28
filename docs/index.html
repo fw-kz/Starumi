@@ -179,8 +179,8 @@ footer p+p{margin-top:12px}
   <div class="words">
     <h1><i>Your</i> <i>anime,</i> <span><i>beautifully</i> <i>played</i></span></h1>
     <p class="lead">Starumi is an iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.</p>
-    <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest">Download for iPhone</a><a class="button glass" href="https://github.com/fw-kz/Starumi">View on GitHub</a></div>
-    <p class="fine">Free and open source. Needs iOS 15 or later.</p>
+    <div class="actions"><a class="button" href="add/?to=altstore">Add to AltStore</a><a class="button glass" href="add/?to=sidestore">Add to SideStore</a></div>
+    <p class="fine">Free and open source. Needs iOS 15 or later. You can also <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app file</a>.</p>
   </div>
   <div class="pair">
     <div class="phone"><img src="site/app-show.webp" width="884" height="1923" alt="The page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
@@ -243,13 +243,14 @@ footer p+p{margin-top:12px}
 
 <section class="band get" id="install"><div class="in">
   <h2>Get Starumi</h2>
-  <p class="lead">The app isn't in the App Store, so it goes on your iPhone with a sideloading tool.</p>
+  <p class="lead">The app isn't in the App Store. AltStore and SideStore put it on your iPhone instead, and tell you when there is a new version.</p>
   <ol class="steps">
-    <li><h3>Download the app file</h3><p>Take <code>Starumi-1.0.1.ipa</code> from the latest release.</p></li>
-    <li><h3>Sign and install it</h3><p>Use a tool such as Sideloadly or AltStore with your own Apple account.</p></li>
+    <li><h3>Get AltStore or SideStore</h3><p><a href="https://altstore.io">AltStore</a> and <a href="https://sidestore.io">SideStore</a> are both free. You need a computer to set them up.</p></li>
+    <li><h3>Add Starumi</h3><p>Tap the button for the one you have, add the source, and install Starumi from it.</p></li>
     <li><h3>Add your videos</h3><p>Open a show and press Play. Starumi asks where its video is.</p></li>
   </ol>
-  <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest">Go to the latest release</a></div>
+  <div class="actions"><a class="button" href="add/?to=altstore">Add to AltStore</a><a class="button glass" href="add/?to=sidestore">Add to SideStore</a></div>
+  <p class="fine">For Sideloadly and other tools, <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app file</a>.</p>
 </div></section>
 </main>
 
@@ -429,8 +430,10 @@ footer p+p{margin-top:12px}
     light = doc(document.querySelector('.track'));
     quiet = [...document.querySelectorAll('.band:not(.hero) :is(h2,.lead,.levels,.note,.strip,.guide,.actions,.facts>div,.grid>div,.steps>li,.phones h3,.phones p),footer .in>*')].map(doc);
     for (const head of heads) Object.assign(head, doc(head.e));
-    const button = doc(document.querySelector('#install .button'));
-    goal = { x: Math.min(button.x + button.w + 34, vw - 24), y: button.y + (button.x + button.w + 34 > vw - 24 ? -26 : button.h / 2) };
+    // Beside the last button, or above the first one where they fill the page.
+    const [first, last] = ['.button', '.button:last-child'].map((b) => doc(document.querySelector(`#install ${b}`)));
+    const beside = last.x + last.w + 34;
+    goal = beside > vw - 24 ? { x: vw - 24, y: first.y - 26 } : { x: beside, y: last.y + last.h / 2 };
     // It changes sides where one part of the page ends, and keeps to the edge beside words.
     const edge = Math.max(vw < 760 ? 13 : 34, (vw - 1180) / 4);
     way = [{ x: vw * .3, y: bands[0].h * .8 }];

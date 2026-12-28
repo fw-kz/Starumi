@@ -73,5 +73,17 @@ if (process.argv[2] !== 'art') {
   await draw('readme-upscaling', `${css}<div class="half"><img src="upscale-before.webp"><img class="after" src="upscale-after.webp"><i></i><b>480p video</b><b>Quality</b></div>`, 1600, 800, 1, 88);
   await draw('readme-looks', `${css}<div class="tiles">${[['original', 'Original'], ['vivid', 'Vivid'], ['sunset', 'Sunset'], ['dark', 'Dark'], ['neon', 'Neon'], ['pastel', 'Pastel'], ['retro', 'Retro'], ['noir', 'Black and white']].map(([k, n]) => `<div><img src="look-${k}.webp"><b>${n}</b></div>`).join('')}</div>`, 1600, 446, 1, 86);
 }
+if (process.argv[2] !== 'art') {
+  // For altstore.json. AltStore may not know webp, so these are JPEG and PNG.
+  for (const name of ['discover', 'show', 'below', 'library', 'player']) {
+    await sharp(join(out, `app-${name}.webp`)).flatten({ background: '#000' }).jpeg({ quality: 88 }).toFile(join(out, `store-${name}.jpg`));
+  }
+  await sharp(join(here, '../../ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png')).resize(512).png().toFile(join(out, 'store-icon.png'));
+  await sharp(join(out, 'sea.webp')).resize(1200, 800, { fit: 'cover', position: 'right' }).jpeg({ quality: 86 }).toFile(join(out, 'store-header.jpg'));
+  // GitHub shows no buttons in a README, only pictures that are links.
+  for (const [name, text, look] of [['altstore', 'Add to AltStore', 'background:#ffd08a;color:#1d1206'], ['sidestore', 'Add to SideStore', 'background:#0e3a44;color:#fff']]) {
+    await draw(`button-${name}`, `<div style="width:200px;height:52px;border-radius:26px;display:grid;place-items:center;font:650 18px/1 Inter,sans-serif;${look}">${text}</div>`, 200, 52, 3, 92);
+  }
+}
 await browser.close();
 (await import('node:fs')).rmSync(file);

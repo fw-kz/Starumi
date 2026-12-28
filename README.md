@@ -10,6 +10,9 @@ An iPhone app for browsing anime, keeping track of what you watch, and playing y
 ![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 
+<a href="https://fw-kz.github.io/Starumi/add/?to=altstore"><img src="docs/site/button-altstore.webp" width="168" alt="Add to AltStore"></a>
+<a href="https://fw-kz.github.io/Starumi/add/?to=sidestore"><img src="docs/site/button-sidestore.webp" width="168" alt="Add to SideStore"></a>
+
 <img src="docs/site/banner.webp" alt="Your anime, beautifully played. Discover and the page of a show on two iPhones, in front of a sea at night">
 
 </div>
@@ -56,9 +59,11 @@ Set how strong a look is, then change the light, single colours, curves, glow an
 
 ## Install
 
-1. Download the app file from the [latest release](https://github.com/fw-kz/Starumi/releases/latest).
-2. It isn't signed, so install it with a sideloading tool such as Sideloadly or AltStore.
+1. Set up [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) on your iPhone. Both are free, and need a computer for that.
+2. Tap **[Add to AltStore](https://fw-kz.github.io/Starumi/add/?to=altstore)** or **[Add to SideStore](https://fw-kz.github.io/Starumi/add/?to=sidestore)** on the iPhone, and install Starumi from the source. New versions show up there too.
 3. Open a show and press **Play**. Starumi asks where its video is.
+
+To add the source by hand, use `https://fw-kz.github.io/Starumi/altstore.json`. For Sideloadly and other tools, download the app file from the [latest release](https://github.com/fw-kz/Starumi/releases/latest). It isn't signed.
 
 Coming from 0.9 or earlier? Version 1.0 has a new app ID, so it installs beside the old app and starts empty.
 
