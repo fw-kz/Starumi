@@ -693,9 +693,12 @@ final class LabTests: XCTestCase {
         XCTAssert(named("Skip opening").exists, "There is no button to skip the opening")
         intoFullScreen(); shot("wide"); hold(); shot("wide-held"); sleep(6); shot("wide-alone")
         control("Colour"); shot("colour"); tap("Vivid", exact: true); sleep(1); shot("vivid"); beside(); sleep(1)
-        wake(); tap("Skip opening", exact: true); sleep(5); wake(); shot("after-opening")
+        for _ in 0..<4 where !named("Skip opening").exists { at(0.3, 0.3).tap(); sleep(1) }
+        tap("Skip opening", exact: true); sleep(5); shot("skipped"); at(0.3, 0.3).tap(); sleep(1); shot("after-opening")
         XCTAssertFalse(named("Skip opening").exists, "The opening wasn't skipped")
-        control("Upscaling"); shot("upscaling"); beside()
+        control("Upscaling"); shot("upscaling"); tap("Quality"); sleep(6); shot("quality"); beside()
+        for _ in 0..<4 where wide { wake(); tap("Back", wait: 2, exact: true); sleep(3) }
+        sleep(4); shot("below"); drag(0.8, 0.5); sleep(1); shot("below-down")
         app.launch(); sleep(6); bar("Settings", at: 0.6); drag(0.75, 0.35); sleep(1); tap("About Starumi"); sleep(2); shot("about")
     }
 
