@@ -1,0 +1,39 @@
+name: Second build
+
+on:
+  push:
+    branches: [lab-0.9]
+    paths: [.github/workflows/second.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: v1.0.0 }
+      - run: ls /Applications | grep Xcode; xcodebuild -version
+      - uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+      - run: flutter pub get
+      - name: Install native build tools
+        run: brew install cmake ninja
+      - name: Build
+        run: flutter build ios --release --no-codesign
+      - name: Package the IPA
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          find Payload/Runner.app/Frameworks -type d -name "*.framework" -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
+          zip -q -r Starumi.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starumi-iPhone
+          path: Starumi.ipa
+          if-no-files-found: error
+
