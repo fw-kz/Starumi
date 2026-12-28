@@ -652,6 +652,25 @@ final class LabTests: XCTestCase {
         XCTAssert(starts("It works", within: 1), "The other one doesn't work any more")
     }
 
+    /// A module whose site is like many real ones.
+    func test21Wild() {
+        n = 1600; open(); toModules()
+        tap("Add a module"); sleep(2)
+        fill("https://", "127.0.0.1:8765/modules/wild.json")
+        for _ in 0..<6 where !starts("Plays from", within: 1) {
+            tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+        }
+        for _ in 0..<3 where !holding("Wild", "On") { tap("Add module", wait: 3, exact: true, last: true); sleep(4) }
+        guard openShow() else { return }
+        sleep(4); drag(0.75, 0.35); sleep(2)
+        tapHolding("Episode 2."); sleep(20); shot("encrypted-parts"); tree("tree-encrypted-parts")
+        XCTAssertFalse(starts("Can't play", within: 1) || starts("Can\u{2019}t play", within: 1), "Parts named like pictures don't play")
+        guard openShow() else { return }
+        sleep(4); drag(0.75, 0.35); sleep(2)
+        tapHolding("Episode 1."); sleep(8); shot("moves-on"); sleep(16); shot("second-server"); tree("tree-second-server")
+        XCTAssertFalse(starts("Can't play", within: 1) || starts("Can\u{2019}t play", within: 1), "It stops at the server that is down")
+    }
+
     /// With videos of one's own, so without any module.
     func test17Own() {
         n = 1200; guard openShow() else { return }

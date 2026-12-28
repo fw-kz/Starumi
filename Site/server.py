@@ -22,6 +22,24 @@ async function extractDetails(id) { return '[]'; }
 async function extractEpisodes(id) { return '[]'; }
 async function extractStreamUrl(id) { return ''; }
 """
+# One whose site is like many real ones: the first server is down, the second
+# leads on, wants to know who sent people, and gives out its video in encrypted
+# parts that are named like pictures.
+MODULES['wild.json'] = json.dumps({
+    'sourceName': 'Wild', 'author': {'name': 'Lab'}, 'version': '1.0', 'baseUrl': 'http://127.0.0.1:8765',
+    'searchBaseUrl': 'http://127.0.0.1:8765/%s', 'scriptUrl': 'wild.js', 'asyncJS': True}).encode()
+MODULES['wild.js'] = b"""const home = 'http://127.0.0.1:8765';
+async function searchResults(title) { return JSON.stringify([{ title: "Frieren: Beyond Journey's End", image: '', href: '/w/1' }]); }
+async function extractDetails(id) { return JSON.stringify([{ description: '', aliases: '', airdate: '2023' }]); }
+async function extractEpisodes(id) { return JSON.stringify([1, 2, 3].map((n) => ({ href: '/w/1/' + n, number: n }))); }
+async function extractStreamUrl(id) {
+  const headers = { Referer: home + '/w/' };
+  const works = { title: 'Works', streamUrl: home + '/wild/go', headers };
+  const down = { title: 'Down', streamUrl: home + '/wild/gone.m3u8', headers };
+  return JSON.stringify({ streams: id.endsWith('/1') ? [down, works] : [works], subtitles: '' });
+}
+"""
+WILD = {name: open(os.path.join(HERE, 'wild', name), 'rb').read() for name in os.listdir(os.path.join(HERE, 'wild'))}
 TOKEN = '0123456789abcdef'
 SUBTITLES = '1\n00:00:00,500 --> 00:09:00,000\nThese subtitles come from the server ({})\n'
 SHOWS = [{'Id': 's1', 'Name': "Frieren: Beyond Journey's End", 'ProductionYear': 2023, 'Type': 'Series'}]
@@ -115,6 +133,18 @@ class Site(http.server.BaseHTTPRequestHandler):
         path, _, query = self.path.partition('?')
         if self.library(path, parse_qs(query)):
             return
+        if path.startswith('/wild/'):
+            name = path[6:]
+            if self.headers.get('Referer') != 'http://127.0.0.1:8765/w/' or 'Mozilla' not in (self.headers.get('User-Agent') or ''):
+                return self.answer(403, {})
+            if name == 'go':
+                self.send_response(302)
+                self.send_header('Location', '/wild/v.m3u8')
+                self.send_header('Content-Length', '0')
+                return self.end_headers()
+            data = WILD.get({'key': 'key.bin'}.get(name, name))
+            kind = 'image/jpeg' if name.endswith('.jpg') else 'application/vnd.apple.mpegurl' if name.endswith('.m3u8') else 'application/octet-stream'
+            return self.answer(200 if data else 404, data or {}, kind)
         if path == '/watch':
             return self.page('A page to watch it on')
         if not path.endswith('.mp4') and not path.startswith('/Videos/'):

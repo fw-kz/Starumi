@@ -1,7 +1,7 @@
 name: Lab
 on:
   push:
-    branches: [lab-sora]
+    branches: [lab-0.9]
 permissions:
   contents: read
 jobs:
@@ -14,8 +14,9 @@ jobs:
         include:
           # There are far more Macs with the Xcode before ("on: macos-26"), but
           # there the picture of the simulated iPhone stood still.
-          - { ref: v0.8.5-modules, test: test20Endless, film: 'no' }
-          - { ref: ea79b25426459061c869c13b9ba2e4b5be025e66, test: test20Endless, film: 'no' }
+          - { ref: v0.8.5-modules, test: test21Wild, film: 'no' }
+          - { ref: v0.9.0, test: test21Wild, also: test13Light, film: 'no' }
+          - { ref: v0.9.0, test: test3Settings, also: test2Library, film: 'no' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
