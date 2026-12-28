@@ -313,6 +313,56 @@ void main() {
     await expectLater(play('file:///etc/passwd'), fails(contains('https://')));
   });
 
+  test('says who doesn\'t let the app have a video', () async {
+    final account = await signIn();
+    const film = ModuleShow({'id': 'f1', 'title': 'Film'}, isFilm: true);
+    Future<ModuleStream> play(String address, int status) {
+      final json = jsonDecode(
+          File('docs/modules/jellyfin.json').readAsStringSync()) as Map;
+      json['requests']['play'] = {'address': address};
+      jellyfin.instead = (request) => request.response
+        ..statusCode = status
+        ..close();
+      return client(account: account, of: ModuleDefinition.read(json))
+          .play(film, ModuleEpisode(film.values, number: 1));
+    }
+
+    final elsewhere =
+        'http://localhost:${Uri.parse(jellyfin.address).port}/{episode.id}';
+    // Nobody has been signed out of the module's own server by this.
+    for (final status in [401, 403]) {
+      await expectLater(play(elsewhere, status),
+          fails(contains('on another server, localhost, which')));
+    }
+    await expectLater(play('/{episode.id}', 401),
+        fails('The server has signed you out', needsSignIn: true));
+    await expectLater(play('/{episode.id}', 403), fails(contains('allowed')));
+    await expectLater(play('/{episode.id}', 404),
+        fails('There is no video where the module says that it is'));
+  });
+
+  test('leaves out what has nothing in it', () async {
+    final json = jsonDecode(
+        File('docs/modules/jellyfin.json').readAsStringSync()) as Map;
+    json['headers'] = {'Authorization': 'Bearer {username}'};
+    (json['requests']['find']['query'] as Map)
+      ..['year'] = 'is {year}'
+      ..['kind'] = 'any';
+    final asked = client(
+      account: {...await signIn(), 'username': ''},
+      of: ModuleDefinition.read(json),
+    );
+    jellyfin.instead = (request) => request.response
+      ..write('{}')
+      ..close();
+    await asked.find('a');
+    expect(jellyfin.headers, isNot(contains('authorization')));
+    expect(jellyfin.asked.last.queryParameters, contains('kind'));
+    expect(jellyfin.asked.last.queryParameters, isNot(contains('year')));
+    await asked.find('a', year: 2023);
+    expect(jellyfin.asked.last.queryParameters['year'], 'is 2023');
+  });
+
   test('plays from a folder that a computer shares', () async {
     // What Caddy answers.
     Map<String, dynamic> entry(String name) => {

@@ -13,6 +13,7 @@ class ModuleFailure implements Exception {
     this.message, {
     this.needsSignIn = false,
     this.isMissing = false,
+    this.isRefusal = false,
   });
 
   final String message;
@@ -22,6 +23,9 @@ class ModuleFailure implements Exception {
 
   /// Whether the server answered, but doesn't have it.
   final bool isMissing;
+
+  /// Whether the server has it, but not for everybody.
+  final bool isRefusal;
 
   @override
   String toString() => message;
@@ -201,13 +205,14 @@ class ModuleServer {
   /// Whether somebody is there to decide it now.
   final bool isSigningIn;
 
-  /// The same for the server of [account].
-  ModuleServer of(Map<String, String> account, {bool isSigningIn = false}) {
+  /// The same for the server of [account], which may need more time.
+  ModuleServer of(Map<String, String> account,
+      {Duration? timeout, bool isSigningIn = false}) {
     final trust = ModuleTrust.of(account);
-    if (trust == null && !isSigningIn) return this;
+    if (trust == null && timeout == null && !isSigningIn) return this;
     return ModuleServer(
       addresses: addresses,
-      timeout: timeout,
+      timeout: timeout ?? this.timeout,
       maxBytes: maxBytes,
       createClient: createClient,
       trust: trust,
@@ -460,8 +465,9 @@ class ModuleServer {
   static ModuleFailure? _problemOf(int statusCode) => switch (statusCode) {
         >= 200 && < 300 => null,
         401 => const ModuleFailure('The server has signed you out',
-            needsSignIn: true),
-        403 => const ModuleFailure('This account isn\'t allowed to do that'),
+            needsSignIn: true, isRefusal: true),
+        403 => const ModuleFailure('This account isn\'t allowed to do that',
+            isRefusal: true),
         404 || 410 => const ModuleFailure(
             'The server doesn\'t have what the module asks for. Its address '
             'may be wrong',

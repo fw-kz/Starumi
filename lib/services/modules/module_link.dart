@@ -1,5 +1,6 @@
 import 'package:kazumi/services/modules/module_definition.dart';
 import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/second_format.dart';
 
 /// What a link or a file turned out to be.
 sealed class FoundFile {
@@ -50,7 +51,12 @@ class ModuleLink {
     }
     try {
       if (!ModuleRepository.isOne(json)) {
-        return FoundModule(ModuleDefinition.read(json), address: address);
+        return FoundModule(
+          ModuleDefinition.read(SecondFormat.isOne(json)
+              ? SecondFormat.translate(json)
+              : json),
+          address: address,
+        );
       }
       if (address == null) {
         throw const ModuleFailure('This is a list of modules. Add it with its '

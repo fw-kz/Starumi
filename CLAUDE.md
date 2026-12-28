@@ -37,7 +37,7 @@ The branch `lab` holds a second workflow. It opens the app on a simulated iPhone
 | `lib/pages/player/` | The player: `player_item.dart` holds it together, `player_item_panel.dart` its buttons, `pane/` the panes, `controller/` its state. |
 | `lib/pages/video/` | The page around the player: the list of episodes, full screen, what is said when a video can't be played. |
 | `lib/pages/videos/` | People's own videos: adding them, the lists of them, and `playEpisode`, which every Play button calls. |
-| `lib/services/modules/`, `lib/pages/modules/` | Modules: files that say how to ask somebody's own Jellyfin, Emby or shared folder. `module_definition.dart` reads the format, `module_client.dart` asks, `show_matcher.dart` finds an AniList show and its season in a library, `modules_controller.dart` keeps it all. `docs/MODULES.md` is the guide, `docs/modules/` has the examples. |
+| `lib/services/modules/`, `lib/pages/modules/` | Modules: files that say how to ask somebody's own Jellyfin, Emby or shared folder. `module_definition.dart` reads the format, `second_format.dart` puts the owner's second one into its words, `module_client.dart` asks, `show_matcher.dart` finds an AniList show and its season in a library, `modules_controller.dart` keeps it all. `docs/MODULES.md` is the guide, `docs/modules/` has the examples. |
 | `lib/services/video_files.dart`, `video_link.dart`, `lib/utils/episode_number.dart` | Where videos come from: Files, Photos, the app's folder and links, and which episode a name speaks of. |
 | `lib/repositories/download_repository.dart`, `lib/services/download/` | How videos are kept, and how a link is downloaded. |
 | `lib/request/apis/anilist_api.dart`, `lib/request/clients/anilist_client.dart` | Everything that comes from AniList, and how it is asked. |
@@ -67,7 +67,7 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 ## Rules
 
 - The app comes with no videos and has no way to look for them: people add their own. The owner had the community sources taken out in 0.8.1. Don't bring them back, don't add support for the source formats of other apps, and don't look for streaming sites.
-- Modules are for people's own libraries. They hold no code, only requests in Starumi's own format. None is built in, and the app suggests none, not even the examples.
+- Modules are for people's own libraries. They hold no code, only requests in Starumi's own two formats. None is built in, and the app suggests none, not even the examples.
 - Keep the GPL-3.0 licence and the notices of what the app builds on. Check the licence of anything you add.
 - Comments say why, in whole sentences, only where the code can't.
 

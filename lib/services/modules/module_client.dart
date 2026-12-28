@@ -115,7 +115,8 @@ class ModuleClient {
     required this.device,
     this.account = const {},
     bool isSigningIn = false,
-  }) : server = server.of(account, isSigningIn: isSigningIn);
+  }) : server = server.of(account,
+            timeout: module.timeout, isSigningIn: isSigningIn);
 
   final ModuleDefinition module;
   final ModuleServer server;
@@ -240,12 +241,21 @@ class ModuleClient {
           'another server');
     }
     // Nobody else gets to see what the module's own server is told.
-    final video = await server.locate(
-      address,
-      headers: _isOwn(address, values)
-          ? _headers(module.headers, values)
-          : const {},
-    );
+    final isOwn = _isOwn(address, values);
+    final ({Uri address, Map<String, String> headers}) video;
+    try {
+      video = await server.locate(address,
+          headers: isOwn ? _headers(module.headers, values) : const {});
+    } on ModuleFailure catch (failure) {
+      if (failure.isMissing) {
+        throw const ModuleFailure('There is no video where the module says '
+            'that it is', isMissing: true);
+      }
+      if (isOwn || !failure.isRefusal) rethrow;
+      // It says nothing about the account at the module's own server.
+      throw ModuleFailure('The video is on another server, ${address.host}, '
+          'which doesn\'t let Starumi have it');
+    }
     return ModuleStream(
       address: video.address,
       headers: video.headers,
@@ -334,8 +344,9 @@ class ModuleClient {
     final path = fillIn(request.path, all, encode: _encodeInPath);
     final query = {
       for (final MapEntry(:key, :value) in request.query.entries)
-        if (fillIn(value, all) case final value when value.isNotEmpty)
-          key: value,
+        if (!_isBlank(value, all))
+          if (fillIn(value, all) case final value when value.isNotEmpty)
+            key: value,
     };
     final address = Uri.parse('${_base(all)}$path');
     return server.ask(
@@ -384,11 +395,16 @@ class ModuleClient {
           Map<String, String> headers, Map<String, String> values) =>
       {
         for (final MapEntry(:key, :value) in headers.entries)
-          if (!_reserved.contains(key.toLowerCase()))
+          if (!_reserved.contains(key.toLowerCase()) && !_isBlank(value, values))
             if (fillIn(value, values).replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '')
                 case final value when value.isNotEmpty)
               key: value,
       };
+
+  /// Whether [text] has names in it, but nothing to put in their place.
+  static bool _isBlank(String text, Map<String, String> values) =>
+      namesIn(text).isNotEmpty &&
+      namesIn(text).every((name) => (values[name] ?? '').isEmpty);
 
   /// Null when something that belongs into the address isn't known.
   Uri? _addressOf(String template, Map<String, String> values) {

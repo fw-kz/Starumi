@@ -9,6 +9,7 @@ The app comes without modules and suggests none. A module holds no code, only a 
 - [Play from a folder on your computer](#play-from-a-folder-on-your-computer)
 - [When something doesn't work](#when-something-doesnt-work)
 - [Write a module of your own](#write-a-module-of-your-own)
+- [The second format](#the-second-format)
 
 ## Play from a Jellyfin server
 
@@ -72,6 +73,7 @@ The page of the module in Settings has Test it, which goes the whole way to a vi
 | The certificate of the server isn't trusted | Nobody vouches for a certificate that a server made itself. If the server is yours, tap Trust when Starumi asks. Only Apple's player still refuses it then. |
 | The server has another certificate than before | If you changed it, sign in again and tap Trust. If you didn't, you may be connected to somebody else's server. |
 | The server has signed you out | Sign in again on the page of the module. |
+| There is no video where the module says that it is | The server works, but the module has the wrong address for the video. Whoever wrote it has to correct it. |
 
 Episodes from a module can't be downloaded or cast to a TV yet.
 
@@ -107,6 +109,7 @@ A module can describe any library that answers with JSON. The three above are go
 | `icon` | The `https://` address of a small picture. Can be left out. |
 | `testTitle` | What Test it looks for. Without it, it asks with an empty title, which most libraries answer with everything they have. |
 | `headers` | Sent with everything that goes to the server, the video included. |
+| `timeout` | How many seconds the server has for each answer, from 2 to 60. Can be left out, and is 12 then. |
 
 ### Names in braces
 
@@ -123,7 +126,7 @@ A module can describe any library that answers with JSON. The three above are go
 | `{play.source}` and whatever else `play` keeps | `requests.play.address` and the subtitles |
 | `{subtitle.index}` and the other fields of the subtitles | the address of the subtitles |
 
-A parameter in `query` or a header that is empty is left out.
+A parameter in `query` or a header is left out when it is empty, or when nothing is known for any of its names.
 
 ### Paths, lists and conditions
 
@@ -187,7 +190,7 @@ The address can also be that of a playlist (`.m3u8`). The player then sends `hea
 
 ### A list of modules
 
-Whoever has several modules can keep a list of them. It is added with its link in the same way, and shows what can be added from it.
+Whoever has several modules can keep a list of them. It is added with its link in the same way, and shows what can be added from it, one by one or with Add all.
 
 ```json
 {
@@ -202,3 +205,60 @@ Whoever has several modules can keep a list of them. It is added with its link i
 ```
 
 `url` is an address, or the name of a file beside the list. [repository.json](modules/repository.json) is one with the three modules above.
+
+## The second format
+
+Modules can also be written in a second format, which says the same in other words. Starumi reads both, and everything above goes for both of them. Such a file has no `"format"`, its `formatVersion` is 1 or 2, and names stand in two pairs of braces.
+
+```json
+{
+  "formatVersion": 2,
+  "id": "org.example.jellyfin",
+  "name": "My Jellyfin",
+  "version": "1.0.0",
+  "author": "Your name",
+  "source": { "defaultBaseUrl": "", "allowCustomBaseUrl": true, "timeoutSeconds": 12 },
+  "auth": {
+    "fields": [
+      { "key": "baseUrl", "label": "Server address", "required": true },
+      { "key": "token", "label": "API key", "secret": true, "required": true }
+    ],
+    "inject": { "location": "header", "name": "Authorization", "prefix": "MediaBrowser Token=", "fieldKey": "token" }
+  },
+  "requests": {
+    "search": {
+      "path": "/Items",
+      "query": { "searchTerm": "{{query}}", "includeItemTypes": "Series", "recursive": "true", "fields": "ProductionYear" },
+      "mapping": { "itemsPath": "Items", "id": "Id", "title": "Name", "year": "ProductionYear" }
+    },
+    "episodes": {
+      "path": "/Shows/{{showId}}/Episodes",
+      "mapping": { "itemsPath": "Items", "id": "Id", "title": "Name", "season": "ParentIndexNumber", "episode": "IndexNumber" }
+    },
+    "stream": {
+      "path": "/Items/{{episodeId}}/PlaybackInfo",
+      "mapping": { "url": "/Videos/{{episodeId}}/stream?static=true" }
+    }
+  }
+}
+```
+
+This one works with Jellyfin and Emby. It needs an API key, which both make in their dashboard, because this format can't sign in with a password. The first format can, so use that where you have the choice.
+
+| In this format | In the first one |
+| --- | --- |
+| `source.defaultBaseUrl` | `baseUrl`, or the `default` of the field with the address |
+| `source.allowCustomBaseUrl` | With `false`, nobody is asked for an address. |
+| `source.timeoutSeconds` | `timeout` |
+| `auth.fields` | `signIn.fields`. The one called `baseUrl` is the address of the server, and `secret` ones are a `token`. |
+| `auth.inject` | One of the `headers`, or with `"location": "query"` a parameter of each request |
+| `requests.search`, `requests.stream` | `requests.find`, `requests.play` |
+| `mapping.itemsPath` and the rest of `mapping` | `items` and `fields` |
+| `mapping.url` | `play.address`. It is a path into the answer, or the address itself when it has names in braces. |
+| `subtitlesPath`, `subtitleUrl`, `subtitleLang`, `subtitleLabel` | `play.subtitles` |
+| `{{query}}`, `{{showId}}`, `{{episodeId}}` | `{title}`, `{show.id}`, `{episode.id}` |
+| `{{auth.token}}`, `{{token}}` | `{token}` |
+
+`headersPath` and `headers` in the `mapping` of `stream` do nothing. The video gets what goes to the server anyway, and other servers get nothing.
+
+A list of modules in this format has a `name` and `modules`, each with an `id`, a `name` and a `url`.

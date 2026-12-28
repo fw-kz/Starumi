@@ -488,9 +488,27 @@ class _SignInPageState extends State<SignInPage> {
     return sure == true && mounted;
   }
 
+  /// As much as the longest name needs, as far as that leaves room to type.
+  double _nameWidth(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = Theme.of(context).textTheme.bodyLarge;
+    var width = scaler.scale(92);
+    for (final field in widget.module.fields) {
+      final name = TextPainter(
+        text: TextSpan(text: field.label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      width = math.max(width, name.width.ceilToDouble());
+      name.dispose();
+    }
+    return math.min(width, MediaQuery.sizeOf(context).width * 0.4);
+  }
+
   @override
   Widget build(BuildContext context) {
     final fields = widget.module.fields;
+    final nameWidth = _nameWidth(context);
     final help = [
       for (final field in fields)
         if (field.help.isNotEmpty) field.help,
@@ -506,6 +524,7 @@ class _SignInPageState extends State<SignInPage> {
               for (final (i, field) in fields.indexed)
                 _SignInRow(
                   field: field,
+                  nameWidth: nameWidth,
                   controller: _texts[field.key]!,
                   enabled: !_busy,
                   isLast: i == fields.length - 1,
@@ -532,6 +551,7 @@ class _SignInPageState extends State<SignInPage> {
 class _SignInRow extends StatelessWidget {
   const _SignInRow({
     required this.field,
+    required this.nameWidth,
     required this.controller,
     required this.enabled,
     required this.isLast,
@@ -539,6 +559,9 @@ class _SignInRow extends StatelessWidget {
   });
 
   final SignInField field;
+
+  /// The same for all, so that what people type stands in one column.
+  final double nameWidth;
   final TextEditingController controller;
   final bool enabled;
   final bool isLast;
@@ -554,7 +577,7 @@ class _SignInRow extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 18, right: 14),
           child: SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(92),
+            width: nameWidth,
             child: ExcludeSemantics(
               child: Text(
                 field.label,
@@ -623,6 +646,7 @@ class _RepositoryPageState extends State<_RepositoryPage> {
 
   /// The one that is being read.
   RepositoryEntry? _opening;
+  bool _isAddingAll = false;
 
   @override
   void initState() {
@@ -646,21 +670,17 @@ class _RepositoryPageState extends State<_RepositoryPage> {
   }
 
   Future<void> _openEntry(RepositoryEntry entry) async {
-    if (_opening != null) return;
+    if (_opening != null || _isAddingAll) return;
     setState(() {
       _opening = entry;
       _problem = null;
     });
     String? problem;
     try {
-      final found = await widget.modules.open(entry.address);
+      final found = await widget.modules.openEntry(entry);
       if (!mounted) return;
-      if (found is FoundModule) {
-        PaneNavigator.of(context)
-            .push(_PreviewPage(modules: widget.modules, found: found));
-      } else {
-        problem = 'This isn\'t a module for Starumi';
-      }
+      PaneNavigator.of(context)
+          .push(_PreviewPage(modules: widget.modules, found: found));
     } on ModuleFailure catch (failure) {
       problem = failure.message;
     }
@@ -668,6 +688,27 @@ class _RepositoryPageState extends State<_RepositoryPage> {
     setState(() {
       _opening = null;
       _problem = problem;
+    });
+  }
+
+  Future<void> _addAll(ModuleRepository list) async {
+    if (_opening != null || _isAddingAll) return;
+    setState(() {
+      _isAddingAll = true;
+      _problem = null;
+    });
+    final problems = await widget.modules.addAll(list);
+    if (!mounted) return;
+    setState(() {
+      _isAddingAll = false;
+      _problem = switch (problems.entries.toList()) {
+        [] => null,
+        [MapEntry(:final key, :final value)] =>
+          'Couldn\'t add ${key.name}. $value',
+        final all => 'Couldn\'t add '
+            '${all.map((problem) => problem.key.name).join(', ')}. '
+            'Tap one to see why',
+      };
     });
   }
 
@@ -684,6 +725,10 @@ class _RepositoryPageState extends State<_RepositoryPage> {
   @override
   Widget build(BuildContext context) {
     final list = _list;
+    final left = [
+      for (final entry in list?.modules ?? const <RepositoryEntry>[])
+        if (widget.modules.moduleWith(entry.id) == null) entry,
+    ];
     return PanePage(
       title: list?.name ?? widget.repository!.name,
       children: [
@@ -694,9 +739,7 @@ class _RepositoryPageState extends State<_RepositoryPage> {
                 PaneRow(
                   title: entry.name,
                   detail: entry.description.isEmpty ? null : entry.description,
-                  note: widget.modules.moduleWith(entry.id) == null
-                      ? null
-                      : 'Added',
+                  note: left.contains(entry) ? null : 'Added',
                   trailing: _opening == entry
                       ? const CupertinoActivityIndicator()
                       : null,
@@ -716,6 +759,16 @@ class _RepositoryPageState extends State<_RepositoryPage> {
           const PaneNote('This list is empty.')
         else if (list.author.isNotEmpty)
           PaneNote('Kept by ${list.author}.'),
+        // For a single one there is its row.
+        if (list != null && (left.length > 1 || _isAddingAll)) ...[
+          PaneAction(
+            label: 'Add all',
+            busy: _isAddingAll,
+            onPressed: _opening == null ? () => _addAll(list) : null,
+          ),
+          const PaneNote('Those that need it ask you to sign in on their own '
+              'page. Their servers learn which shows you open.'),
+        ],
         PaneSection(
           children: [
             PaneRow(

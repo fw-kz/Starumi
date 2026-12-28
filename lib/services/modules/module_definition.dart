@@ -24,6 +24,7 @@ class ModuleDefinition {
     required this.server,
     required this.icon,
     required this.baseUrl,
+    required this.timeout,
     required this.testTitle,
     required this.fields,
     required this.signIn,
@@ -68,6 +69,13 @@ class ModuleDefinition {
       server: file.text('server'),
       icon: file.text('icon', orElse: ''),
       baseUrl: file.text('baseUrl'),
+      timeout: switch (file.map['timeout']) {
+        null => null,
+        final num seconds =>
+          Duration(seconds: seconds.clamp(2, 60).round()),
+        _ => throw const ModuleFormatException(
+            '"timeout" has to be a number of seconds, from 2 to 60'),
+      },
       testTitle: file.text('testTitle', orElse: ''),
       fields: fields,
       signIn: signIn == null ? null : SignInRequest._read(signIn),
@@ -110,6 +118,9 @@ class ModuleDefinition {
 
   /// What each request starts with, usually an address that was entered.
   final String baseUrl;
+
+  /// How long the server has for each answer, if it needs a time of its own.
+  final Duration? timeout;
 
   /// Something to look for in a test, when no show is at hand.
   final String testTitle;
@@ -568,7 +579,12 @@ class ModuleRepository {
 
   static const format = 'starumi.repository';
 
-  static bool isOne(Object? json) => json is Map && json['format'] == format;
+  /// A list of the second format doesn't say what it is.
+  static bool isOne(Object? json) => switch (json) {
+        {'format': format} => true,
+        {'modules': List _} => !json.containsKey('format'),
+        _ => false,
+      };
 
   /// Entries that can't be read are left out, so that one mistake doesn't take
   /// the others away.
@@ -579,10 +595,10 @@ class ModuleRepository {
     }
     final file =
         _Reader(Map<String, dynamic>.from(json! as Map), 'The list');
-    _checkVersion(file.map['formatVersion']);
+    if (file.map['format'] != null) _checkVersion(file.map['formatVersion']);
     return ModuleRepository(
       address: address,
-      name: file.text('name'),
+      name: file.text('name', orElse: address.host),
       author: file.text('author', orElse: ''),
       modules: [
         for (final entry in file.objects('modules'))

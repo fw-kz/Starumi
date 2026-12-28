@@ -257,6 +257,25 @@ void main() {
     expect(find.text('No modules yet'), findsOneWidget);
   });
 
+  testWidgets('all of a list can be added at once', (tester) async {
+    await open(tester);
+    await openLink(tester, 'https://example.com/repository.json');
+    await tap(tester, 'Add all');
+    // One of the files has gone, which leaves nothing for the button to do.
+    expect(find.text('Couldn\'t add Emby. There is nothing at this address'),
+        findsOneWidget);
+    expect(find.text('Added'), findsNWidgets(2));
+    expect(find.text('Add all'), findsNothing);
+    expect(modules.modules.map((module) => module.name),
+        ['Jellyfin', 'Folder on a computer']);
+    expect(accounts.values, isEmpty);
+
+    // Each asks to sign in on its own page.
+    await tester.tap(find.bySemanticsLabel('Close').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in'), findsNWidgets(2));
+  });
+
   testWidgets('something else isn\'t taken for a module', (tester) async {
     server.files['https://example.com/other.json'] = {'type': 'something'};
     await open(tester);

@@ -348,6 +348,52 @@ abstract class _ModulesController with Store {
     });
   }
 
+  /// Adds what [list] has and the app doesn't, and returns why that didn't work
+  /// for some. People sign in to them afterwards, on the page of each.
+  Future<Map<RepositoryEntry, ModuleFailure>> addAll(
+      ModuleRepository list) async {
+    final wanted = [
+      for (final entry in list.modules)
+        if (moduleWith(entry.id) == null) entry,
+    ];
+    final files = <RepositoryEntry, FoundModule>{};
+    final problems = <RepositoryEntry, ModuleFailure>{};
+    Future<void> read(RepositoryEntry entry) async {
+      try {
+        files[entry] = await openEntry(entry);
+      } on ModuleFailure catch (failure) {
+        problems[entry] = failure;
+      }
+    }
+
+    // A few at a time, since a list can be long.
+    for (final some in wanted.slices(4)) {
+      await Future.wait(some.map(read));
+    }
+    await _change(() {
+      // In the order of the list, whichever came first.
+      for (final entry in wanted) {
+        final file = files[entry];
+        if (file == null || moduleWith(entry.id) != null) continue;
+        modules.add(AddedModule(file.module, link: file.address));
+      }
+    });
+    return problems;
+  }
+
+  /// Reads the file of a module that is in a list.
+  Future<FoundModule> openEntry(RepositoryEntry entry) async {
+    final found = await open(entry.address);
+    if (found is! FoundModule) {
+      throw const ModuleFailure('This isn\'t a module for Starumi');
+    }
+    if (found.module.id != entry.id) {
+      throw ModuleFailure('The list calls it “${entry.id}”, but it is '
+          '“${found.module.id}”');
+    }
+    return found;
+  }
+
   /// Takes the newer version of [module]. When it wants to sign in differently
   /// or somewhere else, it doesn't get what was entered for the old one.
   Future<void> update(AddedModule module) async {

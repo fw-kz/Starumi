@@ -48,7 +48,11 @@ class JellyfinLibrary {
           ? (200, {'User': {'Id': 'u1'}, 'AccessToken': token})
           : (401, null);
     }
-    if (!authorization.contains('Token="$token"')) return (401, null);
+    // Quotation marks around it are usual, but both do without.
+    if (!RegExp('Token="?${RegExp.escape(token)}"?(,|\$)')
+        .hasMatch(authorization)) {
+      return (401, null);
+    }
     // Neither of them minds how the names of the parameters are written.
     final query = {
       for (final MapEntry(:key, :value) in address.queryParameters.entries)
@@ -119,7 +123,8 @@ class LibraryServer extends ModuleServer {
   ModuleTrust? trust;
 
   @override
-  ModuleServer of(Map<String, String> account, {bool isSigningIn = false}) =>
+  ModuleServer of(Map<String, String> account,
+          {Duration? timeout, bool isSigningIn = false}) =>
       this..trust = ModuleTrust.of(account);
 
   @override
