@@ -147,9 +147,9 @@ Without `asyncJS`, each gets the text of the page instead: the first that of `se
   });
   ```
 
-  A stream can have `subtitles` of its own. Without `headers`, the video is asked for as if from `baseUrl`. When there is no video, return an empty list, and Starumi asks the next module.
+  A stream can have `subtitles` of its own. Without `headers`, the video is asked for as if from `baseUrl`. When one stream doesn't open, Starumi goes on with the next one. When there is no video, return an empty list, and Starumi asks the next module.
 
-When a function fails with an `Error`, people read its message, so write one that helps them.
+When a function fails with an `Error`, people read its message, so write one that helps them. When it finds no video, they read which site refused to answer, or else the last mistake that went to `console.error`.
 
 ### What a script finds around it
 
@@ -159,6 +159,7 @@ It has the language itself, as Safari has it, but nothing of a web page: there i
 | --- | --- |
 | `fetchv2(address, headers, method, body, redirect, encoding)` | Asks a site, and gives an object with `status`, `ok`, `url`, `headers`, `text()` and `json()`. All but the address can be left out. A `body` that is an object is sent as JSON. With `redirect` set to `false`, a site that leads elsewhere isn't followed. |
 | `fetch(address, headers)` | Asks a site, and gives the text of its answer. It can also be used the way browsers have it. |
+| `fetchV2Native`, `fetchNative` | What Sora makes the two above of, for scripts that call them. |
 | `btoa(text)`, `atob(text)` | To Base64 and back. |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | As in browsers. |
 | `console.log`, `console.error`, `log` | What goes to `console.error` is in Settings under Storage and logs, in Error logs. |
