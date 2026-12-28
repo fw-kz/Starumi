@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -224,6 +223,31 @@ void main() {
           web().ask(at('/old')), fails(contains('in your home network')));
       expect(asked, hasLength(1));
       expect((await web(isAtHome: true).ask(near)).text(), 'fine');
+    });
+
+    test('isn\'t open to a name that leads there only later', () async {
+      ModuleSite web({required bool usesProxy}) {
+        final web = ModuleSite(
+          ModuleServer(
+            addresses: ModuleAddresses(
+                lookUp: (_) async => [InternetAddress('203.0.113.1')]),
+            createClient: () => HttpClient()
+              ..connectionFactory = (_, _, _) =>
+                  Socket.startConnect(InternetAddress.loopbackIPv4, site.port),
+            usesProxy: () => usesProxy,
+          ),
+          isAtHome: false,
+        );
+        addTearDown(web.close);
+        return web;
+      }
+
+      final request = ModuleRequest(Uri.parse('http://site.example/'));
+      await expectLater(web(usesProxy: false).ask(request),
+          fails('A module can\'t ask site.example, which is in your home network'));
+      expect(asked, isEmpty);
+      // Somebody's own proxy may well be at home.
+      expect((await web(usesProxy: true).ask(request)).text(), 'fine');
     });
 
     test('is told from the rest of the world', () async {

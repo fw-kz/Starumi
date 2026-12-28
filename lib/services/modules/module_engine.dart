@@ -156,7 +156,7 @@ class ScriptEngine implements ModuleEngine {
       answer = _Refusal(asked.id, failure.message);
     } catch (e, stackTrace) {
       KazumiLogger().e('ScriptEngine: a request of $name failed',
-          error: e, stackTrace: stackTrace);
+          error: withoutAddresses('$e'), stackTrace: stackTrace);
       answer = _Refusal(asked.id, 'The request failed');
     }
     _toRoom?.send(answer);

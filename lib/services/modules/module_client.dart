@@ -12,7 +12,6 @@ class ModuleShow {
   const ModuleShow({
     required this.id,
     required this.title,
-    this.image = '',
     this.firstYear,
   });
 
@@ -21,7 +20,6 @@ class ModuleShow {
         {'id': final String id, 'title': final String title} => ModuleShow(
             id: id,
             title: title,
-            image: '${json['image'] ?? ''}',
             firstYear: json['year'] is int ? json['year'] as int : null,
           ),
         _ => null,
@@ -30,9 +28,6 @@ class ModuleShow {
   /// What the module calls it by, usually the address of its page.
   final String id;
   final String title;
-
-  /// The address of its cover.
-  final String image;
 
   /// When it came out, if the module was asked for that.
   final int? firstYear;
@@ -53,12 +48,11 @@ class ModuleShow {
       caseSensitive: false);
 
   ModuleShow from(int? year) =>
-      ModuleShow(id: id, title: title, image: image, firstYear: year);
+      ModuleShow(id: id, title: title, firstYear: year);
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
-        if (image.isNotEmpty) 'image': image,
         'year': ?firstYear,
       };
 }
@@ -184,7 +178,7 @@ class ModuleClient {
         if ((_text(item['href']), readable(_text(item['title'])))
             case (final id, final title)
             when id.isNotEmpty && title.isNotEmpty)
-          ModuleShow(id: id, title: title, image: _text(item['image'])),
+          ModuleShow(id: id, title: title),
     ];
   }
 

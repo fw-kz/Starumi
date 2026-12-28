@@ -13,6 +13,7 @@ import 'package:kazumi/services/modules/module_server.dart';
 import 'package:kazumi/services/modules/show_matcher.dart';
 import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/utils/private_text.dart';
 import 'package:mobx/mobx.dart';
 
 part 'modules_controller.g.dart';
@@ -425,6 +426,7 @@ abstract class _ModulesController with Store {
     var running = _running[module.id];
     // One that has come to an end by itself is started again.
     if (running == null || running.client?.isRunning == false) {
+      running?.client?.close();
       running = _running[module.id] =
           _Running(_start(module.definition, module.script));
     }
@@ -703,7 +705,7 @@ abstract class _ModulesController with Store {
     } catch (e, stackTrace) {
       // One module that misbehaves must not stop the others.
       KazumiLogger().e('ModulesController: ${module.name} failed',
-          error: e, stackTrace: stackTrace);
+          error: withoutAddresses('$e'), stackTrace: stackTrace);
       failures.add(const ModuleFailure('The module doesn\'t work'));
     }
     return (

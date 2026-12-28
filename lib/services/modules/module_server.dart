@@ -65,6 +65,7 @@ class ModuleServer {
     this.timeout = const Duration(seconds: 15),
     this.maxBytes = 10 * 1024 * 1024,
     this.createClient = _createClient,
+    this.usesProxy = _usesProxy,
   });
 
   final ModuleAddresses addresses;
@@ -73,6 +74,11 @@ class ModuleServer {
   final Duration timeout;
   final int maxBytes;
   final HttpClient Function() createClient;
+
+  /// Whether somebody else asks the sites for the app.
+  final bool Function() usesProxy;
+
+  static bool _usesProxy() => NetworkConfig.fromSettings().hasProxy;
 
   /// The certificate of a proxy would do in the rest of the app. A script that
   /// somebody else has put in the place of the right one would run.
@@ -183,6 +189,16 @@ class ModuleSite {
         ..userAgent = userAgent;
       final request =
           await client.openUrl(method, address).timeout(_server.timeout);
+      // A name can lead elsewhere the second time that it is looked up. Nothing
+      // has been sent so far.
+      final to = request.connectionInfo?.remoteAddress.address;
+      if (!isAtHome &&
+          to != null &&
+          await _server.addresses.isAtHome(to) &&
+          !_server.usesProxy()) {
+        request.abort();
+        throw _atHome(address);
+      }
       // Each new address has to pass the same check.
       request.followRedirects = false;
       await _write(request, address, headers, body, isJson: asked.isJson);
@@ -280,15 +296,16 @@ class ModuleSite {
     }
     final isNear = await (_known[address.host] ??=
         _server.addresses.isAtHome(address.host));
-    if (isNear && !isAtHome) {
-      throw ModuleFailure('A module can\'t ask ${address.host}, which is in '
-          'your home network');
-    }
+    if (isNear && !isAtHome) throw _atHome(address);
     if (isFile && !isNear && address.scheme != 'https') {
       throw ModuleFailure('Use https:// for ${address.host}. Others on the way '
           'could change the module otherwise');
     }
   }
+
+  static ModuleFailure _atHome(Uri address) =>
+      ModuleFailure('A module can\'t ask ${address.host}, which is in your '
+          'home network');
 
   static Map<String, String> _headersOf(HttpClientResponse response) {
     final all = <String, String>{};

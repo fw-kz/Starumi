@@ -1,34 +1,38 @@
 # Modules
 
-A module is a small file that tells Starumi how to ask a video library of yours for its shows: a Jellyfin server, an Emby server, or a folder that your computer shares. Once you have added it, the episodes that the library has are marked on the page of each show, and Play plays them.
+A module tells Starumi how to find shows in one place and play them from there. That can be a site, or a server of your own. Once you have added it, the episodes it has are marked on the page of each show, and Play plays them.
 
-The app comes without modules and suggests none. A module holds no code, only a description of a few requests, so nothing in it can run. Use modules for videos that you have the right to watch.
+Starumi reads modules in the format of [Sora](https://github.com/cranci1/Sora), which other apps such as Shirox read as well. It comes without modules and suggests none. A module is a small program that somebody has written, so only add what you trust, and use modules for videos that you have the right to watch.
 
-- [Play from a Jellyfin server](#play-from-a-jellyfin-server)
-- [Play from an Emby server](#play-from-an-emby-server)
+- [Add a module](#add-a-module)
+- [Play from your own Jellyfin or Emby server](#play-from-your-own-jellyfin-or-emby-server)
 - [Play from a folder on your computer](#play-from-a-folder-on-your-computer)
+- [Which show is it?](#which-show-is-it)
 - [When something doesn't work](#when-something-doesnt-work)
 - [Write a module of your own](#write-a-module-of-your-own)
-- [The second format](#the-second-format)
 
-## Play from a Jellyfin server
+## Add a module
 
 1. In Starumi, open Settings and then Modules, and tap Add a module.
-2. Paste this link and tap Continue: `https://github.com/fw-kz/Starumi/blob/v0.8.3-modules/docs/modules/jellyfin.json`
-3. Check what the module says about itself and tap Continue.
-4. Enter the address you open Jellyfin with, such as `192.168.1.20:8096`, your username and your password.
+2. Paste the link of the module and tap Continue. It ends in `.json`. The link of a list of modules works in the same way, and so does one that starts with `sora://`.
+3. Check what the module says about itself and tap Add module.
 
-At home the address of the computer will do. To watch from elsewhere, enter the address your server has in the internet, such as `jellyfin.example.com`. If it doesn't use https there, Starumi asks before it goes on, because others on the way could read your password.
+A module can also be on the iPhone. Tap Choose from Files, and choose its `.json` file and its `.js` file together.
 
-The first time, iOS asks whether Starumi may find devices on your local network. Allow it. If the server didn't answer meanwhile, tap Sign in once more.
+Play asks the modules from top to bottom. Hold one in the list to move it. When there is a newer version at the same link, the list says so, and the page of the module has a button to take it.
 
-Your password is only used to sign in. Starumi keeps what the server gives for it, in the Keychain of your iPhone. The server lists the iPhone as a device, and you can sign it out there or with Sign out on the page of the module.
+## Play from your own Jellyfin or Emby server
 
-## Play from an Emby server
+This example needs two things from you, the address of your server and a key.
 
-The same, with this link: `https://github.com/fw-kz/Starumi/blob/v0.8.3-modules/docs/modules/emby.json`
+1. Download [jellyfin.json](modules/jellyfin.json) and [jellyfin.js](modules/jellyfin.js) and open them in a text editor.
+2. In both of them, write the address you open your server with in the place of `http://192.168.1.20:8096`.
+3. Make a key on the page of your server, in the Dashboard under API Keys. In `jellyfin.js`, put it between the quotation marks of `const key = ''`.
+4. Save both files where your iPhone finds them, such as in iCloud Drive, and add them with Choose from Files.
 
-Sign in with the user of the server itself. An Emby Connect account doesn't work here.
+Whoever has the file with the key can open everything on your server, so don't share it. Starumi keeps a copy of the script on the iPhone, with the key in it.
+
+The first time, iOS asks whether Starumi may find devices on your local network. Allow it.
 
 ## Play from a folder on your computer
 
@@ -51,214 +55,143 @@ Anime
    ```
 
    When Windows asks, allow it for private networks only. Whoever is in your network can open the folder for as long as Caddy runs, and nobody needs a password.
-2. Add this module in Starumi: `https://github.com/fw-kz/Starumi/blob/v0.8.3-modules/docs/modules/folder.json`
-3. Enter the address of the computer and the number from above, such as `192.168.1.20:8080`. On Windows, `ipconfig` says the address, next to "IPv4 Address".
+2. Download [folder.json](modules/folder.json) and [folder.js](modules/folder.js). In both of them, write the address of the computer and the number from above in the place of `http://192.168.1.20:8080`. On Windows, `ipconfig` says the address, next to "IPv4 Address".
+3. Add both files with Choose from Files.
 
 A show with folders for its seasons inside its own folder isn't read. Give each season a folder beside the others, as with "Frieren S2" above.
 
 ## Which show is it?
 
-AniList has an entry for each season, while most libraries have one show with seasons in it. Starumi goes by the names, the seasons and the days the episodes came out. Where that leaves a doubt, it asks which show or which season it is, and remembers the answer. To change it, tap + beside the episodes of the show, and then From a module.
+AniList has an entry for each season. Some sites do the same, others have one show with seasons in it, and some count all of its episodes as one. Starumi goes by the names, the years, the seasons, and what TheTVDB says about each episode. Where that leaves a doubt, it asks which show or which season it is, and remembers the answer. To change it, tap + beside the episodes of the show, and then From a module.
 
 Your own videos come first. An episode that you have added yourself plays from there, and the module has the others.
 
+When a module has the show but not the video, Starumi asks the next one. It doesn't when you have chosen the module for this show yourself.
+
+Many modules have an episode several times: from other servers, in other languages or qualities. While it plays, tap More options and then Stream to change it. The video goes on where it was, and the next episodes use the stream of the same name.
+
 ## When something doesn't work
 
-The page of the module in Settings has Test it, which goes the whole way to a video and says how far it got.
+The page of a module in Settings has Test it, which goes the whole way to a video and says how far it got.
 
-| What it says | What to do |
+| What it says | What it means |
 | --- | --- |
-| The server doesn't answer | Check that the server is on, and that the iPhone is in the same Wi-Fi. In the Settings of the iPhone, under Apps and Starumi, Local Network has to be on. |
-| The server doesn't use https | Away from home, an address without encryption only works when you tap Connect. A VPN such as Tailscale is safer, and doesn't need it. |
-| The certificate of the server isn't trusted | Nobody vouches for a certificate that a server made itself. If the server is yours, tap Trust when Starumi asks. Only Apple's player still refuses it then. |
-| The server has another certificate than before | If you changed it, sign in again and tap Trust. If you didn't, you may be connected to somebody else's server. |
-| The server has signed you out | Sign in again on the page of the module. |
-| There is no video where the module says that it is | The server works, but the module has the wrong address for the video. Whoever wrote it has to correct it. |
+| It finds no shows | The site has changed, or it turns the app away. There may be a newer version of the module. |
+| … doesn't answer | The site is down, or the iPhone isn't connected. For a server at home, Local Network has to be on in the Settings of the iPhone, under Apps and Starumi. |
+| This module opens its site in a hidden browser | Some sites only let browsers in. Modules for them need an app that has one inside, which Starumi doesn't. |
+| This module only runs in the app Sora | Its script asks whether it is in Sora, and Starumi doesn't pretend to be. |
+| The script went on for too long | There is a mistake in the script. |
+| … is in your home network | Only a module whose own site is at home can ask anything there. |
+| This module was made for Starumi 0.8.3 or 0.8.4 | Those versions read modules of another kind. |
 
-Episodes from a module can't be downloaded or cast to a TV yet.
+Episodes from a module can't be downloaded or cast to a TV yet. Apple player and AirPlay plays them.
 
 ## Write a module of your own
 
-A module can describe any library that answers with JSON. The three above are good to start from: [jellyfin.json](modules/jellyfin.json), [emby.json](modules/emby.json) and [folder.json](modules/folder.json). Put the file anywhere that has an `https://` address, or pick it with Choose from Files.
+A module is two files: a `.json` file that says what it is, and a script in JavaScript that does the work. The two examples above are good to start from.
 
 ### The file
 
 ```json
 {
-  "format": "starumi.module",
-  "formatVersion": 1,
-  "id": "my-library",
-  "name": "My library",
+  "sourceName": "My library",
+  "author": { "name": "Your name" },
   "version": "1.0",
-  "author": "Your name",
-  "server": "Your own server",
-  "baseUrl": "{server}",
-  "signIn": {},
-  "headers": {},
-  "requests": { "find": {}, "episodes": {}, "play": {} }
+  "language": "English",
+  "quality": "1080p",
+  "baseUrl": "https://library.example",
+  "searchBaseUrl": "https://library.example/search?q=%s",
+  "scriptUrl": "https://example.com/my-library.js",
+  "asyncJS": true
 }
 ```
 
 | Name | What it is |
 | --- | --- |
-| `id` | Tells the module from others. Letters, digits, dots and dashes. It never changes. |
-| `name`, `author`, `description` | What people see. The description can be left out. |
+| `sourceName` | What the module is called. |
+| `scriptUrl` | The address of the script. In Starumi its name is enough when it is beside this file. |
+| `author`, `language`, `quality`, `iconUrl` | What people see. They can be left out. |
 | `version` | Such as `1.0`. A higher one at the same address is offered as an update. |
-| `server` | Whose videos these are, in words. People see it before they add the module. |
-| `baseUrl` | What every request starts with. Usually `{server}`, an address that was entered. |
-| `icon` | The `https://` address of a small picture. Can be left out. |
-| `testTitle` | What Test it looks for. Without it, it asks with an empty title, which most libraries answer with everything they have. |
-| `headers` | Sent with everything that goes to the server, the video included. |
-| `timeout` | How many seconds the server has for each answer, from 2 to 60. Can be left out, and is 12 then. |
+| `baseUrl` | The site that the module is about. People see it before they add the module. |
+| `asyncJS` | `true` when the script asks the site itself. With `false`, Starumi fetches each page and hands its text to the script. |
+| `searchBaseUrl` | Where the site looks for a title, with `%s` in its place. Only needed without `asyncJS`. |
 
-### Names in braces
+Other apps need `streamType` (`HLS` or `MP4`), `softsub` and `streamAsyncJS` as well. Starumi sees for itself.
 
-`{title}` stands for a value. It can be used wherever the table says, and Starumi writes it in the way the place needs, so nothing has to be encoded.
+### The script
 
-| Name | Where |
+It has a function for each step. They can be `async`, and return either what the table says or the same as JSON text.
+
+| Function | Gets | Returns |
+| --- | --- | --- |
+| `searchResults` | a title | a list of `{ title, image, href }` |
+| `extractDetails` | the `href` of a show | a list with one `{ description, aliases, airdate }` |
+| `extractEpisodes` | the `href` of a show | a list of `{ number, href }` |
+| `extractStreamUrl` | the `href` of an episode | the address of the video, or an object with more |
+
+Without `asyncJS`, each gets the text of the page instead: the first that of `searchBaseUrl`, and the others that of the `href`.
+
+- **Shows.** `href` can be anything that the other functions understand. Starumi has covers and descriptions of its own, so it does without `image`. It only calls `extractDetails` when several shows have the same name, and tells them apart by the year in `airdate`.
+- **Episodes.** An episode can also have a `season` and a `title`. When there is no `season` and the numbers start over, that begins the next one. Season 0 is for specials. Starumi also takes the name of a file as a `number`, such as "Frieren - 01.mkv". A film is a list of one.
+- **The video.** The object can have a `stream` or several `streams`, and `subtitles`:
+
+  ```js
+  return JSON.stringify({
+    streams: [
+      { title: '1080p', streamUrl: 'https://media.example/1.m3u8', headers: { Referer: 'https://library.example/' } },
+      { title: '720p', streamUrl: 'https://media.example/2.m3u8' },
+    ],
+    subtitles: [
+      { label: 'English', language: 'en', url: 'https://media.example/1.vtt' },
+    ],
+  });
+  ```
+
+  A stream can have `subtitles` of its own. Without `headers`, the video is asked for as if from `baseUrl`. When there is no video, return an empty list, and Starumi asks the next module.
+
+When a function fails with an `Error`, people read its message, so write one that helps them.
+
+### What a script finds around it
+
+It has the language itself, as Safari has it, but nothing of a web page: there is no `window` and no `document`.
+
+| Name | What it does |
 | --- | --- |
-| what people enter to sign in, such as `{server}` | everywhere. A password only in `signIn.request`. |
-| what `signIn.request` keeps, such as `{token}` | everywhere after that |
-| `{device}`, a random name for this iPhone | everywhere |
-| `{title}`, `{year}` | `requests.find` |
-| `{show.id}` and the other fields of `find` | `requests.episodes`, `requests.play` |
-| `{episode.id}` and the other fields of `episodes` | `requests.play` |
-| `{play.source}` and whatever else `play` keeps | `requests.play.address` and the subtitles |
-| `{subtitle.index}` and the other fields of the subtitles | the address of the subtitles |
-
-A parameter in `query` or a header is left out when it is empty, or when nothing is known for any of its names.
-
-### Paths, lists and conditions
-
-- A path says where something is in an answer: `User.Id`, or `MediaSources[0].Id`. Several in a list are tried in turn: `["Title", "DisplayTitle"]`.
-- `items` is the path to the list. Without it, the answer itself is the list.
-- `where` says which items count: `{ "Type": "Movie" }`. Several values in a list all count, and a star stands for any beginning or end: `{ "name": ["*.mkv", "*.mp4"] }`. An empty text means that it isn't there.
-
-### Signing in
-
-```json
-"signIn": {
-  "fields": [
-    { "key": "server", "label": "Server", "type": "url", "until": "/web" },
-    { "key": "username", "label": "Username" },
-    { "key": "password", "label": "Password", "type": "password", "required": false }
-  ],
-  "request": {
-    "path": "/Users/AuthenticateByName",
-    "body": { "Username": "{username}", "Pw": "{password}" },
-    "keep": { "token": "AccessToken", "userId": "User.Id" }
-  }
-}
-```
-
-- Each field has a `key` and a `label`. The `type` is `url`, `text`, `password` or `token`. `help` is a line beneath it, and `default` is what it starts with.
-- `until` cuts an address that was copied together with the page that was open.
-- `request` can be left out when there is nothing to ask, as with a key that people enter. With it, a password isn't kept. What `keep` takes from the answer is.
-- When a server answers 401, Starumi asks to sign in again.
-
-Leave out `signIn` when the server needs nothing. `baseUrl` is then an address, and people see its host before they add the module.
-
-### The requests
-
-Each has a `path` that starts with `/`, and can have a `method` (`GET` or `POST`), a `query`, `headers`, and a `body` (sent as JSON) or a `form`. They all go to `baseUrl`.
-
-**`find`** looks for shows. Its `fields` need `id` and `title`. `originalTitle` and `year` help to find the right one. `film` is a condition that says which of them are a single video.
-
-**`episodes`** lists the episodes of `{show.id}`. Its `fields` need `id`. `number` and `season` say which episode it is. A number may be the name of a file, such as "Frieren - 01.mkv". Season 0 is for specials. `title` and `aired`, the day it came out, help to tell the seasons apart.
-
-**`play`** says where the video is. `address` is a whole address, or one that starts with `/`. When the server has to be asked first, `path` and the rest of a request do that, and `keep` takes what the address needs from the answer.
-
-The address can also be that of a playlist (`.m3u8`). The player then sends `headers` to every address in it, so use one only when all of its parts are on the same server.
-
-`play.subtitles` is for those that aren't in the video itself. It has `items`, `where`, `fields` and an `address`. The fields `label` and `language` are what people see. With `number`, only those of the episode count, which is for a folder that has them all.
-
-```json
-"play": {
-  "path": "/Items/{episode.id}/PlaybackInfo",
-  "query": { "userId": "{userId}" },
-  "keep": { "source": "MediaSources[0].Id" },
-  "address": "/Videos/{episode.id}/stream?static=true&mediaSourceId={play.source}"
-}
-```
+| `fetchv2(address, headers, method, body, redirect, encoding)` | Asks a site, and gives an object with `status`, `ok`, `url`, `headers`, `text()` and `json()`. All but the address can be left out. A `body` that is an object is sent as JSON. With `redirect` set to `false`, a site that leads elsewhere isn't followed. |
+| `fetch(address, headers)` | Asks a site, and gives the text of its answer. It can also be used the way browsers have it. |
+| `btoa(text)`, `atob(text)` | To Base64 and back. |
+| `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | As in browsers. |
+| `console.log`, `console.error`, `log` | What goes to `console.error` is in Settings under Storage and logs, in Error logs. |
 
 ### What Starumi makes sure of
 
-- Nothing of the sign-in goes to another server than the one that was entered, not even when that server sends Starumi elsewhere.
-- An address needs `https://`, unless it is in the home network or somebody has agreed to go without. That, and the trust in a certificate a server made itself, goes for this one server only.
-- An update that uses another server, or asks to sign in differently, starts without the old sign-in.
-- The app's log names the server that a video comes from, but never holds a whole address or anything of the sign-in.
+- A script runs on its own, apart from the app and from other modules. It can ask sites, and gets to nothing else: no files, no settings and no other app.
+- It can't ask anything in the home network, unless its `baseUrl` is there.
+- The file and the script need `https://`, unless they come from the home network.
+- Cookies stay with the module that got them, and are gone a few minutes after it was last asked.
+- A script that goes on for ten seconds without a pause is stopped.
+- The log names the servers that a script or a video asks, but never holds a whole address.
 
 ### A list of modules
 
-Whoever has several modules can keep a list of them. It is added with its link in the same way, and shows what can be added from it, one by one or with Add all.
+Whoever has several modules can keep a list of them. It is added with its link in the same way, and shows what can be added from it, one by one or all at once. [repository.json](modules/repository.json) is one with the two examples.
 
 ```json
 {
-  "format": "starumi.repository",
-  "formatVersion": 1,
   "name": "My modules",
   "author": "Your name",
   "modules": [
-    { "id": "my-library", "name": "My library", "version": "1.0", "description": "Plays from my library.", "url": "my-library.json" }
+    { "name": "My library", "description": "In English", "url": "my-library.json" }
   ]
 }
 ```
 
-`url` is an address, or the name of a file beside the list. [repository.json](modules/repository.json) is one with the three modules above.
+`url` is an address, or the name of a file beside the list. A list can also be nothing but the addresses: `["https://example.com/my-library.json"]`.
 
-## The second format
+### Try it
 
-Modules can also be written in a second format, which says the same in other words. Starumi reads both, and everything above goes for both of them. Such a file has no `"format"`, its `formatVersion` is 1 or 2, and names stand in two pairs of braces.
+Test it, on the page of the module in Settings, says how far it gets. To run a module from a computer, see `test/module_examples_test.dart`, which does it with the two examples. It uses JavaScriptCore, the engine that iOS has. A Mac comes with it, and on Debian and Ubuntu it is in the package `libjavascriptcoregtk-4.1-0`. If it is somewhere else, name the file in `JAVASCRIPTCORE`. Without it, the tests that run scripts are left out.
 
-```json
-{
-  "formatVersion": 2,
-  "id": "org.example.jellyfin",
-  "name": "My Jellyfin",
-  "version": "1.0.0",
-  "author": "Your name",
-  "source": { "defaultBaseUrl": "", "allowCustomBaseUrl": true, "timeoutSeconds": 12 },
-  "auth": {
-    "fields": [
-      { "key": "baseUrl", "label": "Server address", "required": true },
-      { "key": "token", "label": "API key", "secret": true, "required": true }
-    ],
-    "inject": { "location": "header", "name": "Authorization", "prefix": "MediaBrowser Token=", "fieldKey": "token" }
-  },
-  "requests": {
-    "search": {
-      "path": "/Items",
-      "query": { "searchTerm": "{{query}}", "includeItemTypes": "Series", "recursive": "true", "fields": "ProductionYear" },
-      "mapping": { "itemsPath": "Items", "id": "Id", "title": "Name", "year": "ProductionYear" }
-    },
-    "episodes": {
-      "path": "/Shows/{{showId}}/Episodes",
-      "mapping": { "itemsPath": "Items", "id": "Id", "title": "Name", "season": "ParentIndexNumber", "episode": "IndexNumber" }
-    },
-    "stream": {
-      "path": "/Items/{{episodeId}}/PlaybackInfo",
-      "mapping": { "url": "/Videos/{{episodeId}}/stream?static=true" }
-    }
-  }
-}
-```
+## Where the format comes from
 
-This one works with Jellyfin and Emby. It needs an API key, which both make in their dashboard, because this format can't sign in with a password. The first format can, so use that where you have the choice.
-
-| In this format | In the first one |
-| --- | --- |
-| `source.defaultBaseUrl` | `baseUrl`, or the `default` of the field with the address |
-| `source.allowCustomBaseUrl` | With `false`, nobody is asked for an address. |
-| `source.timeoutSeconds` | `timeout` |
-| `auth.fields` | `signIn.fields`. The one called `baseUrl` is the address of the server, and `secret` ones are a `token`. |
-| `auth.inject` | One of the `headers`, or with `"location": "query"` a parameter of each request |
-| `requests.search`, `requests.stream` | `requests.find`, `requests.play` |
-| `mapping.itemsPath` and the rest of `mapping` | `items` and `fields` |
-| `mapping.url` | `play.address`. It is a path into the answer, or the address itself when it has names in braces. |
-| `subtitlesPath`, `subtitleUrl`, `subtitleLang`, `subtitleLabel` | `play.subtitles` |
-| `{{query}}`, `{{showId}}`, `{{episodeId}}` | `{title}`, `{show.id}`, `{episode.id}` |
-| `{{auth.token}}`, `{{token}}` | `{token}` |
-
-`headersPath` and `headers` in the `mapping` of `stream` do nothing. The video gets what goes to the server anyway, and other servers get nothing.
-
-A list of modules in this format has a `name` and `modules`, each with an `id`, a `name` and a `url`.
+The format is that of [Sora](https://github.com/cranci1/Sora) by cranci1, and [its documentation](https://soradocs.readthedocs.io) describes it in more detail. Starumi has its own code to read it, and isn't affiliated with Sora or with Shirox.

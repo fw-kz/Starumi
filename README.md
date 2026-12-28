@@ -17,12 +17,12 @@ If the build fails, copy the red error text from the run.
 
 ## Your videos
 
-Starumi comes with no videos and doesn't look for any. You add your own to a show, and **Play** opens them:
+Starumi comes with no videos and doesn't look for any by itself. You add your own to a show, and **Play** opens them:
 
 - **Choose from Files** or **Photos** takes one video or several at once. The names of files say which episodes they are.
 - **From a computer** is for many or large files. Connect your iPhone with a cable, open [Apple Devices](https://support.apple.com/HT214072) on Windows or Finder on a Mac, choose your iPhone, click **Files** and add them to Starumi.
 - **Use a link** plays a video from its own address, such as one on your own computer or server. It can be downloaded as well.
-- **A module** plays from your own Jellyfin or Emby server, or from a folder that your computer shares, and marks the episodes it has. Starumi comes without modules. [docs/MODULES.md](docs/MODULES.md) shows how to add one, and how to write one.
+- **A module** finds shows in one place, such as a site or your own Jellyfin server, marks the episodes it has and plays them from there. Starumi reads modules made for [Sora](https://github.com/cranci1/Sora) and comes without any. [docs/MODULES.md](docs/MODULES.md) shows how to add one, and how to write one.
 
 It plays MKV, MP4, WebM and most other kinds of video, with several sound tracks, and SRT, ASS and VTT subtitles from the video or from a file beside it. Subtitles that are pictures, as on Blu-rays (PGS), don't show.
 
@@ -52,7 +52,7 @@ Titles show their logo where one exists, English first. [ani.zip](https://api.an
 - Upscaling that first cleans up compressed video, draws it at the size of the screen and sharpens the outlines
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
-- Your own videos instead of websites: Kazumi's rules, their web views and its search for videos are gone
+- Your own videos, and modules in the format of Sora, in place of Kazumi's rules and their web views
 - No schedule, live comments, app updater, Bangumi sync or Bangumi discussions
 - Watch Together chat has its own message box, and messages show over the video
 - iPhone only: other devices' code, packages, settings and player controls removed
