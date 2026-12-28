@@ -144,7 +144,7 @@ Where an opening and an ending are comes from the chapters of the video. Without
 - No schedule, live comments, app updater, Bangumi sync or Bangumi discussions
 - Watch Together chat has its own message box, and messages show over the video
 - iPhone only: other devices' code, packages, settings and player controls removed
-- Needs iOS 15 or later
+- Needs iOS 15 or later.
 
 </details>
 
