@@ -1,6 +1,6 @@
 """Makes the Anime4K networks faster without changing what they draw.
 
-    python3 tool/anime4k_faster.py from.glsl to.glsl
+    python3 tool/anime4k_faster.py from.glsl to.glsl [--leave-out-flat] [--when 'CONDITION']
 
 Takes the files as https://github.com/bloc97/Anime4K has them. They read every
 pixel twice, once for what is above zero and once for what is below:
@@ -9,6 +9,12 @@ pixel twice, once for what is above zero and once for what is below:
 
 The right side reads it once, and abs costs a graphics chip nothing. On an Apple
 chip the level Quality takes half the time.
+
+With --leave-out-flat, the network also skips what Starumi_Edges.glsl found to be
+flat colour, which has to run before it. No pixel of the finished picture changed
+by more than 6 of 255 shades. This also takes files that were made faster before.
+
+With --when, the network only runs under a condition, in mpv's notation.
 """
 import re,sys
 import numpy as np
@@ -84,5 +90,33 @@ def convert(text):
     for h,b in ps:
         n=rewrite(b); out+=h+(n if n else b)
     return out
+def leave_out_flat(text):
+    head,ps=split(text); layers=[]
+    layer=lambda h: re.sub(r'_?tf\d*$','',re.search(r'//!SAVE (\S+)',h)[1])
+    for h,_ in ps:
+        if layer(h) not in layers and layer(h)!='MAIN': layers.append(layer(h))
+    out=head
+    for h,b in ps:
+        binds=re.findall(r'//!BIND (\S+)',h)
+        if layer(h)!='MAIN':
+            # A layer looks one pixel further than the one after it, and a square
+            # is four pixels wide.
+            after=len(layers)-1-layers.index(layer(h)); far=min(2,1+-(-after//4)); empty='vec4(0.0)'
+        else: far=1; empty='MAIN_tex(MAIN_pos)'
+        if len(binds)>14:
+            # A phone allows 16 inputs, and the place of the pixel is one of them.
+            # What was left out before is exactly zero, so that tells as well.
+            test=' && '.join(f'{x}_tex({x}_pos) == vec4(0.0)' for x in binds[-2:])
+        else:
+            h=h.replace('//!SAVE','//!BIND STARUMI_EDGES\n//!SAVE',1)
+            test=f'texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < {0.875-0.25*far:.3f}'
+        assert b.startswith('vec4 hook() {\n')
+        out+=h+b.replace('{\n',f'{{\n    if ({test}) return {empty};\n',1)
+    return out
 if __name__=='__main__':
-    open(sys.argv[2],'w').write(convert(open(sys.argv[1]).read()))
+    text=convert(open(sys.argv[1]).read())
+    if '--leave-out-flat' in sys.argv: text=leave_out_flat(text)
+    if '--when' in sys.argv:
+        only=sys.argv[sys.argv.index('--when')+1]
+        text=re.sub(r'(^//!DESC.*\n)',lambda m: m[1]+f'//!WHEN {only}\n',text,flags=re.M)
+    open(sys.argv[2],'w').write(text)

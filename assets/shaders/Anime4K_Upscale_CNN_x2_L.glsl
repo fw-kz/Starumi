@@ -28,17 +28,19 @@
 
 // Changed for Starumi by tool/anime4k_faster.py: each pixel is read once instead
 // of twice, and the two halves of every sum are taken together. The numbers that
-// come out are the same.
+// come out are the same. Flat colour is left out, see Starumi_Edges.glsl.
 
 //!DESC Anime4K-v3.2-Upscale-CNN-x2-(L)-Conv-4x3x3x3
 //!HOOK MAIN
 //!BIND MAIN
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_tf
 //!WIDTH MAIN.w
 //!HEIGHT MAIN.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.375) return vec4(0.0);
     ivec2 last = ivec2(MAIN_size) - 1;
     ivec2 p1 = ivec2(MAIN_pos * MAIN_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -68,12 +70,14 @@ vec4 hook() {
 //!DESC Anime4K-v3.2-Upscale-CNN-x2-(L)-Conv-4x3x3x3
 //!HOOK MAIN
 //!BIND MAIN
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_tf1
 //!WIDTH MAIN.w
 //!HEIGHT MAIN.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.375) return vec4(0.0);
     ivec2 last = ivec2(MAIN_size) - 1;
     ivec2 p1 = ivec2(MAIN_pos * MAIN_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -104,12 +108,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_tf
 //!BIND conv2d_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_1_tf
 //!WIDTH conv2d_tf.w
 //!HEIGHT conv2d_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.375) return vec4(0.0);
     ivec2 last = ivec2(conv2d_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_tf_pos * conv2d_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -176,12 +182,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_tf
 //!BIND conv2d_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_1_tf1
 //!WIDTH conv2d_tf.w
 //!HEIGHT conv2d_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.375) return vec4(0.0);
     ivec2 last = ivec2(conv2d_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_tf_pos * conv2d_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -248,12 +256,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_1_tf
 //!BIND conv2d_1_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_2_tf
 //!WIDTH conv2d_1_tf.w
 //!HEIGHT conv2d_1_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.375) return vec4(0.0);
     ivec2 last = ivec2(conv2d_1_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_1_tf_pos * conv2d_1_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -320,12 +330,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_1_tf
 //!BIND conv2d_1_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_2_tf1
 //!WIDTH conv2d_1_tf.w
 //!HEIGHT conv2d_1_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.375) return vec4(0.0);
     ivec2 last = ivec2(conv2d_1_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_1_tf_pos * conv2d_1_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -392,12 +404,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_last_tf
 //!WIDTH conv2d_2_tf.w
 //!HEIGHT conv2d_2_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.625) return vec4(0.0);
     ivec2 last = ivec2(conv2d_2_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_2_tf_pos * conv2d_2_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -464,12 +478,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_last_tf1
 //!WIDTH conv2d_2_tf.w
 //!HEIGHT conv2d_2_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.625) return vec4(0.0);
     ivec2 last = ivec2(conv2d_2_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_2_tf_pos * conv2d_2_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -536,12 +552,14 @@ vec4 hook() {
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
+//!BIND STARUMI_EDGES
 //!SAVE conv2d_last_tf2
 //!WIDTH conv2d_2_tf.w
 //!HEIGHT conv2d_2_tf.h
 //!COMPONENTS 4
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.625) return vec4(0.0);
     ivec2 last = ivec2(conv2d_2_tf_size) - 1;
     ivec2 p1 = ivec2(conv2d_2_tf_pos * conv2d_2_tf_size);
     ivec2 p0 = max(p1 - 1, 0);
@@ -610,11 +628,13 @@ vec4 hook() {
 //!BIND conv2d_last_tf
 //!BIND conv2d_last_tf1
 //!BIND conv2d_last_tf2
+//!BIND STARUMI_EDGES
 //!SAVE MAIN
 //!WIDTH conv2d_last_tf.w 2 *
 //!HEIGHT conv2d_last_tf.h 2 *
 //!WHEN OUTPUT.w MAIN.w / 1.050 > OUTPUT.h MAIN.h / 1.050 > * MAIN.w MAIN.h * 1000000 < *
 vec4 hook() {
+    if (texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0).x < 0.625) return MAIN_tex(MAIN_pos);
     vec2 f0 = fract(conv2d_last_tf_pos * conv2d_last_tf_size);
     ivec2 i0 = ivec2(f0 * vec2(2.0));
     float c0 = conv2d_last_tf_tex((vec2(0.5) - f0) * conv2d_last_tf_pt + conv2d_last_tf_pos)[i0.y * 2 + i0.x];

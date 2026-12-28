@@ -857,11 +857,9 @@ packages:
   media_kit_video:
     dependency: "direct main"
     description:
-      path: media_kit_video
-      ref: cb24ad3ba9b3095ff1f6737d756a5f67cdb0796b
-      resolved-ref: cb24ad3ba9b3095ff1f6737d756a5f67cdb0796b
-      url: "https://github.com/Predidit/media-kit.git"
-    source: git
+      path: "packages/media_kit_video"
+      relative: true
+    source: path
     version: "1.2.5"
   meta:
     dependency: transitive

@@ -49,6 +49,15 @@ void main() {
         expect(File('assets/shaders/$shader').existsSync(), isTrue,
             reason: shader);
       }
+      // mpv shows a solid blue when a step reads what no step before it made.
+      var made = false;
+      for (final shader in mode.shaders) {
+        final text = File('assets/shaders/$shader').readAsStringSync();
+        final uses = text.indexOf('//!BIND STARUMI_EDGES');
+        final makes = text.indexOf('//!SAVE STARUMI_EDGES');
+        made = made || (makes >= 0 && (uses < 0 || makes < uses));
+        expect(uses < 0 || made, isTrue, reason: shader);
+      }
     }
   });
 }

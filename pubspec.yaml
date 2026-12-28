@@ -1,7 +1,7 @@
 name: kazumi
 description: "An iPhone app for anime that plays your own videos, with live upscaling."
 publish_to: "none"
-version: 1.0.0+1000
+version: 1.0.1+1001
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -64,10 +64,7 @@ dependencies:
       ref: cb24ad3ba9b3095ff1f6737d756a5f67cdb0796b
       path: ./media_kit
   media_kit_video:
-    git:
-      url: https://github.com/Predidit/media-kit.git
-      ref: cb24ad3ba9b3095ff1f6737d756a5f67cdb0796b
-      path: ./media_kit_video
+    path: packages/media_kit_video
 
 dev_dependencies:
   path_provider_platform_interface: ^2.1.2

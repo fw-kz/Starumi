@@ -1,0 +1,12 @@
+# media_kit_video, as Starumi uses it
+
+The part of [media_kit](https://github.com/media-kit/media-kit) that shows the video, from [Predidit's version](https://github.com/Predidit/media-kit) at `cb24ad3ba9b3095ff1f6737d756a5f67cdb0796b`. It is under the MIT licence (`LICENSE`).
+
+It is kept here because of these changes, all in how iOS gets each picture:
+
+- `SwappableObjectManager.swift`: mpv never draws into a buffer that may still be on the screen, and the last picture stays when the size changes. Both used to show as a black flash.
+- `TextureHW.swift`: a picture is only handed on once the graphics chip has finished it. There is a fourth buffer.
+- `TextureSW.swift`: the same for the simulator.
+- `VideoOutput.swift`: several redraws that wait for the main thread become one.
+
+Only the code for iOS is here. Another platform needs its folder from the original, and its line in `pubspec.yaml`.
