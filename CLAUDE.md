@@ -10,7 +10,7 @@ There is no Mac here, so the app is tested on Linux and built on GitHub.
 
 ```sh
 flutter pub get                 # Flutter 3.50.4, the version the workflows use
-flutter test                    # about 430 tests, no device needed
+flutter test                    # about 450 tests, no device needed
 dart analyze                    # no errors; the warning in lib/bbcode and the infos are old
 ```
 
@@ -86,6 +86,6 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - **Subtitles.** mpv draws them. It finds those beside a file by itself (`sub-auto`). Those of a server come with `sub-add` once the video is open and mpv has chosen its own tracks (`sid` says "auto" until then). `sub-file-paths` is only for links, or every file would be in the list twice.
 - **Turning.** iOS keeps to a turn an app has asked for until the phone itself is turned. `DisplayModeService` therefore asks for the way back upright after full screen, and lets go once the phone itself is upright, or iOS would turn the app straight back.
 - **Settings.** A new `SettingKey` needs a `group`. A changed default doesn't reach phones that stored the old one, so give the setting a new name, as `hardwareDecoder` did.
-- **Tests with storage.** Writing to Hive inside `testWidgets` never finishes, because time stands still there. Do it in `setUpAll` or in `tester.runAsync`.
+- **Tests with storage.** Writing to Hive inside `testWidgets` never finishes, because time stands still there. Do it in `setUpAll` or in `tester.runAsync`. A file is the same, so the tests of modules keep theirs in a `FakeDisk`.
 - **Tests with a keyboard or a safe area.** Set them on `tester.view`, since a `MediaQuery` around the widget doesn't change by itself.
 - **Leftovers.** Nothing uses `lib/pages/popular/popular_controller.dart` and its `.g.dart` any more, and no button leads to the comments in `lib/pages/player/episode_comments_*.dart`. The owner decides when they go.
