@@ -1,0 +1,20 @@
+name: Bench
+on:
+  push:
+    branches: [lab-0.9]
+    paths: ['Bench/**']
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p data out && tar xzf Bench/data.tgz -C data
+          swiftc -O Bench/bench.swift -o b && ./b data/bench out 2>&1 | tee out/log.txt
+          gzip out/*.rgba || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bench, path: out }
