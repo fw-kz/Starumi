@@ -10,8 +10,6 @@ An iPhone app for browsing anime, keeping track of what you watch, and playing y
 ![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 
-**[Website](https://fw-kz.github.io/Starumi/) · [Download](https://github.com/fw-kz/Starumi/releases/latest) · [Install](#install) · [Your videos](#your-videos) · [Modules](docs/MODULES.md) · [Build](#build-it-without-a-mac)**
-
 <img src="docs/site/banner.webp" alt="Your anime, beautifully played. Discover and the page of a show on two iPhones, in front of a sea at night">
 
 </div>
