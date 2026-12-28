@@ -180,7 +180,9 @@ class WantedShow {
     final found = <String, String>{};
     void add(String text) {
       final key = ShowName(text).whole;
-      if (key.length >= 2) found.putIfAbsent(key, () => text.trim());
+      // Sites compare the signs as well, and most write the plain ones.
+      final plain = text.trim().replaceAll(_curly, '\'').replaceAll(_quotes, '"');
+      if (key.length >= 2) found.putIfAbsent(key, () => plain);
     }
 
     for (final title in titles.take(2)) {
@@ -188,11 +190,14 @@ class WantedShow {
     }
     // Sites that only show a few may leave out the season that is meant.
     if (isLater) add(show.title);
-    add(_withoutSeason(show.name));
     final start = titles.first.split(RegExp(r':\s|\s[-–—~]')).first;
     if (start.trim().length >= 4) add(_withoutSeason(start));
+    add(_withoutSeason(show.name));
     return found.values.take(4).toList();
   }
+
+  static final _curly = RegExp('[‘’`´]');
+  static final _quotes = RegExp('[“”„]');
 
   static String _withoutSeason(String title) {
     var text = title;

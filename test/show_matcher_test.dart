@@ -125,6 +125,20 @@ void main() {
         'Demon Slayer',
       ],
     );
+    // AniList has its own signs, and the Japanese title finds the least.
+    expect(
+      WantedShow(show(
+        'Frieren: Beyond Journey’s End',
+        native: '葬送のフリーレン',
+        alias: ['Sousou no Frieren'],
+      )).searches,
+      [
+        'Frieren: Beyond Journey\'s End',
+        'Sousou no Frieren',
+        'Frieren',
+        '葬送のフリーレン',
+      ],
+    );
     // Too short to be of any help.
     expect(WantedShow(show('Re: Cutie Honey')).searches, ['Re: Cutie Honey']);
     expect(WantedShow(show('K')).searches, isEmpty);
