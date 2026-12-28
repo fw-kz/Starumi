@@ -2,8 +2,9 @@
 // it have their own, in LICENSE.
 //
 // The last step of the level Quality, in place of Starumi_Outlines.glsl. It
-// brings the picture to the exact size of the screen as well, but draws the
-// outlines finer and deeper, and brings the shapes out of what is around them.
+// brings the picture to the exact size of the screen as well, but is after the
+// look of the anime edits that people run through an upscaler for hours: colours
+// as smooth as paint, lines that are fine and deep, and shapes that stand out.
 
 //!DESC Starumi size of the screen
 //!HOOK MAIN
@@ -39,6 +40,32 @@ vec4 hook() {
 		}
 	}
 	return vec4(clamp(sum / all, lo, hi), 1.0);
+}
+
+//!DESC Starumi fine outlines, flat colour
+//!HOOK MAIN
+//!BIND HOOKED
+//!BIND NATIVE
+// Evens out what is nearly the same colour, so that skin, hair and sky are as
+// smooth as if they had just been painted. What differs more is a line or a
+// shape, and stays.
+vec4 hook() {
+	float s = max(1.0, HOOKED_size.y / NATIVE_size.y);
+	vec3 here = HOOKED_tex(HOOKED_pos).rgb;
+	vec3 sum = here;
+	float all = 1.0;
+	for (int i = 0; i < 14; i++) {
+		float reach = 1.0 + float(i) * 0.36;
+		float angle = float(i) * 2.39996;
+		vec2 o = vec2(cos(angle), sin(angle)) * reach * s * HOOKED_pt;
+		// Opposite ones together, or soft shading would turn into steps.
+		vec3 mid = 0.5 * (HOOKED_tex(HOOKED_pos + o).rgb + HOOKED_tex(HOOKED_pos - o).rgb);
+		vec3 d = mid - here;
+		float w = 2.0 * exp(-dot(d, d) / 0.0011);
+		sum += mid * w;
+		all += w;
+	}
+	return vec4(sum / all, 1.0);
 }
 
 //!DESC Starumi fine outlines, brightness
@@ -127,7 +154,7 @@ vec4 hook() {
 	// Steeper edges, but never past what lies on either side of them.
 	float fine = light - blur.y;
 	fine *= smoothstep(0.003, 0.02, abs(fine));
-	float to = clamp(light + fine * 5.0, lo, hi);
+	float to = clamp(light + fine * 6.0, lo - 0.035, hi + 0.045);
 	line *= smoothstep(0.006, 0.04, line);
 	crest *= smoothstep(0.012, 0.06, crest);
 	to = clamp(max(to - line * 2.1, light * 0.22) + crest * 0.9, 0.0, 1.0);
@@ -152,7 +179,7 @@ vec4 hook() {
 
 	// Lines and shapes that were pressed together have lost some of their colour.
 	float grey = dot(c, vec3(0.299, 0.587, 0.114));
-	c = max(grey + (c - grey) * 1.07, 0.0);
+	c = max(grey + (c - grey) * 1.1, 0.0);
 
 	// A little noise hides the steps between neighbouring shades.
 	vec2 pixel = floor(HOOKED_pos * HOOKED_size);

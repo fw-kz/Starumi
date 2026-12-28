@@ -211,10 +211,11 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               bottom: panel.showVideoController
                   ? PlayerItemPanel.heightAtBottom(
                           compact: compact, home: home) +
-                      12
+                      (compact ? 12 : 46)
+                  // Clear of the subtitles.
                   : compact
-                      ? 14
-                      : home.clamp(24, 40),
+                      ? 44
+                      : 84,
               child: inset(
                 AnimatedSwitcher(
                   duration: Duration(

@@ -24,6 +24,7 @@ import 'package:kazumi/repositories/history_repository.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/services/download/download_manager.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
+import 'package:kazumi/services/player/skip_times.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -54,6 +55,12 @@ class _Player extends PlayerController {
     if (broken.contains(params.videoUrl)) playback.failure = 'It is gone';
     return true;
   }
+
+  final sought = <Duration>[];
+
+  @override
+  Future<void> seek(Duration duration, {bool enableSync = true}) async =>
+      sought.add(duration);
 
   @override
   Future<void> stop() async {}
@@ -219,6 +226,19 @@ void main() {
     expect(find.byType(VideoPage), findsOneWidget);
     await press(tester, 'Back');
     expect(find.byType(VideoPage), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the opening can be skipped', (tester) async {
+    player = _Player();
+    await open(tester);
+    expect(find.text('Skip opening'), findsNothing);
+    player.skipParts.value = const [
+      SkipPart(SkipKind.opening, Duration.zero, Duration(seconds: 90)),
+    ];
+    await pass(tester);
+    await press(tester, 'Skip opening');
+    expect(player.sought, [const Duration(seconds: 90)]);
     await close(tester);
   });
 

@@ -20,6 +20,8 @@ out vec4 fragColor;
 
 const vec3 kLuma = vec3(0.2126, 0.7152, 0.0722);
 
+float greatest(vec3 c) { return max(c.r, max(c.g, c.b)); }
+
 vec3 slice(vec2 at, float blue) {
   return texture(uTable, vec2((at.x + blue * uShades + 0.5) / (uShades * uShades),
                               (at.y + 0.5) / uShades)).rgb;
@@ -35,7 +37,7 @@ vec3 lookUp(vec3 c) {
 // in the middle has to do.
 vec3 near(vec2 uv, vec3 middle) {
   vec4 found = texture(uPicture, clamp(uv, 0.0, 1.0));
-  return found.a > 0.0 ? found.rgb / found.a : middle;
+  return found.a > 0.0 || greatest(found.rgb) > 0.0 ? found.rgb : middle;
 }
 
 float noise(vec2 at) {
@@ -52,11 +54,13 @@ void main() {
   vec2 frag = FlutterFragCoord().xy;
   vec2 uv = frag / uSize;
   vec4 source = texture(uPicture, uv);
-  if (source.a <= 0.0) {
+  if (source.a <= 0.0 && greatest(source.rgb) <= 0.0) {
     fragColor = vec4(0.0);
     return;
   }
-  vec3 raw = source.rgb / source.a;
+  // The player doesn't always say that its subtitles are solid. The picture
+  // has nothing see-through in it, so what is there counts as it is.
+  vec3 raw = source.rgb;
   vec3 c = raw;
   vec2 point = max(uSize.x, uSize.y) / 1600.0 / uSize;
 
@@ -111,5 +115,5 @@ void main() {
 
   // A little noise hides the steps between neighbouring shades.
   c += step(0.002, bright) * (noise(floor(frag)) - 0.5) / 255.0;
-  fragColor = vec4(clamp(c, 0.0, 1.0), 1.0) * source.a;
+  fragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
