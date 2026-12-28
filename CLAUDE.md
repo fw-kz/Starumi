@@ -48,6 +48,8 @@ The branch `lab` holds a second workflow. It opens the app on a simulated iPhone
 | `ios/Runner/StarumiNative.swift` | The native tab bar and the drawing of SF Symbols. |
 | `assets/shaders/` | What mpv runs on the video. `mpvShaders…` in `lib/utils/constants.dart` lists the files of each level in order. |
 | `shaders/` | What Flutter runs: glass, soft edges, colour looks. |
+| `docs/index.html`, `docs/site/` | The website, on GitHub Pages, and its pictures, which the README shows too. |
+| `tool/site/` | Draws those pictures: `art.mjs` the made-up shows, `screens.mjs` and `screens.css` the mock-ups of the app. `build.mjs` says how to run it. |
 
 The shared pieces used most: `PageMotion`, `ZoomCard` and `PullToClose` (movement), `Glass`, `GlassIconButton` and `GlassMenuButton`, `PanePage` with `PaneRow` and `PaneSlider`, `LargeTitlePage`, `SettingsList`, `EdgeBlur`, `SF` with `SFIcon`, `PosterTile`, `KazumiDialog`.
 
@@ -73,13 +75,15 @@ It should feel like one of Apple's own apps. When in doubt, do what they do.
 - Keep the GPL-3.0 licence and the notices of what the app builds on. Check the licence of anything you add. Shirox reads the same modules, but its licence (PolyForm Noncommercial) doesn't go with the GPL, so none of its code can be used. Sora is under the GPL-3.0.
 - Comments say why, in whole sentences, only where the code can't.
 
+- The website and the README show only drawings made for them: no covers, no frames of real shows, no SF Symbols, which Apple allows only inside apps. The `look-` and `upscale-` pictures came out of the app's real shaders, so make those again when the shaders change. Neither links to a list of modules.
+
 ## Traps
 
 - **Native views.** On iOS 26 and later the glass buttons and the tab bar are real iOS views. A button can't be drawn twice, or under a card that moves over it, so `GlassStill` stands in for it on the way and `ZoomCard.openedOf` fades it in. The bar floats above everything, so `TabBarPopupObserver` moves it aside for sheets. VoiceOver, and a test on a simulated iPhone, can't see it inside Flutter's view, so `SpokenTabBar` names its tabs. Whatever Flutter draws after such a view, where the view passes over it, gets a layer of its own, which can blink. That is why `VideoPageLayout` draws the list before the player.
 - **Blur on a moving page.** The engine drops a page's rounded clip before a blur, so whatever blurs what is behind it has to cut itself with `PageShape`.
 - **Pulling a page down.** A list is only hit where it has a row, never between two. `PullToClose` therefore asks the list itself where it is scrolled to.
 - **Upscaling.** The video has to be drawn at the size of the screen (`upscaledSize`), or Anime4K has nothing to enlarge. Use shader files and mpv's `bilinear`. Scalers that need a table, such as `spline36`, drew a black picture with OpenGL ES, which is what the phone uses.
-- **The shaders.** Quality ends with `Starumi_Finish.glsl` instead of `Starumi_Outlines.glsl`. At 1080p the models of Efficient and Quality draw nearly the same, so this step is what tells them apart. The `CNN` files aren't as Anime4K has them: `tool/anime4k_faster.py` has rewritten them to read each pixel once, which halves the work for the same picture. Run it again over anything that is taken from there. Half precision would be faster still, but changes the picture.
+- **The shaders.** Quality ends with `Starumi_Finish.glsl` instead of `Starumi_Outlines.glsl`. At 1080p the models of Efficient and Quality draw nearly the same, so this step is what tells them apart. On small or dark videos it drew a dark glow around shapes until its reach was capped, so look at a 480p one after any change. The `CNN` files aren't as Anime4K has them: `tool/anime4k_faster.py` has rewritten them to read each pixel once, which halves the work for the same picture. Run it again over anything that is taken from there. Half precision would be faster still, but changes the picture.
 - **Streams with odd names.** FFmpeg may refuse the parts of an HLS stream when their names don't end as those of videos do, which many sites play on. `extension_picky=0` turns that off. When a stream doesn't open, `VideoController.skipBrokenStream` goes on with the next one.
 - **Colour looks.** They are a filter over the video, so a saved screenshot has to go through `Coloured.paint` as well. The alpha of the video can't be trusted: subtitles came without any and turned into a black box. `ColourMaths` works out a table of colours when a look changes, and `colour.frag` only looks it up, so more controls cost the video nothing. The names in `ColourPreset` and the order of `ColourControl`, `ColourBand` and `ColourChannel` are stored: only add at the end, and make `fromJson` read the shorter lists.
 - **Controls on the picture.** They lie on `PlayerSurface`, not on glass. Apple's glass has to sample the picture anew in each frame, and stuttered on the owner's iPhone beside upscaling.

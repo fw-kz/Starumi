@@ -166,10 +166,13 @@ vec4 hook() {
 	for (int i = 0; i < 16; i++) {
 		float reach = 2.5 + float(i) * 0.95;
 		float angle = float(i) * 2.39996;
-		vec2 o = vec2(cos(angle), sin(angle)) * reach * s * HOOKED_pt;
+		// Not wider for a small video, or things would get a dark glow around them.
+		vec2 o = vec2(cos(angle), sin(angle)) * reach * min(s, 1.4) * HOOKED_pt;
 		shape += clamp(blur.y - STARUMI_BLUR_tex(HOOKED_pos + o).y, -0.11, 0.11);
 	}
 	shape *= 1.05 / 16.0;
+	// Dark places show it most, and need it least.
+	if (shape < 0.0) shape *= smoothstep(0.05, 0.6, blur.y);
 	// Bright things may only get a little brighter, or white would run out.
 	to = clamp(to + shape * (shape > 0.0 ? 1.0 - 0.6 * to : 1.0), 0.0, 1.0);
 

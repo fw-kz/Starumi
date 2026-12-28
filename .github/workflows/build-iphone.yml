@@ -3,6 +3,7 @@ name: Build iPhone app
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', 'tool/site/**', '**.md']
   workflow_dispatch:
 
 permissions:

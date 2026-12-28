@@ -1,21 +1,68 @@
+<div align="center">
+
+<img src="docs/site/icon.png" width="96" alt="The Starumi icon, a star with a moon behind it">
+
 # Starumi
 
-An iPhone app for browsing anime and playing your own videos of it, with live Anime4K upscaling. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out.
+An iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
 
-Starumi is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. Its look is inspired by [Vesper](https://github.com/DjangoCustard225/Vesper); no Vesper code is used. It is not affiliated with either project. Starumi is released under the GPL-3.0 (see `LICENSE`), so if you share the app you must share its source code too.
+![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
+![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0e3a44)
+[![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 
-## Install it, or build it without a Mac
+**[Website](https://fw-kz.github.io/Starumi/) · [Download](https://github.com/fw-kz/Starumi/releases/latest) · [Install](#install) · [Your videos](#your-videos) · [Modules](docs/MODULES.md) · [Build](#build-it-without-a-mac)**
 
-The app file of each version is under [Releases](https://github.com/fw-kz/Starumi/releases). It isn't signed, so install it with a sideloading tool such as Sideloadly or AltStore. To build it yourself:
+<img src="docs/site/banner.webp" alt="Your anime, beautifully played. Discover and the page of a show on two iPhones, in front of a sea at night">
 
-1. On your PC, unzip this folder and install [GitHub Desktop](https://desktop.github.com).
-2. In GitHub Desktop, choose **File > Add local repository**, pick this folder, then choose **create a repository**.
-3. Choose **Publish repository**. Untick **Keep this code private** if you want GitHub's free Mac builds for public projects.
-4. On github.com, open the repository's **Actions** tab. The **Build iPhone app** run starts by itself. If it hasn't, open it and choose **Run workflow**.
-5. When it finishes, open the run and download **Starumi-iPhone** under Artifacts. Unzip it to get `Starumi.ipa`.
-6. Install the `.ipa` with a sideloading tool such as Sideloadly or AltStore.
+</div>
 
-If the build fails, copy the red error text from the run.
+## What it looks like
+
+<img src="docs/site/readme-phones.webp" alt="Four pages of the app: Discover, a show, the page under the player, and the library in the light theme">
+
+<div align="center"><sub>The pictures here are mock-ups, and the shows in them are made up.</sub></div>
+
+### A player made for anime
+
+<img src="docs/site/readme-player.webp" alt="The player in full screen, with a Skip opening button">
+
+- Skips openings and endings at a tap, or by itself
+- Several sound tracks, and subtitles that move out of the way of the buttons
+- AirPlay through Apple's player, and DLNA for TVs
+- Watch Together with Syncplay, with a chat over the video
+
+### Live upscaling
+
+<img src="docs/site/readme-upscaling.webp" alt="The same frame twice: on the left a compressed 480p video, on the right the same video with Quality">
+
+Both halves come from the same compressed 480p frame. The right one went through the app's own shaders.
+
+| Level | What it does |
+| --- | --- |
+| **Sharpen** | Crisper outlines |
+| **Efficient** | Anime4K, for a sharper and larger picture |
+| **Quality** | A larger Anime4K model, and a finish that smooths surfaces and draws lines razor sharp |
+
+### 19 colour looks, or your own
+
+<img src="docs/site/readme-looks.webp" alt="One scene in eight looks: original, Vivid, Sunset, Dark, Neon, Pastel, Retro, and Black and white">
+
+Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one.
+
+### And around it
+
+- Show pages that take on the colours of their cover, with the show's own title artwork
+- A search for episodes, and a bell for new ones
+- A library as a grid or a list, kept on your iPhone, with sync through your own WebDAV server
+- Apple's Liquid Glass on iOS 26 and later, and true black and true white themes
+
+## Install
+
+1. Download the app file from the [latest release](https://github.com/fw-kz/Starumi/releases/latest).
+2. It isn't signed, so install it with a sideloading tool such as Sideloadly or AltStore.
+3. Open a show and press **Play**. Starumi asks where its video is.
+
+Coming from 0.9 or earlier? Version 1.0 has a new app ID, so it installs beside the old app and starts empty.
 
 ## Your videos
 
@@ -24,30 +71,63 @@ Starumi comes with no videos and doesn't look for any by itself. You add your ow
 - **Choose from Files** or **Photos** takes one video or several at once. The names of files say which episodes they are.
 - **From a computer** is for many or large files. Connect your iPhone with a cable, open [Apple Devices](https://support.apple.com/HT214072) on Windows or Finder on a Mac, choose your iPhone, click **Files** and add them to Starumi.
 - **Use a link** plays a video from its own address, such as one on your own computer or server. It can be downloaded as well.
-- **A module** finds shows in one place, such as a site or your own Jellyfin server, marks the episodes it has and plays them from there. Starumi reads modules made for [Sora](https://github.com/cranci1/Sora) and comes without any. [docs/MODULES.md](docs/MODULES.md) shows how to add one, and how to write one.
+- **A module** finds shows in one place, such as a site or your own Jellyfin server, marks the episodes it has and plays them from there. Starumi reads modules made for [Sora](https://github.com/cranci1/Sora) and comes without any. [The module guide](docs/MODULES.md) shows how to add one, and how to write one.
 
 It plays MKV, MP4, WebM and most other kinds of video, with several sound tracks, and SRT, ASS and VTT subtitles from the video or from a file beside it. Subtitles that are pictures, as on Blu-rays (PGS), don't show.
 
 Only add videos you have the right to watch.
 
-## Liquid Glass
+## Limits on iPhone
+
+- **Cast** looks for TVs with DLNA. Apple only allows that search in apps with a permission it gives to paid developer accounts, so a sideloaded build may find nothing. **Apple player and AirPlay**, in the player's menu, is the way round it.
+- Downloads pause when iOS suspends the app in the background.
+
+## Build it without a Mac
+
+1. On your PC, unzip this folder and install [GitHub Desktop](https://desktop.github.com).
+2. In GitHub Desktop, choose **File > Add local repository**, pick this folder, then choose **create a repository**.
+3. Choose **Publish repository**. Untick **Keep this code private** if you want GitHub's free Mac builds for public projects.
+4. On github.com, open the repository's **Actions** tab. The **Build iPhone app** run starts by itself. If it hasn't, open it and choose **Run workflow**.
+5. When it finishes, open the run and download **Starumi-iPhone** under Artifacts. Unzip it to get `Starumi.ipa`.
+6. Install the `.ipa` with a sideloading tool such as Sideloadly or AltStore.
+
+If the build fails, copy the red error text from the run. On a computer with Flutter, [CLAUDE.md](CLAUDE.md) says how to work on the app and test it.
+
+## How it works
+
+<details>
+<summary><b>Liquid Glass</b></summary>
 
 - **iOS 26 and later:** Apple's own Liquid Glass, tab bar, buttons and menus, through [cupertino_native_better](https://pub.dev/packages/cupertino_native_better).
 - **iOS 15 to 18:** a glass shader (`shaders/liquid_glass.frag`) that bends what is behind it. [LiquidGlassKit](https://github.com/DnV1eX/LiquidGlassKit) takes the same two-way approach; none of its code is used, as it has no licence.
 
-## Font
+</details>
+
+<details>
+<summary><b>Font</b></summary>
 
 All text is San Francisco, Apple's own font and the one Vesper uses. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone and there are no font files in this folder.
 
-## Title artwork
+The website and its pictures use [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
+
+</details>
+
+<details>
+<summary><b>Title artwork and episode names</b></summary>
 
 Titles show their logo where one exists, English first. [ani.zip](https://api.ani.zip) matches each AniList title to its artwork on Metahub or TheTVDB, and Cinemeta finds the ones it misses by name. Titles without a logo show their name in large type. Episode names also come from ani.zip.
 
-## Skipping openings
+</details>
+
+<details>
+<summary><b>Skipping openings</b></summary>
 
 Where an opening and an ending are comes from the chapters of the video. Without any, Starumi asks [AniSkip](https://aniskip.com), where people write the times down, for the show and the episode that plays.
 
-## What changed from Kazumi
+</details>
+
+<details>
+<summary><b>What changed from Kazumi</b></summary>
 
 - New Discover and title pages, glass tab bar, true black and true white themes and a new icon
 - Discover with a featured card, rows by genre, full category pages and a bell for new episodes
@@ -66,7 +146,10 @@ Where an opening and an ending are comes from the chapters of the video. Without
 - iPhone only: other devices' code, packages, settings and player controls removed
 - Needs iOS 15 or later
 
-## Limits on iPhone
+</details>
 
-- **Cast** looks for TVs with DLNA. Apple only allows that search in apps with a permission it gives to paid developer accounts, so a sideloaded build may find nothing. **Apple player and AirPlay**, in the player's menu, is the way round it.
-- Downloads pause when iOS suspends the app in the background.
+## Credits and licence
+
+Starumi is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out. Its look is inspired by [Vesper](https://github.com/DjangoCustard225/Vesper); no Vesper code is used. It is not affiliated with either project. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
+
+Starumi is released under the GPL-3.0 (see [LICENSE](LICENSE)), so if you share the app you must share its source code too.

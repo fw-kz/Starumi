@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Starumi for iPhone</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A free, open-source iPhone app for browsing anime, keeping track of what you watch and playing your own videos with live upscaling.">
+<meta name="theme-color" content="#06151f">
+<meta property="og:title" content="Starumi for iPhone">
+<meta property="og:description" content="Browse anime, keep track of what you watch, and play your own videos with live upscaling.">
+<meta property="og:image" content="https://fw-kz.github.io/Starumi/site/banner.webp">
+<meta property="og:url" content="https://fw-kz.github.io/Starumi/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="site/icon.png">
+<link rel="apple-touch-icon" href="site/icon.png">
+<link rel="preload" href="site/zen-maru-gothic-900.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;font-display:swap;src:url(site/zen-maru-gothic-900.woff2) format("woff2")}
+:root{color-scheme:dark;--sea:#06151f;--deep:#04101a;--shore:#0c2c37;--ink:#eef5f3;--soft:#a9c0c1;--star:#ffd08a;--line:#ffffff24;--paper:#fff3dd;--round:"Zen Maru Gothic","Hiragino Maru Gothic ProN",ui-rounded,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2{margin:0;font-family:var(--round);font-weight:900;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(42px,5.6vw,76px)}
+h2{font-size:clamp(32px,3.9vw,50px)}
+h3{margin:0;font-size:19px;line-height:1.3}
+p{margin:0;text-wrap:pretty}
+.band{position:relative;padding:clamp(64px,9vw,128px) max(5vw,20px,env(safe-area-inset-right)) clamp(64px,9vw,128px) max(5vw,20px,env(safe-area-inset-left))}
+.in{max-width:1180px;margin:auto}
+.lead{max-width:36em;margin-top:20px;color:var(--soft);font-size:clamp(17px,1.5vw,20px)}
+:focus-visible{outline:3px solid var(--star);outline-offset:3px;border-radius:8px}
+
+.nav{position:absolute;z-index:5;inset:0 0 auto;padding:18px max(5vw,20px)}
+.nav .in{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
+.nav a{padding:10px 0;text-decoration:none;font-size:16px}
+.nav a:hover{color:var(--star)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:900 22px/1 var(--round)}
+.brand svg{width:36px;height:36px}
+
+.hero{min-height:min(100svh,920px);padding-top:clamp(120px,14vh,170px);padding-bottom:0;display:flex;align-items:center;background:var(--sea) url(site/sea.webp) 60% 100%/cover;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;width:100%}
+.hero .words{padding-bottom:clamp(56px,9vw,120px)}
+.hero .lead{color:#d6e4e2;max-width:27em}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:27px;background:var(--star);color:#1d1206;font-weight:650;text-decoration:none}
+.button:hover{background:#ffe0ae}
+.button.glass{background:#ffffff1f;color:#fff;box-shadow:inset 0 0 0 1px #ffffff3d}
+.button.glass:hover{background:#ffffff33}
+.fine{margin-top:18px;color:#bdd0ce;font-size:15px}
+
+.phone{container-type:inline-size;position:relative}
+.phone img{width:100%;border-radius:13.4cqw;box-shadow:0 0 0 1.2cqw #0b0d0f,0 0 0 1.7cqw #59666a,0 0 0 2cqw #1c2224,0 14cqw 24cqw -8cqw #000a}
+.phone.side img{border-radius:6.2cqw;box-shadow:0 0 0 .55cqw #0b0d0f,0 0 0 .8cqw #59666a,0 0 0 .95cqw #1c2224,0 6cqw 12cqw -4cqw #000c}
+.pair{position:relative;align-self:end;height:clamp(500px,52vw,720px)}
+.pair .phone{position:absolute;width:56%}
+.pair .phone:first-child{right:0;top:9%}
+.pair .phone:last-child{left:0;top:0}
+
+.player{background:linear-gradient(var(--deep),var(--sea));text-align:center}
+.player .lead{margin-inline:auto}
+.player .phone{max-width:980px;margin:clamp(40px,5vw,68px) auto 0}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(48px,6vw,76px);text-align:left}
+.facts p,.grid p{margin-top:6px;color:var(--soft);font-size:16px}
+
+.sharp{background:var(--shore)}
+.two{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,72px);align-items:center}
+.levels{margin:28px 0 0;padding:0;list-style:none}
+.levels li{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-top:1px solid var(--line)}
+.levels span{color:var(--soft);text-align:right}
+.compare{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:16/9;touch-action:pan-y;box-shadow:0 30px 60px -20px #0009;--at:50%}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.compare img+img{clip-path:inset(0 0 0 var(--at))}
+.compare i{position:absolute;inset:0 auto 0 var(--at);width:3px;margin-left:-1.5px;background:#fff;pointer-events:none}
+.compare i::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%2306151f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 15l-7 7 7 7M27 15l7 7-7 7'/%3E%3C/svg%3E")}
+.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.compare:focus-within{outline:3px solid var(--star);outline-offset:3px}
+.compare b{position:absolute;bottom:14px;padding:5px 13px;border-radius:16px;background:#04101acc;font-size:14px;font-weight:600;pointer-events:none}
+.compare .l{left:14px}.compare .r{right:14px}
+.note{margin-top:14px;color:var(--soft);font-size:14px}
+
+.looks{background:var(--deep)}
+.frame{position:relative;margin-top:clamp(32px,4vw,52px);border-radius:24px;overflow:hidden;aspect-ratio:16/8.2}
+.frame img{width:100%;height:100%;object-fit:cover}
+.strip{display:flex;gap:12px;margin:18px calc(-1*max(5vw,20px)) 0;padding:6px max(5vw,20px) 12px;overflow-x:auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;width:96px;padding:0;border:0;background:none;color:var(--soft);font:500 14px/1.25 inherit;font-family:inherit;cursor:pointer}
+.strip img{width:96px;height:72px;margin-bottom:7px;border-radius:14px;object-fit:cover;object-position:50% 60%}
+.strip [aria-pressed=true]{color:#fff;font-weight:650}
+.strip [aria-pressed=true] img{outline:3px solid #fff;outline-offset:3px}
+
+.track{background:var(--paper);color:#1b2326;overflow:hidden}
+.track .lead,.track .phones p{color:#56625f}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4.4vw,64px);margin-top:clamp(40px,5vw,64px)}
+.phones .phone{margin-bottom:clamp(26px,3vw,40px)}
+.phones .phone img{box-shadow:0 0 0 1.2cqw #0b0d0f,0 0 0 1.7cqw #8b9699,0 0 0 2cqw #30383a,0 12cqw 20cqw -10cqw #3b241066}
+.phones p{margin-top:6px;font-size:16px}
+
+.ways{background:var(--sea)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:44px}
+.guide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:center;margin-top:clamp(40px,5vw,64px);padding:clamp(26px,3.4vw,44px);border-radius:28px;background:var(--shore)}
+.guide h3{font:900 clamp(24px,2.4vw,31px)/1.15 var(--round)}
+.guide p{max-width:44em}
+
+.get{background:var(--deep) url(site/sea.webp) 50% 100%/cover;text-align:left}
+.get::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--sea),#06151f99 60%,#04101ae6)}
+.get .in{position:relative}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:40px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;padding-top:18px;border-top:2px solid var(--star)}
+.steps h3::before{content:counter(s) ". "}
+.steps p{margin-top:6px;color:#c4d5d3;font-size:16px}
+
+footer{padding:44px max(5vw,20px) calc(44px + env(safe-area-inset-bottom));background:#030b12;color:var(--soft);font-size:15px}
+footer .in{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px 60px}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:flex-end;align-content:start}
+footer nav a{padding:8px 0}
+footer p+p{margin-top:12px}
+@media(max-width:900px){
+  .facts,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .nav .far{display:none}
+}
+@media(max-width:760px){
+  .hero{min-height:0;background-position:22% 100%}
+  .hero .in,.steps,footer .in,.guide{grid-template-columns:minmax(0,1fr)}
+  .hero .words{padding-bottom:20px}
+  .pair{height:auto;aspect-ratio:1/1.12;width:min(100%,460px);margin-inline:auto}
+  .phones{display:flex;gap:28px;margin-inline:calc(-1*max(5vw,20px));padding:12px max(5vw,20px) 20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .phones>div{flex:0 0 min(74%,300px);scroll-snap-align:center}
+  .frame{aspect-ratio:4/3}
+  .frame img{object-position:52% 50%}
+  footer nav{justify-content:flex-start}
+}
+@media(max-width:480px){.facts,.grid{grid-template-columns:minmax(0,1fr);gap:22px}.actions .button{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="in">
+  <a class="brand" href="#top"><svg viewBox="96 112 880 880" aria-hidden="true"><circle cx="654" cy="648" r="262" fill="#fff"/><path d="M394.900 217.600C407.210 192.320 431.670 175.170 459.630 172.230 487.590 169.280 515.090 180.950 532.400 203.100L600.600 290.400C610.490 303.050 624.900 311.360 640.800 313.600L750.500 329C778.330 332.920 802.180 350.890 813.610 376.570 825.030 402.250 822.420 432 806.700 455.300L744.800 547.100C735.780 560.430 732.300 576.750 735.100 592.600L754.400 701.600C759.290 729.290 749.560 757.550 728.660 776.360 707.750 795.170 678.630 801.880 651.600 794.100L545.200 763.600C529.750 759.180 513.180 760.940 499 768.500L401.200 820.500C376.370 833.690 346.500 833.160 322.160 819.090 297.820 805.020 282.450 779.400 281.500 751.300L277.600 640.700C277.050 624.620 270.280 609.380 258.700 598.200L179 521.300C158.790 501.770 150.070 473.200 155.930 445.720 161.780 418.230 181.390 395.700 207.800 386.100L311.900 348.200C327 342.700 339.360 331.550 346.400 317.100Z" fill="#9db7b8" fill-opacity=".75" stroke="#fff" stroke-width="22"/></svg>Starumi</a>
+  <a class="far" href="#player">Player</a><a class="far" href="#upscaling">Upscaling</a><a class="far" href="#colour">Colour</a><a class="far" href="#modules">Modules</a><a href="https://github.com/fw-kz/Starumi">GitHub</a>
+</div></header>
+
+<main id="top">
+<section class="band hero"><div class="in">
+  <div class="words">
+    <h1>Your anime, beautifully played</h1>
+    <p class="lead">Starumi is an iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.</p>
+    <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest">Download for iPhone</a><a class="button glass" href="https://github.com/fw-kz/Starumi">View on GitHub</a></div>
+    <p class="fine">Free and open source. Needs iOS 15 or later.</p>
+  </div>
+  <div class="pair">
+    <div class="phone"><img src="site/app-show.webp" width="884" height="1923" alt="The page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
+    <div class="phone"><img src="site/app-discover.webp" width="884" height="1923" alt="Discover, with a large card for a trending show and the top 10 below it"></div>
+  </div>
+</div></section>
+
+<section class="band player" id="player"><div class="in">
+  <h2>A player made for anime</h2>
+  <p class="lead">Everything is one tap away, and stays out of the picture when you don't need it.</p>
+  <div class="phone side"><img src="site/app-player.webp" width="1923" height="884" loading="lazy" alt="The player in full screen, with buttons for upscaling, colour, speed, subtitles and episodes, and a Skip opening button"></div>
+  <div class="facts">
+    <div><h3>Skip openings and endings</h3><p>Tap the button, or let Starumi skip them by itself. The times come from the video's chapters or from AniSkip.</p></div>
+    <div><h3>Every track you need</h3><p>MKV, MP4 and WebM with several sound tracks, and SRT, ASS or VTT subtitles from the video or a file beside it.</p></div>
+    <div><h3>Watch together</h3><p>Open a room with Syncplay, stay in step with your friends and chat over the video.</p></div>
+    <div><h3>On your TV</h3><p>Hand a video over to Apple's player for AirPlay, or cast it to a TV with DLNA.</p></div>
+  </div>
+</div></section>
+
+<section class="band sharp" id="upscaling"><div class="in two">
+  <div>
+    <h2>Old episodes look new again</h2>
+    <p class="lead">Anime4K redraws the lines while you watch. Starumi cleans up compression before that and finishes the picture at the exact size of your screen.</p>
+    <ul class="levels"><li><b>Sharpen</b><span>Crisper outlines</span></li><li><b>Efficient</b><span>Sharper and larger</span></li><li><b>Quality</b><span>Smooth and razor sharp</span></li></ul>
+  </div>
+  <div>
+    <div class="compare" id="compare"><img src="site/upscale-before.webp" width="1600" height="900" loading="lazy" alt="A frame of a small, compressed video: soft lines and smudged colours"><img src="site/upscale-after.webp" width="1600" height="900" loading="lazy" alt="The same frame with Quality: clean colours and sharp lines"><i></i><b class="l">480p video</b><b class="r">Quality</b><input id="slide" type="range" min="0" max="100" value="50" aria-label="Compare before and after"></div>
+    <p class="note">Drag to compare. Both sides come from the same compressed 480p frame. The right one went through Starumi's own shaders.</p>
+  </div>
+</div></section>
+
+<section class="band looks" id="colour"><div class="in">
+  <h2>19 looks, or one of your own</h2>
+  <p class="lead">Pick a look and set its strength. Then change the light, single colours, curves, glow and grain, and save the result for every show or just one.</p>
+  <div class="frame"><img id="look" src="site/look-original.webp" width="1200" height="675" alt="A scene by the sea at night in the colours of the chosen look"></div>
+  <div class="strip" id="strip" role="group" aria-label="Looks"></div>
+</div></section>
+
+<section class="band track"><div class="in">
+  <h2>Find it, follow it, pick up where you left off</h2>
+  <p class="lead">Show pages take on the colours of their cover. Your library and your place in every episode stay on your iPhone, and sync through your own WebDAV server if you want.</p>
+  <div class="phones">
+    <div><div class="phone"><img src="site/app-library.webp" width="884" height="1923" loading="lazy" alt="The library as a grid of covers in the light theme"></div><h3>A library in your order</h3><p>Watching, planned, on hold or watched, as a grid or a list, in true black or true white.</p></div>
+    <div><div class="phone"><img src="site/app-show.webp" width="884" height="1923" loading="lazy" alt="The page of a show with its episodes"></div><h3>Every episode at hand</h3><p>Names, what you've seen, and a search for the one you mean.</p></div>
+    <div><div class="phone"><img src="site/app-below.webp" width="884" height="1923" loading="lazy" alt="What plays now, what is next, and the episodes with pictures"></div><h3>What's on, and what's next</h3><p>Hold the phone upright, and the rest of the season is right below the video.</p></div>
+  </div>
+</div></section>
+
+<section class="band ways" id="modules"><div class="in">
+  <h2>Bring your own videos</h2>
+  <p class="lead">Starumi comes with none. Add the ones you have the right to watch, from wherever you keep them.</p>
+  <div class="grid">
+    <div><h3>Files and Photos</h3><p>Choose one episode or a whole season. The file names say which is which.</p></div>
+    <div><h3>Your computer</h3><p>Copy large files over a cable with Finder or Apple Devices.</p></div>
+    <div><h3>A link</h3><p>Play a video from its own address, or download it for later.</p></div>
+    <div><h3>Your own server</h3><p>Connect Jellyfin or Emby, or a shared folder, with a module.</p></div>
+  </div>
+  <div class="guide"><div><h3>Modules connect Starumi to a place</h3><p class="lead">A module is a small script that finds shows in one place and plays them from there. Starumi reads the format of Sora. The guide shows how to add one by its link, how to connect your own server, and how to write one yourself.</p></div><a class="button" href="https://github.com/fw-kz/Starumi/blob/main/docs/MODULES.md">Read the module guide</a></div>
+</div></section>
+
+<section class="band get" id="install"><div class="in">
+  <h2>Get Starumi</h2>
+  <p class="lead">The app isn't in the App Store, so it goes on your iPhone with a sideloading tool.</p>
+  <ol class="steps">
+    <li><h3>Download the app file</h3><p>Take <code>Starumi-1.0.0.ipa</code> from the latest release.</p></li>
+    <li><h3>Sign and install it</h3><p>Use a tool such as Sideloadly or AltStore with your own Apple account.</p></li>
+    <li><h3>Add your videos</h3><p>Open a show and press Play. Starumi asks where its video is.</p></li>
+  </ol>
+  <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest">Go to the latest release</a></div>
+</div></section>
+</main>
+
+<footer><div class="in">
+  <div><p>Starumi hosts and provides no videos, and suggests no modules. You are responsible for what you add.</p><p>Based on <a href="https://github.com/Predidit/Kazumi">Kazumi</a> and released under the <a href="https://github.com/fw-kz/Starumi/blob/main/LICENSE">GPL-3.0</a>. Not affiliated with AniList, AniSkip, Jellyfin or Sora.</p><p>The app pictures are mock-ups, and the shows in them are made up.</p></div>
+  <nav aria-label="More"><a href="https://github.com/fw-kz/Starumi">Source code</a><a href="https://github.com/fw-kz/Starumi/releases">Releases</a><a href="https://github.com/fw-kz/Starumi/issues">Report a problem</a></nav>
+</div></footer>
+
+<script>
+{
+  const compare = document.getElementById('compare');
+  const slide = document.getElementById('slide');
+  slide.addEventListener('input', () => compare.style.setProperty('--at', slide.value + '%'));
+
+  const looks = [['original', 'Original'], ['natural', 'Natural'], ['clear', 'Crisp'], ['vivid', 'Vivid'], ['electric', 'Electric'], ['cartoon', 'Cartoon'], ['hdr', 'HDR'], ['dark', 'Dark'], ['night', 'Night'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['dream', 'Dream'], ['pastel', 'Pastel'], ['cinema', 'Cinema'], ['blockbuster', 'Orange and blue'], ['warm', 'Warm'], ['cool', 'Cool'], ['bright', 'Bright'], ['retro', 'Retro'], ['noir', 'Black and white']];
+  const strip = document.getElementById('strip');
+  const big = document.getElementById('look');
+  strip.innerHTML = looks.map(([id, name], i) => `<button type="button" data-look="${id}" aria-pressed="${!i}"><img src="site/look-${id}.webp" width="96" height="72" loading="lazy" alt="">${name}</button>`).join('');
+  strip.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    big.src = `site/look-${button.dataset.look}.webp`;
+    for (const other of strip.children) other.setAttribute('aria-pressed', other === button);
+  });
+}
+</script>
+</body>
+</html>
