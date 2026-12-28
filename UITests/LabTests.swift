@@ -1,7 +1,7 @@
 import XCTest
 
 final class LabTests: XCTestCase {
-    let app = XCUIApplication(bundleIdentifier: "app.nocturne.player")
+    let app = XCUIApplication(bundleIdentifier: "app.starumi.player")
     var n = 0
 
     private func shot(_ name: String) {
@@ -669,6 +669,34 @@ final class LabTests: XCTestCase {
         sleep(4); drag(0.75, 0.35); sleep(2)
         tapHolding("Episode 1."); sleep(8); shot("moves-on"); sleep(16); shot("second-server"); tree("tree-second-server")
         XCTAssertFalse(starts("Can't play", within: 1) || starts("Can\u{2019}t play", within: 1), "It stops at the server that is down")
+    }
+
+    /// What is new in 1.0.
+    func test22One() {
+        n = 1800; open()
+        bar("Settings", at: 0.6); tap("Appearance"); sleep(2); shot("appearance")
+        tap("Theme"); sleep(2); shot("theme-menu"); tap("Light", exact: true, last: true); sleep(2); shot("soft-white")
+        tap("True white"); sleep(2); shot("true-white"); tap("True white"); sleep(1)
+        tap("Theme"); sleep(2); tap("Dark", exact: true, last: true); sleep(2)
+        open(); toModules()
+        tap("Add a module"); sleep(2)
+        fill("https://", "127.0.0.1:8765/modules/jellyfin.json")
+        for _ in 0..<6 where !starts("Plays from", within: 1) {
+            tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+        }
+        for _ in 0..<3 where !holding("Jellyfin", "On") { tap("Add module", wait: 3, exact: true, last: true); sleep(4) }
+        guard openShow() else { return }
+        drag(0.75, 0.35); sleep(2); shot("episodes")
+        tap("Search episodes"); sleep(2); app.typeText("magic"); sleep(2); shot("episode-search")
+        tap("Close search"); sleep(1)
+        tapHolding("Episode 1."); sleep(9); shot("opening"); tree("tree-opening")
+        XCTAssert(named("Skip opening").exists, "There is no button to skip the opening")
+        intoFullScreen(); shot("wide"); hold(); shot("wide-held"); sleep(6); shot("wide-alone")
+        control("Colour"); shot("colour"); tap("Vivid", exact: true); sleep(1); shot("vivid"); beside(); sleep(1)
+        wake(); tap("Skip opening", exact: true); sleep(5); wake(); shot("after-opening")
+        XCTAssertFalse(named("Skip opening").exists, "The opening wasn't skipped")
+        control("Upscaling"); shot("upscaling"); beside()
+        app.launch(); sleep(6); bar("Settings", at: 0.6); drag(0.75, 0.35); sleep(1); tap("About Starumi"); sleep(2); shot("about")
     }
 
     /// With videos of one's own, so without any module.
