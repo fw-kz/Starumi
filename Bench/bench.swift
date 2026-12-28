@@ -26,7 +26,7 @@ final class Run {
     each = Array(repeating: 0, count: c.passes.count)
     for (n, f, w, h, b) in [("LUMA0", MTLPixelFormat.r8Unorm, c.w, c.h, 1), ("CHROMA0", .rg8Unorm, c.w / 2, c.h / 2, 2)] {
       let x = tex(f, w, h, shared: true)
-      let d = try Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(n)-\(c.h).raw"))
+      let d = try Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(n)-\(name.split(separator: "-")[0]).raw"))
       d.withUnsafeBytes { x.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: w * b) }
       t[n] = x
     }
