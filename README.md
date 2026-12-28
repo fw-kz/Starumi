@@ -108,7 +108,7 @@ If the build fails, copy the red error text from the run. On a computer with Flu
 
 All text is San Francisco, Apple's own font. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone and there are no font files in this folder.
 
-The website and its pictures use [Reggae One](https://github.com/fontworks-fonts/Reggae) and [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (both OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
+The website and its pictures use Righteous, Berkshire Swash and [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (all OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
 
 </details>
 

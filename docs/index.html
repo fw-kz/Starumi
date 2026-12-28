@@ -13,22 +13,27 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="site/icon.png">
 <link rel="apple-touch-icon" href="site/icon.png">
-<link rel="preload" href="site/reggae-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/righteous.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/berkshire-swash.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Reggae One";font-display:swap;src:url(site/reggae-one.woff2) format("woff2")}
-:root{color-scheme:dark;--sea:#06151f;--deep:#04101a;--shore:#0c2c37;--ink:#eef5f3;--soft:#a9c0c1;--star:#ffd08a;--line:#ffffff24;--paper:#fff3dd;--title:"Reggae One",Impact,system-ui,sans-serif}
+@font-face{font-family:Righteous;font-display:swap;src:url(site/righteous.woff2) format("woff2")}
+@font-face{font-family:"Berkshire Swash";font-display:swap;src:url(site/berkshire-swash.woff2) format("woff2")}
+:root{color-scheme:dark;--sea:#06151f;--deep:#04101a;--shore:#0c2c37;--ink:#eef5f3;--soft:#a9c0c1;--star:#ffd08a;--line:#ffffff24;--paper:#fff3dd;--title:Righteous,ui-rounded,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit}
-h1,h2{margin:0;font-family:var(--title);font-weight:400;-webkit-text-stroke:.018em;line-height:1.12;letter-spacing:0;text-wrap:balance}
-h1{font-size:clamp(42px,5.6vw,76px)}
+h1,h2{margin:0;font-family:var(--title);font-weight:400;line-height:1.12;letter-spacing:0;text-wrap:balance}
+h1{font-size:clamp(58px,6.4vw,94px);line-height:1.02;color:#8fe3e0}
+h1 span{display:block;font:400 1.08em/1.02 "Berkshire Swash",Georgia,serif;color:var(--paper)}
+h1 i{display:inline-block;font-style:normal}
 h2{font-size:clamp(32px,3.9vw,50px)}
 h3{margin:0;font-size:19px;line-height:1.3}
 p{margin:0;text-wrap:pretty}
 .band{position:relative;padding:clamp(64px,9vw,128px) max(5vw,20px,env(safe-area-inset-right)) clamp(64px,9vw,128px) max(5vw,20px,env(safe-area-inset-left))}
-.in{max-width:1180px;margin:auto}
+.in{position:relative;z-index:2;max-width:1180px;margin:auto}
+#drift{position:fixed;z-index:1;inset:0 0 auto;width:100%;height:100vh;height:100lvh;pointer-events:none}
 .lead{max-width:36em;margin-top:20px;color:var(--soft);font-size:clamp(17px,1.5vw,20px)}
 :focus-visible{outline:3px solid var(--star);outline-offset:3px;border-radius:8px}
 
@@ -41,6 +46,9 @@ p{margin:0;text-wrap:pretty}
 
 .hero{min-height:min(100svh,920px);padding-top:clamp(120px,14vh,170px);padding-bottom:0;display:flex;align-items:center;background:var(--sea) url(site/sea.webp) 60% 100%/cover;overflow:hidden}
 .hero .in{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;width:100%}
+.hero.live{background-image:none}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .in{position:relative}
 .hero .words{padding-bottom:clamp(56px,9vw,120px)}
 .hero .lead{color:#d6e4e2;max-width:27em}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
@@ -134,6 +142,29 @@ footer p+p{margin-top:12px}
 }
 @media(max-width:480px){.facts,.grid{grid-template-columns:minmax(0,1fr);gap:22px}.actions .button{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:no-preference){
+  h1>i{animation:lift .7s cubic-bezier(.2,.9,.25,1.15) both .2s}
+  h1>i+i{animation-delay:.34s}
+  h1 span i{animation:write .85s linear both .75s}
+  h1 span i+i{animation:write .55s linear both 1.55s}
+  .hero .lead,.hero .actions,.hero .fine{animation:lift .7s cubic-bezier(.2,.8,.2,1) both .9s}
+  .hero .actions{animation-delay:1.05s}
+  .hero .fine{animation-delay:1.2s}
+  .pair .phone{animation:rise 1.5s cubic-bezier(.16,1.02,.3,1) both .5s}
+  .pair .phone:last-child{animation-delay:.25s}
+  .pair img{animation:float 7s ease-in-out infinite alternate 2s}
+  .pair .phone:last-child img{animation-duration:5.6s}
+}
+@media(prefers-reduced-motion:no-preference){
+  .come{opacity:0;translate:0 34px;transition:opacity .8s cubic-bezier(.2,.8,.2,1) var(--late),translate .9s cubic-bezier(.2,.9,.25,1.05) var(--late)}
+  .phones .come{translate:0 90px}
+  .come.here{opacity:1;translate:none}
+}
+@property --at{syntax:"<percentage>";inherits:true;initial-value:50%}
+@keyframes lift{from{opacity:0;transform:translateY(.7em)}}
+@keyframes write{from{clip-path:inset(-20% 100% -30% -6%)}to{clip-path:inset(-20% -8% -30% -6%)}}
+@keyframes rise{from{opacity:0;transform:translateY(58%) rotate(5deg)}40%{opacity:1}}
+@keyframes float{to{transform:translateY(-12px)}}
 </style>
 </head>
 <body>
@@ -142,10 +173,11 @@ footer p+p{margin-top:12px}
   <a class="far" href="#player">Player</a><a class="far" href="#upscaling">Upscaling</a><a class="far" href="#colour">Colour</a><a class="far" href="#modules">Modules</a><a href="https://github.com/fw-kz/Starumi">GitHub</a>
 </div></header>
 
+<canvas id="drift" aria-hidden="true"></canvas>
 <main id="top">
-<section class="band hero"><div class="in">
+<section class="band hero" id="hero"><canvas id="sky" aria-hidden="true"></canvas><div class="in">
   <div class="words">
-    <h1>Your anime, beautifully played</h1>
+    <h1><i>Your</i> <i>anime,</i> <span><i>beautifully</i> <i>played</i></span></h1>
     <p class="lead">Starumi is an iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.</p>
     <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest">Download for iPhone</a><a class="button glass" href="https://github.com/fw-kz/Starumi">View on GitHub</a></div>
     <p class="fine">Free and open source. Needs iOS 15 or later.</p>
@@ -227,6 +259,279 @@ footer p+p{margin-top:12px}
 </div></footer>
 
 <script>
+{
+  // The night sea behind the headline. Everything follows from the time, so a
+  // page that was in the background goes on where it should be.
+  const hero = document.getElementById('hero');
+  const canvas = document.getElementById('sky');
+  const c = canvas.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const chance = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const out = (v) => 1 - (1 - clamp(v)) ** 3;
+  const sheet = (w, h, draw) => { const s = document.createElement('canvas'); s.width = w; s.height = h; draw(s.getContext('2d')); return s; };
+
+  const halo = sheet(128, 128, (g) => {
+    const f = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    f.addColorStop(0, 'rgba(255,207,125,.8)'); f.addColorStop(.45, 'rgba(255,207,125,.2)'); f.addColorStop(1, 'rgba(255,207,125,0)');
+    g.fillStyle = f; g.fillRect(0, 0, 128, 128);
+  });
+  // A folded paper star, light on one side of each fold.
+  const paper = sheet(128, 128, (g) => {
+    const at = (i, k) => { const a = (i * 36 - 90) * Math.PI / 180; return [64 + Math.cos(a) * 62 * k, 64 + Math.sin(a) * 62 * k]; };
+    const fold = (a, b, colour) => { g.fillStyle = colour; g.beginPath(); g.moveTo(64, 64); g.lineTo(...a); g.lineTo(...b); g.fill(); };
+    for (let i = 0; i < 5; i++) { fold(at(i * 2 - 1, .5), at(i * 2, 1), '#f2a65a'); fold(at(i * 2, 1), at(i * 2 + 1, .5), '#ffe9b0'); }
+  });
+
+  let w, h, sea, moon, words, lines, sky, small;
+  const place = (e) => {
+    const r = { x: 0, y: 0, w: e.offsetWidth, h: e.offsetHeight };
+    for (; e && e !== hero; e = e.offsetParent) { r.x += e.offsetLeft; r.y += e.offsetTop; }
+    return r;
+  };
+  const measure = () => {
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    w = hero.offsetWidth; h = hero.offsetHeight; small = w < 761; sea = h * .74;
+    canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    const pair = place(hero.querySelector('.pair'));
+    words = place(hero.querySelector('.words'));
+    lines = [...hero.querySelectorAll('h1 span i')].map(place);
+    moon = small ? { x: pair.x + pair.w * .8, y: pair.y + 20, r: 40 } : { x: pair.x + pair.w * .26, y: pair.y - 6, r: 62 };
+    sky = sheet(canvas.width, canvas.height, (g) => {
+      g.scale(scale, scale);
+      const air = g.createLinearGradient(0, 0, 0, sea);
+      [[0, '#06151f'], [.55, '#0f4653'], [1, '#3d7c7b']].forEach(([o, v]) => air.addColorStop(o, v));
+      g.fillStyle = air; g.fillRect(0, 0, w, sea);
+      const water = g.createLinearGradient(0, sea, 0, h);
+      [[0, '#4c8482'], [.12, '#0b3944'], [1, '#04121a']].forEach(([o, v]) => water.addColorStop(o, v));
+      g.fillStyle = water; g.fillRect(0, sea, w, h - sea);
+      g.fillStyle = '#fff';
+      for (let i = 0; i < w * sea / 5200; i++) {
+        g.globalAlpha = .15 + chance(i + .3) * .5;
+        g.beginPath(); g.arc(chance(i) * w, chance(i + .6) ** 1.4 * sea * .85, .5 + chance(i + .9) ** 4 * 1.2, 0, 7); g.fill();
+      }
+    });
+  };
+
+  const drawSky = (t) => {
+    c.globalAlpha = 1;
+    c.drawImage(sky, 0, 0, w, h);
+    c.fillStyle = '#fff';
+    for (let i = 0; i < 34; i++) {
+      c.globalAlpha = (.5 + .5 * Math.sin(t * (1 + chance(i + 40)) + i * 2.3)) * .9;
+      c.beginPath(); c.arc(chance(i + 71) * w, chance(i + 72) ** 1.3 * sea * .8, .8 + chance(i + 73), 0, 7); c.fill();
+    }
+    // Now and then one falls.
+    const fall = Math.floor((t - 3.4) / 7), age = t - 3.4 - fall * 7;
+    if (fall >= 0 && age < .9) {
+      const x = (.12 + chance(fall + 5) * .55) * w + age * 420, y = (.03 + chance(fall + 6) * .1) * h + age * 170;
+      const tail = c.createLinearGradient(x, y, x - 130, y - 53);
+      tail.addColorStop(0, '#fffbe9'); tail.addColorStop(1, 'rgba(255,251,233,0)');
+      c.globalAlpha = Math.sin(age / .9 * Math.PI); c.strokeStyle = tail; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 130, y - 53); c.stroke();
+    }
+  };
+
+  const drawSea = (t) => {
+    // The moon comes up out of the water.
+    const up = out(t / 2.4), { x: mx, r } = moon, my = sea + r + (moon.y - sea - r) * up;
+    c.save(); c.beginPath(); c.rect(0, 0, w, sea); c.clip();
+    c.globalAlpha = .55 + .06 * Math.sin(t * .8); c.drawImage(halo, mx - r * 3.6, my - r * 3.6, r * 7.2, r * 7.2);
+    c.globalAlpha = 1;
+    [[0, 0, 1, '#fff4dc'], [-.3, -.2, .2, '#f1dfba'], [.32, .3, .13, '#f1dfba']].forEach(([x, y, k, v]) => { c.fillStyle = v; c.beginPath(); c.arc(mx + x * r, my + y * r, k * r, 0, 7); c.fill(); });
+    c.restore();
+
+    c.strokeStyle = '#7fc0bb';
+    for (let i = 0; i < 9; i++) {
+      const y = sea + (i + .6) ** 1.6 * (h - sea) / 34, long = 90 + i * 26, high = 1 + i * .55;
+      c.globalAlpha = .34 - i * .03; c.lineWidth = 1 + i * .2; c.beginPath();
+      for (let x = -12; x <= w + 12; x += 12) c.lineTo(x, y + Math.sin(x / long * 6.283 + t * (.9 - i * .05) + i * 1.7) * high + Math.sin(x / long * 2.4 - t * .5 + i) * high * .7);
+      c.stroke();
+    }
+    c.fillStyle = '#ffe9bd';
+    for (let i = 0; i < 26; i++) {
+      const u = i / 26, half = r * (.28 + u * 1.5) * (.55 + chance(i + 9) * .6) * (.85 + .15 * Math.sin(t * 1.7 + i * 1.9)) * up;
+      c.globalAlpha = (.7 - u * .5) * up;
+      c.beginPath(); c.ellipse(mx + Math.sin(t * 1.1 + i * .8) * (1 + u * 7), sea + 5 + u ** 1.5 * (h - sea), half, 1.2 + u * 2.4, 0, 0, 7); c.fill();
+    }
+  };
+
+  // The paper stars come out of the sea and drift up.
+  // Most of them take the free sky beside the words and the phones.
+  const lane = (k) => {
+    const v = chance(k), u = chance(k + .5);
+    if (small) return v * w;
+    const left = words.x, end = words.x + words.w, pair = moon.x - moon.r;
+    return v < .3 ? left + u * words.w : v < .52 ? u * left : v < .8 ? end - 60 + u * Math.max(120, pair - end) : w - u * left;
+  };
+  const drawStars = (t) => {
+    for (let i = 0; i < (small ? 18 : 34); i++) {
+      const near = chance(i + 200), r = (small ? 6 : 8) + near ** 1.6 * (small ? 10 : 17), at = chance(i + 300) + t / (38 - near * 16);
+      const round = Math.floor(at), u = at - round, first = round ? 1 : out((t - .15 - chance(i + 350) * .9) / 2.6);
+      const from = sea + (h - sea) * (.2 + near * .6), y = from - (from + 60) * u * first;
+      const x = lane(i + 400 + round * 31) + Math.sin(t * (.35 + near * .3) + i * 2) * (14 + near * 22);
+      // Behind the words only a little of their light is left.
+      const inText = clamp(Math.min(x - words.x + 40, words.x + words.w + 20 - x, y - words.y + 40, words.y + words.h + 40 - y) / 60);
+      const body = clamp(u * 12) * clamp((1 - u) * 7) * clamp(first * 5) * (1 - inText), light = clamp(u * 9) * clamp((1 - u) * 7) * clamp(first * 5) * (1 - inText * .8);
+      if (light <= 0) continue;
+      const beat = .85 + .15 * Math.sin(t * 1.6 + i);
+      if (y < sea) { c.globalAlpha = light * .3 * beat; c.drawImage(halo, x - r * 3, sea + (sea - y) * .22 - r * .6, r * 6, r * 1.8); }
+      c.globalAlpha = light * beat; c.drawImage(halo, x - r * 4.4, y - r * 4.4, r * 8.8, r * 8.8);
+      c.globalAlpha = body; c.save(); c.translate(x, y); c.rotate(Math.sin(t * .5 + i) * .5 + i); c.scale(.82 + .18 * Math.sin(t * .9 + i * 1.3), 1); c.drawImage(paper, -r, -r, r * 2, r * 2); c.restore();
+    }
+  };
+
+  // Sparks where the headline is being written, in step with "write" above.
+  const drawSparks = (t) => {
+    [[.75, .85], [1.55, .55]].forEach(([start, time], n) => {
+      for (let i = 0; i < 30; i++) {
+        const u = i / 30, old = t - start - u * time * .92, k = i + n * 50, l = lines[n];
+        if (old < 0 || old > 1.1) continue;
+        const size = (2.5 + chance(k + 500) * 5.5) * (1 - old / 1.1);
+        const x = l.x + l.w * u + (chance(k + 510) - .25) * 60 * old, y = l.y + l.h * (.05 + chance(k + 520) * .95) + old * old * 60 - old * 34;
+        c.globalAlpha = 1 - old / 1.1;
+        c.drawImage(halo, x - size * 3, y - size * 3, size * 6, size * 6); c.drawImage(paper, x - size, y - size, size * 2, size * 2);
+      }
+    });
+  };
+  const draw = (t) => { drawSky(t); drawSea(t); drawStars(t); drawSparks(t); };
+
+  let start, asked = 0, seen = true;
+  const step = (now) => { asked = 0; start ??= now; draw((now - start) / 1000); go(); };
+  const go = () => { if (!asked && seen && !still.matches) asked = requestAnimationFrame(step); };
+  const lay = () => { measure(); draw(still.matches ? 20 : start === undefined ? 0 : (performance.now() - start) / 1000); go(); };
+  hero.classList.add('live');
+  lay();
+  document.fonts.ready.then(lay);
+  // The buttons and the headline can change the height, too.
+  new ResizeObserver(() => { if (hero.offsetWidth !== w || hero.offsetHeight !== h) lay(); }).observe(hero);
+  still.addEventListener('change', lay);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(hero);
+
+  // Further down, one paper star flies along with whoever scrolls, and small
+  // ones drift past. They lie between the backgrounds and what is on them.
+  const over = document.getElementById('drift');
+  const d = over.getContext('2d');
+  // Amber can't be seen on the light part of the page.
+  const ember = sheet(128, 128, (g) => { g.drawImage(paper, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(226,92,38,.55)'; g.fillRect(0, 0, 128, 128); });
+  const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+  const doc = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; };
+  const heads = [...document.querySelectorAll('main .band:not(.hero) h2')].map((e) => ({ e }));
+  let vw, vh, bands, light, quiet, way, goal, shown = 0, speed = 0, before;
+
+  const survey = () => {
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    vw = over.offsetWidth; vh = over.offsetHeight;
+    over.width = Math.round(vw * scale); over.height = Math.round(vh * scale);
+    d.setTransform(scale, 0, 0, scale, 0, 0);
+    bands = [...document.querySelectorAll('main .band')].map(doc);
+    light = doc(document.querySelector('.track'));
+    quiet = [...document.querySelectorAll('.band:not(.hero) :is(h2,.lead,.levels,.note,.strip,.guide,.actions,.facts>div,.grid>div,.steps>li,.phones h3,.phones p),footer .in>*')].map(doc);
+    for (const head of heads) Object.assign(head, doc(head.e));
+    const button = doc(document.querySelector('#install .button'));
+    goal = { x: Math.min(button.x + button.w + 34, vw - 24), y: button.y + (button.x + button.w + 34 > vw - 24 ? -26 : button.h / 2) };
+    // It changes sides where one part of the page ends, and keeps to the edge beside words.
+    const edge = Math.max(vw < 760 ? 13 : 34, (vw - 1180) / 4);
+    way = [{ x: vw * .3, y: bands[0].h * .8 }];
+    bands.slice(1).forEach((b, i) => { const x = i % 2 && vw >= 760 || i % 2 === 0 && vw < 760 ? edge : vw - edge; way.push({ x, y: b.y + Math.min(150, b.h * .2) }, { x, y: b.y + b.h - 110 }); });
+  };
+  const path = (y) => {
+    let i = 0;
+    while (i < way.length - 2 && y > way[i + 1].y) i++;
+    const a = way[i], b = way[i + 1];
+    return a.x + (b.x - a.x) * smooth((y - a.y) / (b.y - a.y)) + Math.sin(y / 130) * (vw < 760 ? 5 : 16);
+  };
+  const isLight = (y) => y > light.y && y < light.y + light.h;
+  const star = (x, y, r, turn, body, glow, squash = 1) => {
+    const warm = isLight(y);
+    y -= scrollY;
+    d.globalAlpha = glow * (warm ? .5 : 1); d.drawImage(halo, x - r * 4.4, y - r * 4.4, r * 8.8, r * 8.8);
+    d.globalAlpha = body; d.save(); d.translate(x, y); d.rotate(turn); d.scale(squash, 1); d.drawImage(warm ? ember : paper, -r, -r, r * 2, r * 2); d.restore();
+  };
+
+  const drawDrift = (t, dt) => {
+    d.clearRect(0, 0, vw, vh);
+    const top = scrollY, narrow = vw < 760, last = document.documentElement.scrollHeight - innerHeight, end = bands[0].h;
+    // Where it is follows the scrolling a little late, which makes it fly.
+    if (before === undefined) { before = top; shown = top; }
+    shown += (top - shown) * (1 - Math.exp(-dt * 7));
+    speed += ((top - before) / Math.max(dt, .001) - speed) * (1 - Math.exp(-dt * 8)); before = top;
+    const push = Math.max(-1, Math.min(1, speed / 2400));
+
+    for (let i = 0; i < (narrow ? 12 : 24); i++) {
+      const near = chance(i + 600), r = 3 + near ** 1.7 * (narrow ? 7 : 12), room = vh + 160;
+      const run = chance(i + 610) * room - shown * (.25 + near * .75) - t * (5 + near * 11);
+      const round = Math.floor(run / room), sy = run - round * room - 80, y = sy + top;
+      const side = chance(i + 620 + round * 17), x = (side < .62 ? (side < .31 ? side / .31 * .13 : 1 - (side - .31) / .31 * .13) : (side - .62) / .38) * vw + Math.sin(t * .5 + i * 2) * 14 - push * near * 26;
+      let calm = 0;
+      for (const q of quiet) calm = Math.max(calm, clamp(Math.min(x - q.x + 34, q.x + q.w + 34 - x, y - q.y + 30, q.y + q.h + 30 - y) / 30));
+      const seen = clamp((y - end) / 90) * (1 - calm) * clamp((sy + 60) / 90) * clamp((vh + 60 - sy) / 90);
+      if (seen <= .01) continue;
+      star(x, y, r, i + t * .25 + shown / (150 + near * 200), seen, seen * (.75 + .2 * Math.sin(t * 2 + i)), .75 + .25 * Math.sin(t + i + shown / 110));
+    }
+
+    // The one that comes along, with the dust it leaves behind.
+    const done = last > 0 ? clamp(shown / last) : 0, land = smooth((done - .9) / .09);
+    const fy = Math.min(shown + vh * (.34 + .3 * done), way.at(-1).y), y = fy + (goal.y - fy) * land, x = path(fy) + (goal.x - path(fy)) * land;
+    const begin = clamp((y - way[0].y) / 160) * clamp(shown / 60);
+    if (begin > 0) {
+      const gap = 15, from = Math.floor(Math.max(way[0].y, fy - 620) / gap), to = Math.floor((fy - 14) / gap);
+      for (let k = from; k <= to; k++) {
+        const old = clamp((fy - k * gap) / 620), size = (1.2 + chance(k) * 3.4) * (1 - old * .6), glint = .55 + .45 * Math.sin(t * 5 + k * 2.1);
+        star(path(k * gap) + (chance(k + .4) - .5) * (8 + old * 34), k * gap + (chance(k + .7) - .5) * 14 + old * 16, size, k, (1 - old) * glint * begin * (1 - land), (1 - old) * glint * .8 * begin * (1 - land));
+      }
+      const beat = 1 + .07 * Math.sin(t * 2.4), r = (narrow ? 13 : 20) * beat;
+      star(x, y + Math.sin(t * 1.5) * 4, r, shown / 170 + Math.sin(t * .8) * .2 + push, begin, begin, .85 + .15 * Math.sin(t * 1.1 + shown / 160));
+    }
+
+    // Every heading sets a few free as it comes up.
+    for (const [n, head] of heads.entries()) {
+      if (head.at === undefined) { if (head.y < top + vh * .8 && head.y > top - head.h) head.at = t; continue; }
+      const age = t - head.at;
+      if (age > 1.7) continue;
+      for (let i = 0; i < (narrow ? 12 : 18); i++) {
+        const k = n * 40 + i, turn = -Math.PI * (.08 + chance(k + 700) * .84), far = (50 + chance(k + 710) * (narrow ? 70 : 130)) * out(age / 1.1), left = clamp(1 - age / 1.7);
+        star(head.x + head.w * chance(k + 720) + Math.cos(turn) * far, head.y + head.h * .4 + Math.sin(turn) * far + age * age * 34, (3 + chance(k + 730) * 5) * (.4 + left * .6), k + age * 3, left, left * .9);
+      }
+    }
+    d.globalAlpha = 1;
+  };
+
+  // What is on the page comes in once, when it is reached.
+  const moving = !still.matches;
+  const stage = document.querySelector('.player .phone');
+  if (moving) {
+    const groups = [['main .band:not(.hero) :is(h2,.in>.lead,.two>div>.lead,.levels,.frame,.strip,.guide,.actions,.compare,.note)', 0], ['.facts>div', .09], ['.phones>div', .13], ['.grid>div', .09], ['.steps>li', .12]];
+    const watch = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('here'); watch.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    for (const [which, late] of groups) document.querySelectorAll(which).forEach((e) => { e.classList.add('come'); e.style.setProperty('--late', `${late * [...e.parentNode.children].indexOf(e)}s`); watch.observe(e); });
+    // Shows what the slider is for.
+    const box = document.getElementById('compare'), slide = document.getElementById('slide');
+    let hint;
+    new IntersectionObserver(([e], self) => {
+      if (!e.isIntersecting) return;
+      self.disconnect();
+      hint = box.animate({ '--at': ['50%', '88%', '16%', '50%'] }, { duration: 2600, delay: 500, easing: 'ease-in-out' });
+    }, { threshold: .6 }).observe(box);
+    slide.addEventListener('pointerdown', () => hint?.cancel());
+    slide.addEventListener('input', () => hint?.cancel());
+  }
+  let first, past;
+  const flow = (now) => {
+    first ??= now;
+    const t = (now - first) / 1000, dt = Math.min(.05, (now - (past ?? now)) / 1000); past = now;
+    drawDrift(t, dt);
+    const up = 1 - smooth((scrollY + vh - stage.top) / (vh * .75));
+    stage.style.transform = up > .001 ? `perspective(1100px) rotateX(${(up * 34).toFixed(2)}deg) translateY(${(up * 40).toFixed(1)}px) scale(${(1 - up * .1).toFixed(3)})` : '';
+    if (!still.matches) requestAnimationFrame(flow); else { d.clearRect(0, 0, vw, vh); stage.style.transform = ''; first = undefined; }
+  };
+  const plan = () => { stage.style.transform = ''; survey(); stage.top = doc(stage).y; };
+  plan();
+  document.fonts.ready.then(plan);
+  new ResizeObserver(plan).observe(document.body);
+  if (moving) requestAnimationFrame(flow);
+  still.addEventListener('change', () => { if (!still.matches) requestAnimationFrame(flow); });
+}
 {
   const compare = document.getElementById('compare');
   const slide = document.getElementById('slide');

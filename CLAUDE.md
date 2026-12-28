@@ -48,7 +48,7 @@ The branch `lab` holds a second workflow. It opens the app on a simulated iPhone
 | `ios/Runner/StarumiNative.swift` | The native tab bar and the drawing of SF Symbols. |
 | `assets/shaders/` | What mpv runs on the video. `mpvShaders…` in `lib/utils/constants.dart` lists the files of each level in order. |
 | `shaders/` | What Flutter runs: glass, soft edges, colour looks. |
-| `docs/index.html`, `docs/site/` | The website, on GitHub Pages, and its pictures, which the README shows too. |
+| `docs/index.html`, `docs/site/` | The website, on GitHub Pages, and its pictures, which the README shows too. The moving stars are drawn by the script at the end of the page. They stand still with Reduce Motion, so keep the page whole without them. |
 | `tool/site/` | Draws those pictures: `art.mjs` the made-up shows, `screens.mjs` and `screens.css` the mock-ups of the app. `build.mjs` says how to run it. |
 
 The shared pieces used most: `PageMotion`, `ZoomCard` and `PullToClose` (movement), `Glass`, `GlassIconButton` and `GlassMenuButton`, `PanePage` with `PaneRow` and `PaneSlider`, `LargeTitlePage`, `SettingsList`, `EdgeBlur`, `SF` with `SFIcon`, `PosterTile`, `KazumiDialog`.
