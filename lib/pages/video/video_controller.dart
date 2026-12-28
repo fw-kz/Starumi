@@ -16,8 +16,7 @@ import 'package:kazumi/modules/bangumi/episode_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/comments/comment_response.dart';
 import 'package:kazumi/request/apis/bangumi_api.dart';
-import 'package:kazumi/services/show_details_service.dart'
-    show ShowDetailsService;
+import 'package:kazumi/services/show_details_service.dart' as shows;
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/async_session.dart';
 import 'package:kazumi/services/platform/display_mode_service.dart';
@@ -91,6 +90,11 @@ abstract class _VideoPageController with Store implements Disposable {
   @readonly
   Map<int, String> _names = const {};
 
+  /// What is known about the episodes, by their number.
+  Map<int, shows.EpisodeInfo> get details => _details;
+  // Changes together with the names, which tell those who show it.
+  Map<int, shows.EpisodeInfo> _details = const {};
+
   /// Applies the route arguments exactly once, from [VideoPage.initState].
   @action
   void applyPlaybackArgs(VideoPlaybackArgs args) {
@@ -102,8 +106,13 @@ abstract class _VideoPageController with Store implements Disposable {
   }
 
   Future<void> _loadNames() async {
-    final names = await ShowDetailsService.names(bangumiItem.id);
-    runInAction(() => _names = names);
+    final known = await shows.ShowDetailsService.episodes(bangumiItem.id);
+    runInAction(() {
+      _details = {for (final episode in known) episode.number: episode};
+      _names = {
+        for (final episode in known) episode.number: ?episode.title,
+      };
+    });
   }
 
   /// What can be played, in the order of the episodes.
@@ -129,6 +138,11 @@ abstract class _VideoPageController with Store implements Disposable {
           '',
     );
   }
+
+  /// How far [episode] was watched.
+  Duration watchedOf(int episode) =>
+      historyController.findProgress(bangumiItem.id, episode)?.progress ??
+      Duration.zero;
 
   int? episodeAfter(int episode) => episodes
       .map((other) => other.number)

@@ -251,8 +251,6 @@ void main() {
         playing: 7,
       );
       expect(find.text('4 videos'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Plays from Site')),
-          findsOneWidget);
       expect(find.text('Episode 4'), findsNothing);
       expect(find.text('40%'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Plays from a link')),

@@ -10,8 +10,7 @@ import 'package:kazumi/pages/video/episode_range_strip.dart';
 import 'package:kazumi/pages/videos/playable_episode.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
-/// The videos of the show, opened at the one that plays. It is a pane over the
-/// picture and what is below it on a phone held upright.
+/// The videos of the show over the picture, opened at the one that plays.
 class EpisodesPane extends StatefulWidget {
   const EpisodesPane({
     super.key,
@@ -41,7 +40,6 @@ class EpisodesPane extends StatefulWidget {
 }
 
 class _EpisodesPaneState extends State<EpisodesPane> {
-  static const _tileGap = 8.0;
   static const _rangesHeight = 46.0;
 
   late int _range = _ranges.indexOf(_playing + 1);
@@ -60,7 +58,7 @@ class _EpisodesPaneState extends State<EpisodesPane> {
   double _scaled(double size) => MediaQuery.textScalerOf(context).scale(size);
   double get _rowHeight => math.max(PaneRow.minHeight, _scaled(22) + 12);
   double get _headingHeight => _scaled(22) + 8;
-  int get _columns => math.max(1, (5 / (_scaled(15) / 15)).round());
+  int get _columns => EpisodeTiles.columnsFor(context);
 
   /// How far to scroll for the episode that plays, with the one before it in
   /// view as well. The top is best for as long as it shows both.
@@ -69,7 +67,7 @@ class _EpisodesPaneState extends State<EpisodesPane> {
     if (index <= 0 || index >= _shownCount) return 0;
     final above = _headingHeight + (_ranges.hasRanges ? _rangesHeight : 0);
     final row = _grid ? index ~/ _columns : index;
-    final extent = _grid ? _rowHeight + _tileGap : _rowHeight;
+    final extent = _grid ? _rowHeight + EpisodeTiles.gap : _rowHeight;
     if (above + (row + 1.5) * extent <= height) return 0;
     return above + math.max(0, row - 1.5) * extent;
   }
@@ -211,7 +209,7 @@ class _EpisodesPaneState extends State<EpisodesPane> {
                         : video?.status == DownloadStatus.downloading
                             ? '${downloadPercent(video!)}%'
                             : null,
-                    trailing: _mark(episode, size: 18),
+                    trailing: _markOf(context, episode, size: 18),
                     selected: playing,
                     onPressed: () => widget.onSelected(episode.number),
                   ),
@@ -231,29 +229,63 @@ class _EpisodesPaneState extends State<EpisodesPane> {
     );
   }
 
-  Widget _tiles() {
+  Widget _tiles() => EpisodeTiles(
+        episodes: [for (var i = 0; i < _shownCount; i++) _episodeAt(i)],
+        nameOf: widget.nameOf,
+        playing: widget.playing,
+        onSelected: widget.onSelected,
+        rowHeight: _rowHeight,
+      );
+}
+
+/// The number of each episode on a tile of its own.
+class EpisodeTiles extends StatelessWidget {
+  const EpisodeTiles({
+    super.key,
+    required this.episodes,
+    required this.nameOf,
+    required this.playing,
+    required this.onSelected,
+    this.rowHeight,
+  });
+
+  final List<PlayableEpisode> episodes;
+  final String Function(int episode) nameOf;
+  final int playing;
+  final ValueChanged<int> onSelected;
+  final double? rowHeight;
+
+  static const gap = 8.0;
+
+  static int columnsFor(BuildContext context) => math.max(
+      1, (5 / (MediaQuery.textScalerOf(context).scale(15) / 15)).round());
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return SliverGrid.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _columns,
-        mainAxisSpacing: _tileGap,
-        crossAxisSpacing: _tileGap,
-        mainAxisExtent: _rowHeight,
+        crossAxisCount: columnsFor(context),
+        mainAxisSpacing: gap,
+        crossAxisSpacing: gap,
+        mainAxisExtent: rowHeight ??
+            math.max(PaneRow.minHeight,
+                MediaQuery.textScalerOf(context).scale(22) + 12),
       ),
-      itemCount: _shownCount,
+      itemCount: episodes.length,
       itemBuilder: (context, index) {
-        final episode = _episodeAt(index);
-        final playing = episode.number == widget.playing;
-        void select() => widget.onSelected(episode.number);
+        final episode = episodes[index];
+        final isPlaying = episode.number == playing;
+        void select() => onSelected(episode.number);
         return Semantics(
           button: true,
-          selected: playing,
-          label: episodeTitle(episode.number, widget.nameOf(episode.number)),
+          selected: isPlaying,
+          label: episodeTitle(episode.number, nameOf(episode.number)),
           excludeSemantics: true,
           onTap: select,
           child: Material(
-            color: playing ? colors.onSurface : colors.surfaceContainerLow,
+            color: isPlaying ? colors.onSurface : colors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(16),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -265,11 +297,12 @@ class _EpisodesPaneState extends State<EpisodesPane> {
                       '${episode.number}',
                       maxLines: 1,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        color: playing ? colors.surface : colors.onSurface,
+                        color: isPlaying ? colors.surface : colors.onSurface,
                       ),
                     ),
                   ),
-                  if (_mark(episode, size: 11) case final mark? when !playing)
+                  if (_markOf(context, episode, size: 11) case final mark?
+                      when !isPlaying)
                     Positioned(top: 5, right: 6, child: mark),
                 ],
               ),
@@ -279,22 +312,17 @@ class _EpisodesPaneState extends State<EpisodesPane> {
       },
     );
   }
+}
 
-  /// Only for what isn't simply a file on this phone.
-  Widget? _mark(PlayableEpisode episode, {required double size}) {
-    final colors = Theme.of(context).colorScheme;
-    if (episode.module case final module?) {
-      return Semantics(
-        label: 'Plays from ${module.name}',
-        child: SFIcon(SF.modules, size: size, color: colors.onSurfaceVariant),
-      );
-    }
-    final video = episode.video?.episode;
-    if (video == null || video.status == DownloadStatus.completed) return null;
-    final (icon, color) = downloadStatusIcon(video.status, colors);
-    return Semantics(
-      label: downloadStatusLabel(video),
-      child: SFIcon(icon, size: size, color: color),
-    );
-  }
+/// Only for a video of one's own that isn't simply a file on this phone.
+Widget? _markOf(BuildContext context, PlayableEpisode episode,
+    {required double size}) {
+  final video = episode.video?.episode;
+  if (video == null || video.status == DownloadStatus.completed) return null;
+  final (icon, color) =
+      downloadStatusIcon(video.status, Theme.of(context).colorScheme);
+  return Semantics(
+    label: downloadStatusLabel(video),
+    child: SFIcon(icon, size: size, color: color),
+  );
 }

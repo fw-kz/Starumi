@@ -26,6 +26,7 @@ import 'package:kazumi/pages/player/syncplay_sheet.dart';
 import 'package:kazumi/pages/player/video_details_sheet.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/pages/video/video_playback_args.dart';
+import 'package:kazumi/pages/video/episodes_below.dart';
 import 'package:kazumi/pages/video/video_page_layout.dart';
 import 'package:kazumi/pages/video/video_system_bars.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
@@ -450,7 +451,23 @@ class _VideoPageState extends State<VideoPage>
               physics: const NeverScrollableScrollPhysics(),
               controller: tabController,
               children: [
-                _episodes,
+                Observer(
+                  builder: (context) => EpisodesBelow(
+                    title: videoPageController.title,
+                    episodes: videoPageController.episodes,
+                    nameOf: videoPageController.nameOf,
+                    details: videoPageController.details,
+                    watchedOf: videoPageController.watchedOf,
+                    playing: videoPageController.selectedEpisode,
+                    onSelected: (episode) {
+                      if (episode == videoPageController.selectedEpisode) {
+                        return;
+                      }
+                      unawaited(changeEpisode(episode));
+                    },
+                    onAdd: () => unawaited(_addVideos()),
+                  ),
+                ),
                 EpisodeCommentsSheet(
                   episode: episodeNum,
                   playing: videoPageController.selectedEpisode,

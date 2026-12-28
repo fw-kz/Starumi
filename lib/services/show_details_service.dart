@@ -10,6 +10,9 @@ class EpisodeInfo {
     this.airDate,
     this.place,
     this.overall,
+    this.picture,
+    this.overview,
+    this.length,
   });
 
   final int number;
@@ -24,6 +27,13 @@ class EpisodeInfo {
 
   /// Its number when all seasons are counted as one.
   final int? overall;
+
+  /// The address of a scene from it.
+  final String? picture;
+
+  /// What it is about.
+  final String? overview;
+  final Duration? length;
 
   String get label => title ?? 'Episode $number';
 }
@@ -108,6 +118,23 @@ abstract final class ShowDetailsService {
           },
           overall: switch (value['absoluteEpisodeNumber']) {
             final int number => number,
+            _ => null,
+          },
+          picture: switch (value['image']) {
+            final String address when address.startsWith('https://') =>
+              address,
+            _ => null,
+          },
+          overview: switch ('${value['overview'] ?? value['summary'] ?? ''}'
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .replaceAll('`', '’')
+              .trim()) {
+            '' => null,
+            final text => text,
+          },
+          length: switch (value['runtime'] ?? value['length']) {
+            final num minutes when minutes > 0 =>
+              Duration(minutes: minutes.round()),
             _ => null,
           },
         );

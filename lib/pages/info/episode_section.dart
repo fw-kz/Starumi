@@ -192,7 +192,6 @@ class _SliverEpisodesState extends State<SliverEpisodes> {
 
 /// The [episodes] with [text] in their names, or with a number that begins
 /// with it.
-@visibleForTesting
 List<EpisodeInfo> findEpisodes(List<EpisodeInfo> episodes, String text) {
   final wanted = text.trim().toLowerCase();
   if (wanted.isEmpty) return episodes;
