@@ -25,8 +25,7 @@ void main() {
   late _Picker picker;
   late _Server server;
   late _Videos videos;
-  final modules =
-      ModulesController(store: FakeStore(), accounts: FakeAccounts());
+  final modules = ModulesController(store: FakeStore());
   /// What the sheet has returned. Null while it is open.
   List<int>? added;
   var showId = 0;

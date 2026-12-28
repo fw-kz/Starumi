@@ -1,7 +1,7 @@
 name: kazumi
 description: "An iPhone app for anime that plays your own videos, with live upscaling."
 publish_to: "none"
-version: 0.8.3+832
+version: 0.8.5+850
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -20,6 +20,7 @@ dependencies:
   mobx: ^2.6.0
   flutter_mobx: ^2.3.0
   dio: ^5.11.0
+  cookie_jar: ^4.0.9
   crypto: ^3.0.6
   connectivity_plus: ^6.0.5
   collection: any
@@ -30,6 +31,8 @@ dependencies:
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
   ech_http: ^0.2.4
+  # Reaches the JavaScript engine of iOS, which runs the scripts of modules.
+  ffi: ^2.2.0
   http: ^1.6.0
   file_picker: ^10.3.7
 

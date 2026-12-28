@@ -21,18 +21,14 @@ import 'package:kazumi/repositories/download_repository.dart';
 import 'package:kazumi/repositories/history_repository.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/services/download/download_manager.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
-import 'package:kazumi/services/modules/module_link.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import 'support/fake_jellyfin.dart';
 import 'support/fake_modules.dart';
 
 void main() {
   late Directory root;
-  late JellyfinLibrary library;
-  late LibraryServer server;
+  late FakeSite site;
   late ModulesController modules;
   late _Videos videos;
   late _Histories histories;
@@ -52,26 +48,18 @@ void main() {
   });
 
   setUp(() {
-    server = LibraryServer(library = JellyfinLibrary());
     modules = ModulesController(
       store: FakeStore(),
-      accounts: FakeAccounts(),
-      server: server,
+      server: FakeServer(),
+      startScript: FakeSites({'Site': site = FakeSite()}).start,
+      rest: Duration.zero,
       detailsOf: (_, {total}) async => const [],
     );
     videos = _Videos();
     histories = _Histories();
   });
 
-  Future<void> addJellyfin() async {
-    final module = ModuleDefinition.read(exampleModule('jellyfin'));
-    await modules.add(FoundModule(module),
-        account: await modules.trySignIn(module, {
-          'server': 'https://jellyfin.example',
-          'username': 'kaito',
-          'password': 'pass word',
-        }));
-  }
+  Future<void> addModule() => modules.add(foundModule('Site'));
 
   /// Presses Play for [show], or for one of its episodes.
   Future<void> play(WidgetTester tester, BangumiItem show,
@@ -127,16 +115,15 @@ void main() {
   }
 
   testWidgets('an own video plays without asking anybody', (tester) async {
-    await addJellyfin();
-    final asked = server.asked;
+    await addModule();
     videos.own = [1, 2];
     await play(tester, _frieren);
     expect(plays(1), findsOneWidget);
-    expect(server.asked, asked);
+    expect(site.asked, isEmpty);
   });
 
   testWidgets('what a module has plays right away', (tester) async {
-    await addJellyfin();
+    await addModule();
     await play(tester, _frieren);
     expect(plays(1), findsOneWidget);
     await play(tester, _frieren, episode: 3);
@@ -144,7 +131,7 @@ void main() {
   });
 
   testWidgets('after the last own video a module goes on', (tester) async {
-    await addJellyfin();
+    await addModule();
     videos.own = [1];
     histories.watched(_frieren, 1, position: Duration.zero);
     await play(tester, _frieren);
@@ -159,10 +146,10 @@ void main() {
   });
 
   testWidgets('an episode that isn\'t there gets a video', (tester) async {
-    await addJellyfin();
+    await addModule();
     await play(tester, _frieren, episode: 9);
     expect(find.text('Add episode 9'), findsOneWidget);
-    expect(find.text('Jellyfin doesn\'t have episode 9'), findsOneWidget);
+    expect(find.text('Site doesn\'t have episode 9'), findsOneWidget);
     await close(tester);
     expect(find.text('Play'), findsOneWidget);
   });
@@ -174,30 +161,26 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('says when a server doesn\'t answer', (tester) async {
-    await addJellyfin();
-    server.isOff = true;
+  testWidgets('says when a site doesn\'t answer', (tester) async {
+    await addModule();
+    site.isOff = true;
     await play(tester, _frieren);
-    expect(find.text('Jellyfin: The server is off'), findsOneWidget);
+    expect(find.text('Site: The site is off'), findsOneWidget);
     await close(tester);
   });
 
   testWidgets('asks which show it is, and which season', (tester) async {
-    await addJellyfin();
-    library
+    await addModule();
+    site
       ..shows = [
-        {'Id': 'a', 'Name': 'Honey', 'Type': 'Series'},
-        {'Id': 'b', 'Name': 'Cutie Honey Universe', 'Type': 'Series'},
+        {'title': 'Honey', 'href': 'a'},
+        {'title': 'Cutie Honey Universe', 'href': 'b'},
       ]
       ..episodes = {
         'b': [
           for (var season = 1; season <= 2; season++)
             for (var i = 1; i <= 3; i++)
-              {
-                'Id': 'b$season-$i',
-                'IndexNumber': i,
-                'ParentIndexNumber': season,
-              },
+              {'number': i, 'href': 'b$season-$i'},
         ],
       };
     final cutie = _show(3, 'Cutie Honey');
@@ -221,7 +204,7 @@ void main() {
   });
 
   testWidgets('a show can be looked for by another name', (tester) async {
-    await addJellyfin();
+    await addModule();
     final journey = _show(4, 'The Long Journey');
     await play(tester, journey);
     // Nothing goes by that name, so there is nothing to ask.
@@ -238,32 +221,16 @@ void main() {
     expect(plays(1), findsOneWidget);
   });
 
-  testWidgets('signs in again and goes on', (tester) async {
-    await addJellyfin();
-    library.token = 'another';
-    await play(tester, _frieren);
-    expect(find.text('Sign in to Jellyfin'), findsOneWidget);
-    await close(tester);
-    expect(find.text('Play'), findsOneWidget);
-
-    await play(tester, _frieren);
-    await tester.enterText(find.byType(TextField).last, 'pass word');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-    await tester.pumpAndSettle();
-    expect(plays(1), findsOneWidget);
-  });
-
   testWidgets('says what it waits for, and can be stopped', (tester) async {
-    await addJellyfin();
-    server.holds = Completer();
+    await addModule();
+    site.holds = Completer();
     await play(tester, _frieren, settles: false);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Looking in Jellyfin…'), findsOneWidget);
+    expect(find.text('Looking in Site…'), findsOneWidget);
     await tester.tapAt(const Offset(200, 60));
     await tester.pumpAndSettle();
-    expect(find.text('Looking in Jellyfin…'), findsNothing);
-    server.holds!.complete();
+    expect(find.text('Looking in Site…'), findsNothing);
+    site.holds!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Play'), findsOneWidget);
   });

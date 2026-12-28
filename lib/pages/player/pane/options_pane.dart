@@ -5,6 +5,7 @@ import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/player/pane/speed_pane.dart';
+import 'package:kazumi/pages/player/pane/stream_pane.dart';
 import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
@@ -20,6 +21,7 @@ class OptionsPane extends StatelessWidget {
     required this.onCast,
     required this.onTimerExpired,
     this.tracks,
+    this.streams,
   });
 
   final PlayerController playerController;
@@ -33,6 +35,9 @@ class OptionsPane extends StatelessWidget {
   /// The page for sound and subtitles. It comes with upscaling, speed and
   /// aspect ratio, for a player without room for their buttons.
   final Widget? tracks;
+
+  /// Null unless there is more than one to choose from.
+  final StreamPane? streams;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +91,15 @@ class OptionsPane extends StatelessWidget {
           ),
         PaneSection(
           children: [
+            if (streams case final streams?)
+              PaneRow(
+                icon: SF.server,
+                title: 'Stream',
+                // Some have a long name.
+                detail: streams.current,
+                leadsOn: true,
+                onPressed: () => navigator.push(streams),
+              ),
             PaneRow(
               icon: SF.info,
               title: 'Video details',

@@ -7,14 +7,13 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
 import 'package:kazumi/navigation.dart';
-import 'package:kazumi/pages/modules/add_module_sheet.dart';
-import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/player/episode_comments_sheet.dart';
 import 'package:kazumi/pages/player/pane/episodes_pane.dart';
 import 'package:kazumi/pages/player/pane/options_pane.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/player/pane/player_pane_host.dart';
 import 'package:kazumi/pages/player/pane/speed_pane.dart';
+import 'package:kazumi/pages/player/pane/stream_pane.dart';
 import 'package:kazumi/pages/player/pane/tracks_pane.dart';
 import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
@@ -143,6 +142,7 @@ class _VideoPageState extends State<VideoPage>
         PlayerPane.options => OptionsPane(
             playerController: playerController,
             tracks: overPicture ? null : _tracks,
+            streams: _streams,
             onVideoDetails: () => showVideoDetailsSheet(
               context,
               playerController: playerController,
@@ -159,6 +159,24 @@ class _VideoPageState extends State<VideoPage>
             onTimerExpired: pauseForTimedShutdown,
           ),
       };
+
+  /// Null when there is nothing to choose from.
+  StreamPane? get _streams => switch (videoPageController.moduleVideo) {
+        final video? when video.streams.length > 1 => StreamPane(
+            video: video,
+            onChosen: (stream) {
+              // It plays already, or could be tried again.
+              if (stream == video.stream && _failure == null) return;
+              unawaited(videoPageController.changeStream(stream,
+                  playerController: playerController));
+            },
+          ),
+        _ => null,
+      };
+
+  /// Why there is nothing to see: there is no video, or it can't be opened.
+  String? get _failure =>
+      videoPageController.errorMessage ?? playerController.playback.failure;
 
   Widget get _tracks => TracksPane(
         tracks: playerController.playback.tracks,
@@ -204,14 +222,6 @@ class _VideoPageState extends State<VideoPage>
     final isThere = videoPageController.errorMessage != null &&
         videoPageController.canPlay(selected);
     if (added.contains(selected) || isThere) await changeEpisode(selected);
-  }
-
-  Future<void> _signIn(AddedModule module) async {
-    await showModuleSignIn(
-        context, videoPageController.modulesController, module);
-    if (videoPageController.signedOut == null) {
-      await changeEpisode(videoPageController.selectedEpisode);
-    }
   }
 
   /// Subtitles from a file stay with the video for the next time.
@@ -299,9 +309,7 @@ class _VideoPageState extends State<VideoPage>
   }
 
   Widget _buildPlayerBody(bool fillsWindow) {
-    // Either there is no video, or it can't be opened.
-    final failure =
-        videoPageController.errorMessage ?? playerController.playback.failure;
+    final failure = _failure;
     final episode = videoPageController.selectedEpisode;
     if (failure == null && !playerController.playback.loading) {
       return PlayerItem(
@@ -330,17 +338,18 @@ class _VideoPageState extends State<VideoPage>
   }
 
   Widget _buildFailure(String failure, int episode) {
-    final signedOut = videoPageController.signedOut;
-    final isThere = videoPageController.canPlay(episode) || signedOut != null;
+    final isThere = videoPageController.canPlay(episode);
+    final streams = _streams;
     return MediaErrorWidget(
       title: isThere ? 'Can\'t play this video' : 'No video',
       errMsg: failure,
       icon: SF.videoOff,
       actions: [
-        if (signedOut != null)
+        // Trying the same again also has a button above the picture.
+        if (streams != null)
           StateActionButton(
-            text: 'Sign in to ${signedOut.name}',
-            onPressed: () => _signIn(signedOut),
+            text: 'Try another stream',
+            onPressed: () => showPaneSheet(context, streams),
           )
         else if (isThere)
           StateActionButton(

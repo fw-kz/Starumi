@@ -130,6 +130,26 @@ mixin _$VideoPageController on _VideoPageController, Store {
     });
   }
 
+  late final _$_moduleVideoAtom = Atom(
+    name: '_VideoPageController._moduleVideo',
+    context: context,
+  );
+
+  ModuleVideo? get moduleVideo {
+    _$_moduleVideoAtom.reportRead();
+    return super._moduleVideo;
+  }
+
+  @override
+  ModuleVideo? get _moduleVideo => moduleVideo;
+
+  @override
+  set _moduleVideo(ModuleVideo? value) {
+    _$_moduleVideoAtom.reportWrite(value, super._moduleVideo, () {
+      super._moduleVideo = value;
+    });
+  }
+
   late final _$isCommentsAscendingAtom = Atom(
     name: '_VideoPageController.isCommentsAscending',
     context: context,

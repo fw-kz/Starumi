@@ -37,18 +37,6 @@ mixin _$ModulesController on _ModulesController, Store {
   }
 
   @override
-  void _forgetSearches() {
-    final _$actionInfo = _$_ModulesControllerActionController.startAction(
-      name: '_ModulesController._forgetSearches',
-    );
-    try {
-      return super._forgetSearches();
-    } finally {
-      _$_ModulesControllerActionController.endAction(_$actionInfo);
-    }
-  }
-
-  @override
   void _replace(AddedModule module) {
     final _$actionInfo = _$_ModulesControllerActionController.startAction(
       name: '_ModulesController._replace',

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kazumi/pages/player/controller/player_models.dart';
+import 'package:kazumi/utils/private_text.dart';
 import 'package:kazumi/services/player/player_error_mapper.dart';
 
 void main() {

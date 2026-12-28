@@ -1,7 +1,7 @@
-/// Finds a show of AniList in the library of a module.
+/// Finds a show of AniList among what a module has.
 ///
 /// AniList has an entry for each season, and often one for each half of it.
-/// Most libraries have one show with seasons in it.
+/// Many sites do the same, and others have one show with seasons in it.
 library;
 
 import 'dart:math' as math;
@@ -106,7 +106,7 @@ class ShowName {
       .trim();
 }
 
-/// How well something in a library fits a show.
+/// How well something that a module has found fits a show.
 enum Fit {
   /// It has the name of the show, or of the first season of it.
   same,
@@ -114,7 +114,7 @@ enum Fit {
   /// One of the names is the beginning of the other.
   part,
 
-  /// The library found it, but goes by another name.
+  /// The module found it, but it goes by another name.
   other,
 }
 
@@ -148,7 +148,7 @@ class WantedShow {
         final format => format == 'MOVIE',
       };
 
-  /// Libraries often keep those with the show they belong to, as season 0.
+  /// Sites often keep those with the show they belong to, as season 0.
   bool get _mayBeSpecial => const {'OVA', 'ONA', 'SPECIAL', 'TV_SHORT'}
       .contains(show.images['format']);
 
@@ -165,11 +165,11 @@ class WantedShow {
   /// Whether something of it came before.
   bool get isLater => _mainNames.any((name) => name.isLater);
 
-  /// Whether its name leaves open where in the library it begins.
+  /// Whether its name leaves open where in the list of episodes it begins.
   bool get isPart => _mainNames.any((name) => name.isPart);
 
-  /// What to look for, the most promising first. A library rarely finds more
-  /// than what has all the words.
+  /// What to look for, the most promising first. A site rarely finds more than
+  /// what has all the words.
   List<String> get searches {
     final titles = [
       show.title,
@@ -183,9 +183,12 @@ class WantedShow {
       if (key.length >= 2) found.putIfAbsent(key, () => text.trim());
     }
 
-    for (final title in titles) {
+    for (final title in titles.take(2)) {
       add(_withoutSeason(title));
     }
+    // Sites that only show a few may leave out the season that is meant.
+    if (isLater) add(show.title);
+    add(_withoutSeason(show.name));
     final start = titles.first.split(RegExp(r':\s|\s[-–—~]')).first;
     if (start.trim().length >= 4) add(_withoutSeason(start));
     return found.values.take(4).toList();
@@ -221,18 +224,16 @@ class WantedShow {
   static List<ShowName> _namesOf(ModuleShow found) => [
         for (final title in {
           found.title,
-          found.originalTitle,
-          found.title.replaceAll(_tags, ' '),
+          found.name,
+          found.name.replaceAll(_tags, ' '),
         })
           if (title.trim().isNotEmpty) ShowName(title),
       ];
 
-  /// Who made a folder, and what its name says about the videos in it.
+  /// What a site writes behind a title to say more about the videos.
   static final _tags = RegExp(
-    r'^\s*\[[^\]]*\]|'
-    r'[\[(][^\])]*\b(?:\d{3,4}p|bd|bdrip|blu-?ray|web|web-?rip|web-?dl|dvd|'
-    r'dvdrip|[hx]\.?26[45]|hevc|av1|10-?bit|batch|dual[ -]audio|'
-    r'\d+\s*[-~]\s*\d+)\b[^\])]*[\])]',
+    r'[\[(][^\])]*\b(?:\d{3,4}p|bd|blu-?ray|web|dvd|tv|sub|subbed|subtitled|'
+    r'uncensored|uncut|dual[ -]audio|\d+\s*[-~]\s*\d+)\b[^\])]*[\])]',
     caseSensitive: false,
   );
 
@@ -268,13 +269,20 @@ class WantedShow {
 
   /// Whether the years speak against it. A series has the year of its first
   /// season.
-  bool _isAnotherYear(ModuleShow found) {
+  bool isAnotherYear(ModuleShow found) {
     final (wanted, other) = (year, found.year);
     if (wanted == null || other == null) return false;
     return isLater && !_isSeasonItself(found)
         ? other > wanted
         : (other - wanted).abs() > 1;
   }
+
+  /// The smaller, the more likely it is that [found] is this very show.
+  int rankOf(ModuleShow found) =>
+      fitOf(found).index * 8 +
+      (isAnotherYear(found) ? 4 : 0) +
+      (isLater && !_isSeasonItself(found) ? 2 : 0) +
+      (found.isDub ? 1 : 0);
 
   /// Which of [episodes], those of [found], belong to this show. With
   /// [isChosen] somebody has said that it is the one, and with [season] which
@@ -286,32 +294,32 @@ class WantedShow {
     int? season,
   }) {
     final fit = fitOf(found);
-    if (found.isFilm) {
+    // A film is a list of one, whichever number that has.
+    if (isFilm == true && episodes.length == 1) {
       return ModuleListing(
         show: found,
-        episodes: {1: ?episodes.firstOrNull},
+        episodes: {1: episodes.single},
         isClear: true,
-        isSure: fit == Fit.same && isFilm != false && !_isAnotherYear(found),
+        isSure: fit == Fit.same && !isAnotherYear(found),
       );
     }
-    // A folder has no seasons, whichever one it is.
-    final itself = _isSeasonItself(found) ||
-        isChosen && episodes.every((episode) => episode.season == null);
-    final wantedSeason = season ?? (itself ? 1 : this.season);
-    final (:byNumber, :isProven) = _EpisodeMatcher(
+    final isItself = _isSeasonItself(found);
+    final (:byNumber, :isWhole) = _EpisodeMatcher(
       this,
       [
         for (final episode in episodes)
           if (season == null ? episode.season != 0 : episode.season == season)
             episode,
       ],
-      season: wantedSeason,
+      isItself: isItself || season != null,
+      isChosen: isChosen,
+      isLater: isLater || (season ?? 1) > 1,
     ).match();
     return ModuleListing(
       show: found,
       season: season,
       episodes: byNumber,
-      isClear: isProven ||
+      isClear: isWhole ||
           {
                 for (final episode in episodes)
                   if (episode.season != 0 || _mayBeSpecial) episode.season,
@@ -319,12 +327,9 @@ class WantedShow {
               2,
       isSure: byNumber.isNotEmpty &&
           isFilm != true &&
-          switch (fit) {
-            Fit.same => isProven ||
-                !_isAnotherYear(found) && (itself || !isPart),
-            Fit.part => isProven,
-            Fit.other => false,
-          },
+          fit == Fit.same &&
+          !isAnotherYear(found) &&
+          (isItself || isWhole || !isPart),
     );
   }
 }
@@ -381,134 +386,92 @@ class ModuleListing {
       };
 }
 
-/// Finds the episodes of a show among those of a library, whichever way the
-/// library counts them.
+/// Finds the episodes of a show among those of a site, whichever way the site
+/// counts them.
 class _EpisodeMatcher {
-  _EpisodeMatcher(this.wanted, this.episodes, {required this.season});
+  _EpisodeMatcher(
+    this.wanted,
+    this.episodes, {
+    required this.isItself,
+    required this.isChosen,
+    required this.isLater,
+  });
 
   final WantedShow wanted;
 
   /// Without the specials.
   final List<ModuleEpisode> episodes;
-  final int? season;
 
-  static const _tolerance = Duration(days: 3);
+  /// Whether they are those of this very season.
+  final bool isItself;
 
-  ({Map<int, ModuleEpisode> byNumber, bool isProven}) match() {
-    // Where TheTVDB puts each of them comes first, since it also knows shows
-    // that start in the middle of a season.
+  /// Whether somebody has said that the show is in here.
+  final bool isChosen;
+  final bool isLater;
+
+  /// It is whole when every episode that is known of the show is there.
+  ({Map<int, ModuleEpisode> byNumber, bool isWhole}) match() {
     final seasons = {for (final episode in episodes) episode.season};
-    final byPlace = _byPlace((info) => switch (info.place) {
-          (:final season, :final number) => (season, number),
-          null => null,
-        });
-    if (byPlace != null) return byPlace;
-    if (seasons.length == 1) {
-      final byOverall = _byPlace((info) => switch (info.overall) {
-            final number? => (seasons.single, number),
-            null => null,
-          });
-      if (byOverall != null) return byOverall;
+    if (seasons.length == 1 && (isItself || !isLater)) {
+      return (byNumber: _counted(episodes), isWhole: false);
     }
-    if (_fromFirstDay() case final found? when found.isNotEmpty) {
-      return (byNumber: found, isProven: true);
+    // TheTVDB knows where each episode is among the seasons, and which one it
+    // is when all of them are counted as one.
+    final hasSeasons = seasons.any((season) => season != null);
+    final placed = hasSeasons
+        ? _placed((info) => switch (info.place) {
+              (:final season, :final number) => (season, number),
+              null => null,
+            })
+        : _placed((info) => switch (info.overall) {
+              final number? => (null, number),
+              null => null,
+            });
+    // A few that fit by chance would be the wrong ones. A site can be behind.
+    if (placed.isNotEmpty && placed.length * 2 >= wanted.details.length) {
+      return (
+        byNumber: placed,
+        isWhole: placed.length == wanted.details.length,
+      );
     }
-    return (byNumber: _bySeason(seasons), isProven: false);
+    return (
+      byNumber: _counted([
+        for (final episode in episodes)
+          if (hasSeasons
+              ? (episode.season ?? 1) == wanted.season
+              : isChosen)
+            episode,
+      ]),
+      isWhole: false,
+    );
   }
 
-  /// Null when it doesn't lead to episodes, or to such that came out on other
-  /// days.
-  ({Map<int, ModuleEpisode> byNumber, bool isProven})? _byPlace(
+  Map<int, ModuleEpisode> _placed(
     (int?, int)? Function(EpisodeInfo info) placeOf,
   ) {
     final at = {
       for (final episode in episodes) (episode.season, episode.number): episode,
     };
-    final found = <int, ModuleEpisode>{};
-    var right = 0, wrong = 0;
-    for (final info in wanted.details) {
-      final episode = at[placeOf(info)];
-      if (episode == null) continue;
-      if ((info.airDate, episode.aired) case (final day?, final other?)) {
-        if (day.difference(other).abs() > _tolerance) {
-          wrong++;
-          continue;
-        }
-        right++;
-      }
-      found[info.number] = episode;
-    }
-    if (found.isEmpty || wrong > right) return null;
-    // Without days, a season that TheTVDB counts and the title doesn't speak of
-    // could as well be another one here.
-    return (byNumber: found, isProven: right > 0);
-  }
-
-  /// Counts from the episode that came out when the show began.
-  Map<int, ModuleEpisode>? _fromFirstDay() {
-    final start = wanted.start;
-    if (start == null) return null;
-    ModuleEpisode? first;
-    var closest = _tolerance;
-    for (final episode in episodes) {
-      final aired = episode.aired;
-      if (aired == null) continue;
-      final away = aired.difference(start).abs();
-      if (away < closest) {
-        first = episode;
-        closest = away;
-      }
-    }
-    if (first == null) return null;
-    final last = wanted.count;
-    final found = <int, ModuleEpisode>{};
-    var before = first.number - 1;
-    var season = first.season;
-    var counted = 0;
-    final inOrder = [...episodes]..sort(_inOrder);
-    for (final episode in inOrder) {
-      if (_inOrder(episode, first) < 0) continue;
-      if (episode.season != season) {
-        // A show that goes on for longer than the season is counted on.
-        if (last == null || counted >= last) break;
-        season = episode.season;
-        // Most libraries start over with 1.
-        if (episode.number <= counted + before) before = -counted;
-      }
-      final number = episode.number - before;
-      if (last != null && number > last) break;
-      found[number] = episode;
-      counted = math.max(counted, number);
-    }
-    return found;
-  }
-
-  static int _inOrder(ModuleEpisode a, ModuleEpisode b) {
-    final bySeason = (a.season ?? 1).compareTo(b.season ?? 1);
-    return bySeason != 0 ? bySeason : a.number.compareTo(b.number);
-  }
-
-  Map<int, ModuleEpisode> _bySeason(Set<int?> seasons) {
-    final season = this.season;
-    if (season == null || episodes.isEmpty) return const {};
-    final chosen = [
-      for (final episode in episodes)
-        // The only season a library has may be called by its year.
-        if ((episode.season ?? 1) == season ||
-            seasons.length == 1 && season == 1)
-          episode,
-    ];
-    if (chosen.isEmpty) return const {};
-    // Later seasons often count on from the one before.
-    final numbers = chosen.map((episode) => episode.number);
-    final count = wanted.count;
-    final before = (season > 1 || wanted.isLater) &&
-            numbers.reduce(math.min) > 1 &&
-            (count == null || numbers.reduce(math.max) > count)
-        ? numbers.reduce(math.min) - 1
-        : 0;
     return {
-      for (final episode in chosen) episode.number - before: episode,
+      for (final info in wanted.details) info.number: ?at[placeOf(info)],
+    };
+  }
+
+  /// By the numbers they have, which are those of the show.
+  Map<int, ModuleEpisode> _counted(List<ModuleEpisode> episodes) {
+    if (episodes.isEmpty) return const {};
+    final numbers = episodes.map((episode) => episode.number);
+    final (first, last) = (numbers.reduce(math.min), numbers.reduce(math.max));
+    final count = wanted.count;
+    // Later seasons often count on from the one before.
+    final before = isLater && first > 1 && (count == null || last > count)
+        ? first - 1
+        : 0;
+    // One or two more are extras. After that it is the next season.
+    final end = count == null || last - before <= count + 2 ? last : count;
+    return {
+      for (final episode in episodes)
+        if (episode.number - before <= end) episode.number - before: episode,
     };
   }
 }

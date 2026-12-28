@@ -1,142 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
+import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 import 'package:kazumi/request/core/network_config.dart';
+import 'package:kazumi/services/modules/module_definition.dart';
+import 'package:kazumi/services/modules/module_failure.dart';
+import 'package:kazumi/services/modules/module_web.dart';
 
-/// Why a module couldn't do what it was asked for, in words for the person.
-class ModuleFailure implements Exception {
-  const ModuleFailure(
-    this.message, {
-    this.needsSignIn = false,
-    this.isMissing = false,
-    this.isRefusal = false,
-  });
-
-  final String message;
-
-  /// Whether signing in again is what helps.
-  final bool needsSignIn;
-
-  /// Whether the server answered, but doesn't have it.
-  final bool isMissing;
-
-  /// Whether the server has it, but not for everybody.
-  final bool isRefusal;
-
-  @override
-  String toString() => message;
-}
-
-/// A server that people let the app talk to, though it can't do that safely.
-/// It goes for this one server only, and is kept with the account there.
-class ModuleTrust {
-  /// Without encryption.
-  const ModuleTrust.plain(this.server) : certificate = null;
-
-  /// With a certificate that nobody vouches for, known by its SHA-256.
-  const ModuleTrust.certificate(this.server, String this.certificate);
-
-  /// Null when nothing was decided for the server of [account].
-  static ModuleTrust? of(Map<String, String> account) =>
-      switch (account[_key]?.split(' ')) {
-        [final server] => ModuleTrust.plain(server),
-        [final server, final certificate] =>
-          ModuleTrust.certificate(server, certificate),
-        _ => null,
-      };
-
-  /// No module can ask for this, since what it names begins with a letter.
-  static const _key = '*trust';
-
-  static String nameOf(String host, int port) => '$host:$port';
-  static String printOf(X509Certificate certificate) =>
-      '${sha256.convert(certificate.der)}';
-
-  /// Its name and port.
-  final String server;
-  final String? certificate;
-
-  bool get isPlain => certificate == null;
-
-  /// What an account keeps of it.
-  Map<String, String> get entry => {
-        _key: [server, ?certificate].join(' '),
-      };
-
-  bool goesFor(Uri address) =>
-      address.isScheme(isPlain ? 'http' : 'https') &&
-      server == nameOf(address.host, address.port);
-
-  bool allows(Uri address) => isPlain && goesFor(address);
-
-  bool accepts(X509Certificate certificate, String host, int port) =>
-      !isPlain &&
-      server == nameOf(host, port) &&
-      this.certificate == printOf(certificate);
-}
-
-/// The server can't be talked to safely. Whoever owns it may go on all the same
-/// with [trust].
-class ModuleDoubt extends ModuleFailure {
-  const ModuleDoubt(super.message, this.host, this.trust);
-
-  final String host;
-  final ModuleTrust trust;
-}
-
-/// Decides which addresses may be asked.
-///
-/// What is entered to sign in must not travel through the internet for others
-/// to read. Without encryption it therefore only goes to somebody's own home,
-/// where few servers have a certificate, or where people have said that it may.
+/// Tells the devices at home from the rest of the world.
 class ModuleAddresses {
   const ModuleAddresses({this.lookUp = InternetAddress.lookup});
 
   final Future<List<InternetAddress>> Function(String host) lookUp;
-
-  /// Reads the address of a server as people type it, or copy it from their
-  /// browser. What comes from [until] on is left out. Away from home it gets
-  /// https:// even when somebody typed http://, unless [trust] allows that.
-  Future<Uri?> read(String text,
-      {String until = '', ModuleTrust? trust}) async {
-    var typed = text.trim();
-    if (typed.isEmpty || typed.contains(RegExp(r'\s'))) return null;
-    final named = typed.contains('://');
-    if (!named) typed = 'http://$typed';
-    final address = Uri.tryParse(typed);
-    if (address == null ||
-        address.host.isEmpty ||
-        !const {'http', 'https'}.contains(address.scheme)) {
-      return null;
-    }
-    var path = address.path;
-    final end = until.isEmpty ? -1 : path.indexOf(until);
-    if (end >= 0) path = path.substring(0, end);
-    path = path.replaceFirst(RegExp(r'/+$'), '');
-    final read = Uri(
-      scheme: 'http',
-      host: address.host,
-      port: address.hasPort ? address.port : null,
-      path: path,
-    );
-    final plain = (trust?.allows(read) ?? false) ||
-        !(named && address.isScheme('https')) && await isAtHome(address.host);
-    return plain ? read : read.replace(scheme: 'https');
-  }
-
-  Future<void> check(Uri address) async {
-    if (address.host.isEmpty ||
-        !const {'http', 'https'}.contains(address.scheme)) {
-      throw const ModuleFailure('The address has to start with https://');
-    }
-    if (address.scheme == 'https' || await isAtHome(address.host)) return;
-    throw ModuleFailure('Use https:// for ${address.host}. An address without '
-        'encryption only works in your home network');
-  }
 
   Future<bool> isAtHome(String host) async {
     final name = host.toLowerCase();
@@ -150,9 +28,8 @@ class ModuleAddresses {
       return true;
     }
     try {
-      final found =
-          await lookUp(name).timeout(const Duration(seconds: 5));
-      return found.isNotEmpty && found.every(isPrivate);
+      final found = await lookUp(name).timeout(const Duration(seconds: 5));
+      return found.any(isPrivate);
     } catch (_) {
       return false;
     }
@@ -163,7 +40,7 @@ class ModuleAddresses {
     final bytes = address.rawAddress;
     if (address.type == InternetAddressType.IPv4) {
       return switch (bytes) {
-        [10, ...] || [192, 168, ...] => true,
+        [0, ...] || [10, ...] || [192, 168, ...] => true,
         [172, final second, ...] => second >= 16 && second < 32,
         // What VPNs such as Tailscale give to somebody's own devices.
         [100, final second, ...] => second >= 64 && second < 128,
@@ -180,314 +57,267 @@ class ModuleAddresses {
   }
 }
 
-/// Asks the server of a module. No address is ever logged, since it may have
-/// a token in it.
+/// Fetches the files of modules, and what their scripts ask for. No address is
+/// ever logged, since it may have a token in it.
 class ModuleServer {
   const ModuleServer({
     this.addresses = const ModuleAddresses(),
-    this.timeout = const Duration(seconds: 12),
-    this.maxBytes = 8 * 1024 * 1024,
+    this.timeout = const Duration(seconds: 15),
+    this.maxBytes = 10 * 1024 * 1024,
     this.createClient = _createClient,
-    this.trust,
-    this.isSigningIn = false,
   });
 
   final ModuleAddresses addresses;
 
-  /// How long a server has for each answer.
+  /// How long a site has to begin its answer, and between its parts.
   final Duration timeout;
   final int maxBytes;
   final HttpClient Function() createClient;
 
-  /// What people have decided about the server, if they had to.
-  final ModuleTrust? trust;
-
-  /// Whether somebody is there to decide it now.
-  final bool isSigningIn;
-
-  /// The same for the server of [account], which may need more time.
-  ModuleServer of(Map<String, String> account,
-      {Duration? timeout, bool isSigningIn = false}) {
-    final trust = ModuleTrust.of(account);
-    if (trust == null && timeout == null && !isSigningIn) return this;
-    return ModuleServer(
-      addresses: addresses,
-      timeout: timeout ?? this.timeout,
-      maxBytes: maxBytes,
-      createClient: createClient,
-      trust: trust,
-      isSigningIn: isSigningIn,
-    );
-  }
-
-  /// See [ModuleAddresses.check].
-  Future<void> check(Uri address) async {
-    if (trust?.allows(address) ?? false) return;
-    await addresses.check(address);
-  }
-
-  static const _maxRedirects = 5;
-  static const _leadsOn = {301, 302, 303, 307, 308};
-
-  /// The proxy's own certificate would do in the rest of the app. What people
-  /// sign in with only goes where the certificate is right.
+  /// The certificate of a proxy would do in the rest of the app. A script that
+  /// somebody else has put in the place of the right one would run.
   static HttpClient _createClient() => NetworkConfig.fromSettings()
       .copyWith(allowBadCertificates: false)
       .createHttpClient();
 
-  /// Returns the JSON that comes back.
-  Future<Object?> ask(
-    Uri address, {
-    String method = 'GET',
-    Map<String, String> headers = const {},
-    Object? body,
-    Map<String, String>? form,
-  }) async {
-    final bytes = await fetch(address,
-        method: method, headers: headers, body: body, form: form);
+  /// The web for the script of [module].
+  Future<ModuleSite> siteOf(ModuleDefinition module) async => ModuleSite(this,
+      isAtHome: switch (module.site) {
+        null => false,
+        final site => await addresses.isAtHome(site.host),
+      });
+
+  /// Returns a file of a module. A script is only taken from where nobody can
+  /// change it on the way.
+  Future<Uint8List> fetch(Uri address) async {
+    final web = ModuleSite(this, isAtHome: true, isFile: true);
     try {
-      return await readJson(bytes);
-    } on FormatException {
-      throw const ModuleFailure('The server gave an answer that can\'t be '
-          'read. Its address may be wrong');
+      final answer = await web.ask(ModuleRequest(address));
+      return switch (answer.status) {
+        >= 200 && < 300 => answer.bytes,
+        404 || 410 => throw const ModuleFailure(
+            'There is nothing at this address', isMissing: true),
+        final code =>
+          throw ModuleFailure('${address.host} refused to answer ($code)'),
+      };
+    } finally {
+      web.close();
     }
   }
+}
 
-  /// Hundreds of episodes at once would hold up the app.
-  static Future<Object?> readJson(List<int> bytes) async {
-    Object? read() => jsonDecode(utf8.decode(bytes, allowMalformed: true));
-    return bytes.length < 50000 ? read() : Isolate.run(read);
+/// The web as one module sees it, with cookies of its own.
+class ModuleSite {
+  /// Only a module whose own site is at home gets to anything else there. No
+  /// other one has a reason to ask somebody's router.
+  ModuleSite(this._server, {required this.isAtHome, this.isFile = false});
+
+  final ModuleServer _server;
+  final bool isAtHome;
+
+  /// Whether it is the module itself that is fetched.
+  final bool isFile;
+
+  HttpClient? _client;
+  bool _isClosed = false;
+  final _cookies = CookieJar();
+  final _known = <String, Future<bool>>{};
+
+  static const _maxRedirects = 10;
+  static const _leadsOn = {301, 302, 303, 307, 308};
+
+  /// Sites hand out other pages, or none, to what isn't a browser. This is how
+  /// an app that shows web pages calls itself.
+  static const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac '
+      'OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 '
+      'Starumi/${ApiEndpoints.version}';
+
+  /// What HTTP itself decides, and nobody else. A site that is told of other
+  /// ways to compress would use them, and only gzip can be read here.
+  static const _reserved = {
+    'host',
+    'connection',
+    'content-length',
+    'transfer-encoding',
+    'accept-encoding',
+  };
+
+  /// What was meant for one site only.
+  static const _personal = {'authorization', 'cookie'};
+
+  void close() {
+    _isClosed = true;
+    _client?.close(force: true);
   }
 
-  Future<List<int>> fetch(
-    Uri address, {
-    String method = 'GET',
-    Map<String, String> headers = const {},
-    Object? body,
-    Map<String, String>? form,
-  }) =>
-      _talk(
-        address,
-        (client) => _send(
-          client,
-          address,
-          method: method,
-          headers: headers,
-          general: const {HttpHeaders.acceptHeader: 'application/json'},
-          type: body != null
-              ? ContentType.json
-              : form != null
-                  ? ContentType('application', 'x-www-form-urlencoded',
-                      charset: 'utf-8')
-                  : null,
-          content: body != null
-              ? utf8.encode(jsonEncode(body))
-              : form != null
-                  ? utf8.encode(Uri(queryParameters: form).query)
-                  : null,
-          read: (response, _, _) => _receive(response),
-        ),
-      );
-
-  /// Where the video at [address] is in the end, and which of [headers] may go
-  /// there. A player that is sent to another server takes all of them along, so
-  /// it isn't left to find out by itself.
-  Future<({Uri address, Map<String, String> headers})> locate(
-    Uri address, {
-    Map<String, String> headers = const {},
-  }) =>
-      _talk(
-        address,
-        (client) => _send(
-          client,
-          address,
-          headers: headers,
-          general: const {
-            HttpHeaders.acceptHeader: '*/*',
-            HttpHeaders.rangeHeader: 'bytes=0-0',
-          },
-          // The disk with the video may have to wake up first.
-          timeout: timeout * 3,
-          read: (response, address, headers) async {
-            if (_problemOf(response.statusCode) case final problem?) {
-              throw problem;
-            }
-            return (address: address, headers: headers);
-          },
-        ),
-      );
-
-  Future<T> _talk<T>(
-      Uri address, Future<T> Function(HttpClient client) ask) async {
-    final client = createClient()
-      ..connectionTimeout = timeout
-      ..userAgent = 'Starumi/${ApiEndpoints.version}';
+  /// Returns what comes back, whatever its status is. Without [reads] that is
+  /// only the beginning of it, as a video can be very long.
+  Future<ModuleAnswer> ask(ModuleRequest request, {bool reads = true}) async {
     try {
-      return await ask(client);
+      return await _ask(request, reads: reads);
     } on TimeoutException {
-      throw const ModuleFailure('The server takes too long to answer. '
-          'Try again');
+      throw ModuleFailure('${request.address.host} takes too long to answer');
     } on TlsException {
-      throw const ModuleFailure('The server and Starumi couldn\'t agree on how '
-          'to encrypt the connection');
+      throw ModuleFailure('${request.address.host} has a certificate that '
+          'can\'t be trusted');
     } on SocketException {
-      throw ModuleFailure('The server doesn\'t answer. Check that it is on '
-          'and that you are connected${await _atHomeNote(address)}');
+      throw ModuleFailure('${request.address.host} doesn\'t answer. Check that '
+          'you are connected');
     } on HttpException {
-      throw const ModuleFailure('The connection to the server was lost. '
-          'Try again');
-    } finally {
-      client.close(force: true);
+      throw ModuleFailure(
+          'The connection to ${request.address.host} was lost');
     }
   }
 
-  /// Nothing has been told to the server yet when this fails.
-  Future<HttpClientRequest> _connect(
-      HttpClient client, String method, Uri address, Duration timeout) async {
-    X509Certificate? refused;
-    client.badCertificateCallback = (certificate, host, port) {
-      if (trust?.accepts(certificate, host, port) ?? false) return true;
-      refused = certificate;
-      return false;
-    };
-    try {
-      return await client.openUrl(method, address).timeout(timeout);
-    } catch (_) {
-      if (refused case final certificate?) {
-        throw ModuleDoubt(
-          trust?.isPlain ?? true
-              ? 'The certificate of the server isn\'t trusted'
-              : 'The server has another certificate than before. If that is '
-                  'right, sign in again',
-          address.host,
-          ModuleTrust.certificate(
-              ModuleTrust.nameOf(address.host, address.port),
-              ModuleTrust.printOf(certificate)),
-        );
-      }
-      if (isSigningIn && address.isScheme('https')) {
-        final plain = address.replace(
-            scheme: 'http', port: address.port == 443 ? 80 : address.port);
-        if (await _isThere(plain)) {
-          throw ModuleDoubt(
-            '${address.host} doesn\'t use https',
-            address.host,
-            ModuleTrust.plain(ModuleTrust.nameOf(plain.host, plain.port)),
-          );
-        }
-      }
-      rethrow;
-    }
-  }
-
-  /// Whether a server answers at [address]. It isn't told anything.
-  Future<bool> _isThere(Uri address) async {
-    const patience = Duration(seconds: 5);
-    final client = createClient()..connectionTimeout = patience;
-    try {
-      final request = await client
-          .get(address.host, address.port, '/')
-          .timeout(patience);
-      request.followRedirects = false;
-      await request.close().timeout(patience);
-      return true;
-    } catch (_) {
-      return false;
-    } finally {
-      client.close(force: true);
-    }
-  }
-
-  /// iOS asks once whether an app may use the local network, and says nothing
-  /// from then on.
-  Future<String> _atHomeNote(Uri address) async =>
-      await addresses.isAtHome(address.host)
-          ? ', and that Starumi may use your local network in the Settings '
-              'of your iPhone'
-          : '';
-
-  /// Follows the server to where it leads, and hands [read] what is there. The
-  /// [general] headers may go to anybody.
-  Future<T> _send<T>(
-    HttpClient client,
-    Uri address, {
-    String method = 'GET',
-    required Map<String, String> headers,
-    required Map<String, String> general,
-    ContentType? type,
-    List<int>? content,
-    Duration? timeout,
-    required Future<T> Function(HttpClientResponse response, Uri address,
-            Map<String, String> headers)
-        read,
-  }) async {
-    timeout ??= this.timeout;
+  Future<ModuleAnswer> _ask(ModuleRequest asked, {required bool reads}) async {
+    var address = asked.address;
+    var method = asked.method;
+    var headers = asked.headers;
+    var body = const {'GET', 'HEAD'}.contains(method) ? null : asked.body;
     for (var hop = 0; hop <= _maxRedirects; hop++) {
-      await check(address);
-      final request = await _connect(client, method, address, timeout);
+      await _check(address);
+      if (_isClosed) throw const ModuleFailure('The module has stopped');
+      final client = _client ??= _server.createClient()
+        ..connectionTimeout = _server.timeout
+        ..maxConnectionsPerHost = 6
+        ..userAgent = userAgent;
+      final request =
+          await client.openUrl(method, address).timeout(_server.timeout);
       // Each new address has to pass the same check.
       request.followRedirects = false;
-      general.forEach(request.headers.set);
-      headers.forEach(request.headers.set);
-      if (content != null) {
-        request.headers.contentType = type;
-        request.contentLength = content.length;
-        request.add(content);
-      }
-      final response = await request.close().timeout(timeout);
-      final leadsTo = response.headers.value(HttpHeaders.locationHeader);
-      if (!_leadsOn.contains(response.statusCode) || leadsTo == null) {
-        return read(response, address, headers);
-      }
+      await _write(request, address, headers, body, isJson: asked.isJson);
+      final response = await request.close().timeout(_server.timeout);
+      await _keep(address, response);
 
+      final leadsTo = response.headers.value(HttpHeaders.locationHeader);
+      if (!asked.follows ||
+          leadsTo == null ||
+          !_leadsOn.contains(response.statusCode)) {
+        return ModuleAnswer(
+          status: response.statusCode,
+          address: address,
+          headers: _headersOf(response),
+          bytes: reads ? await _receive(response) : await _leave(response),
+        );
+      }
       final next = address.resolve(leadsTo);
-      if (address.scheme == 'https' && next.scheme == 'http') {
-        throw const ModuleFailure('The server wants to go on without '
-            'encryption. Its address may be wrong');
+      if (next.origin != address.origin) {
+        headers = {
+          for (final MapEntry(:key, :value) in headers.entries)
+            if (!_personal.contains(key.toLowerCase())) key: value,
+        };
       }
-      if (next.host != address.host) {
-        // What is meant for this server is none of another one's business.
-        if (content != null) {
-          throw ModuleFailure('The server has moved to ${next.host}. Use that '
-              'address');
-        }
-        headers = const {};
-      }
-      if (response.statusCode == HttpStatus.seeOther) {
+      // Browsers ask in the usual way after this, except for the last two.
+      if (body != null && response.statusCode < 307) {
         method = 'GET';
-        content = null;
+        body = null;
       }
+      // Leaves the connection ready for the next one.
+      unawaited(response.drain<void>().catchError((_) {}));
       address = next;
     }
-    throw const ModuleFailure('The server sends the app round in circles');
+    throw ModuleFailure('${asked.address.host} leads round in circles');
   }
 
-  static ModuleFailure? _problemOf(int statusCode) => switch (statusCode) {
-        >= 200 && < 300 => null,
-        401 => const ModuleFailure('The server has signed you out',
-            needsSignIn: true, isRefusal: true),
-        403 => const ModuleFailure('This account isn\'t allowed to do that',
-            isRefusal: true),
-        404 || 410 => const ModuleFailure(
-            'The server doesn\'t have what the module asks for. Its address '
-            'may be wrong',
-            isMissing: true),
-        429 => const ModuleFailure('The server has too much to do. Try again '
-            'in a minute'),
-        >= 500 => ModuleFailure('The server has a problem of its own '
-            '($statusCode). Try again later'),
-        final code => ModuleFailure('The server refused to answer ($code)'),
-      };
-
-  Future<List<int>> _receive(HttpClientResponse response) async {
-    if (_problemOf(response.statusCode) case final problem?) throw problem;
-    final bytes = <int>[];
-    await for (final part in response.timeout(timeout)) {
-      bytes.addAll(part);
-      if (bytes.length > maxBytes) {
-        throw const ModuleFailure('The answer of the server is too long');
+  Future<void> _write(
+    HttpClientRequest request,
+    Uri address,
+    Map<String, String> headers,
+    String? body, {
+    required bool isJson,
+  }) async {
+    request.headers
+      ..set(HttpHeaders.acceptHeader, '*/*')
+      ..set(HttpHeaders.acceptLanguageHeader, 'en-GB,en;q=0.9');
+    final cookies = [
+      for (final cookie in await _cookies.loadForRequest(address))
+        '${cookie.name}=${cookie.value}',
+    ];
+    var hasType = false;
+    for (final MapEntry(:key, :value) in headers.entries) {
+      final name = key.toLowerCase();
+      if (_reserved.contains(name)) continue;
+      if (name == 'cookie') {
+        cookies.add(value);
+        continue;
+      }
+      hasType |= name == 'content-type';
+      try {
+        request.headers
+            .set(key, value.trim(), preserveHeaderCase: true);
+      } on FormatException {
+        // It has signs in it that no site could read either.
       }
     }
-    return bytes;
+    if (cookies.isNotEmpty) {
+      request.headers.set(HttpHeaders.cookieHeader, cookies.join('; '));
+    }
+    if (body == null) return;
+    if (!hasType) {
+      request.headers.set(
+        HttpHeaders.contentTypeHeader,
+        isJson ? 'application/json' : 'application/x-www-form-urlencoded',
+      );
+    }
+    final bytes = utf8.encode(body);
+    request
+      ..contentLength = bytes.length
+      ..add(bytes);
+  }
+
+  Future<void> _keep(Uri address, HttpClientResponse response) async {
+    try {
+      await _cookies.saveFromResponse(address, response.cookies);
+    } on Exception {
+      // One that breaks the rules isn't kept.
+    }
+  }
+
+  Future<void> _check(Uri address) async {
+    if (address.host.isEmpty ||
+        !const {'http', 'https'}.contains(address.scheme)) {
+      throw const ModuleFailure('The address has to start with https://');
+    }
+    final isNear = await (_known[address.host] ??=
+        _server.addresses.isAtHome(address.host));
+    if (isNear && !isAtHome) {
+      throw ModuleFailure('A module can\'t ask ${address.host}, which is in '
+          'your home network');
+    }
+    if (isFile && !isNear && address.scheme != 'https') {
+      throw ModuleFailure('Use https:// for ${address.host}. Others on the way '
+          'could change the module otherwise');
+    }
+  }
+
+  static Map<String, String> _headersOf(HttpClientResponse response) {
+    final all = <String, String>{};
+    response.headers.forEach((name, values) {
+      // As they are usually written, and as iOS hands them out.
+      final usual = name
+          .split('-')
+          .map((part) => part.isEmpty
+              ? part
+              : '${part[0].toUpperCase()}${part.substring(1)}')
+          .join('-');
+      all[usual] = values.join(', ');
+    });
+    return all;
+  }
+
+  static Future<Uint8List> _leave(HttpClientResponse response) async {
+    await response.listen(null, onError: (_) {}).cancel();
+    return Uint8List(0);
+  }
+
+  Future<Uint8List> _receive(HttpClientResponse response) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final part in response.timeout(_server.timeout)) {
+      bytes.add(part);
+      if (bytes.length > _server.maxBytes) {
+        throw const ModuleFailure('The answer is too long');
+      }
+    }
+    return bytes.takeBytes();
   }
 }

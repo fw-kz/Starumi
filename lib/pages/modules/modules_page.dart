@@ -40,13 +40,15 @@ class _ModulesPageState extends State<ModulesPage> {
           builder: (context) {
             final modules = _controller.modules.toList();
             final repositories = _controller.repositories.toList();
+            // The rows are built later, when nothing sees what they read.
+            final updates = _controller.updates.keys.toSet();
             if (modules.isEmpty && repositories.isEmpty) {
               return EmptySettingsList(
                 child: GeneralEmptyState(
                   icon: SF.modules,
                   title: 'No modules yet',
-                  message: 'A module lets Starumi play from a video library '
-                      'of yours, such as your own Jellyfin server.',
+                  message: 'A module tells Starumi how to find shows in one '
+                      'place and play them from there.',
                   actions: [
                     FilledButton(
                       onPressed: () => showAddModule(context, _controller),
@@ -58,7 +60,7 @@ class _ModulesPageState extends State<ModulesPage> {
             }
             return SettingsList(
               sections: [
-                if (modules.isNotEmpty) _modules(context, modules),
+                if (modules.isNotEmpty) _modules(context, modules, updates),
                 if (repositories.isNotEmpty)
                   SettingsSection(
                     title: const Text('Lists of modules'),
@@ -88,7 +90,8 @@ class _ModulesPageState extends State<ModulesPage> {
         ),
       );
 
-  Widget _modules(BuildContext context, List<AddedModule> modules) {
+  Widget _modules(
+      BuildContext context, List<AddedModule> modules, Set<String> updates) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return SettingsSection(
@@ -126,7 +129,7 @@ class _ModulesPageState extends State<ModulesPage> {
                     ),
                   _ModuleRow(
                     module: module,
-                    hasUpdate: _controller.updates.containsKey(module.id),
+                    hasUpdate: updates.contains(module.id),
                     onTap: () => context.pushNamed('/settings/modules/module',
                         arguments: module.id),
                   ),
@@ -185,8 +188,6 @@ class _ModuleRow extends StatelessWidget {
                   Text(
                     switch (module) {
                       AddedModule(isOn: false) => 'Off',
-                      AddedModule(isExpired: true) => 'Sign in again',
-                      AddedModule(needsSignIn: true) => 'Sign in',
                       _ when hasUpdate => 'Update',
                       _ => 'On',
                     },

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/services/modules/module_client.dart';
@@ -32,29 +34,27 @@ void main() {
         info: episodes == null ? '' : '$episodes episodes',
       );
 
-  ModuleShow found(String title, {int? year, bool film = false, String? original}) =>
-      ModuleShow({
-        'id': title,
-        'title': title,
-        'year': '${year ?? ''}',
-        'originalTitle': original ?? '',
-      }, isFilm: film);
+  ModuleShow found(String title, {int? year}) =>
+      ModuleShow(id: title, title: title, firstYear: year);
 
-  /// Episodes a week apart from [first] on.
-  List<ModuleEpisode> season(int? season, Iterable<int> numbers,
-          {String? first}) =>
-      [
-        for (final (i, number) in numbers.indexed)
+  List<ModuleEpisode> season(int? season, Iterable<int> numbers) => [
+        for (final number in numbers)
           ModuleEpisode(
-            {
-              'id': 's${season}e$number',
-              if (first != null)
-                'aired': DateTime.parse(first)
-                    .add(Duration(days: 7 * i))
-                    .toIso8601String(),
-            },
+            id: '${season == null ? '' : 's$season'}e$number',
             number: number,
             season: season,
+          ),
+      ];
+
+  /// What TheTVDB says about [count] episodes.
+  List<EpisodeInfo> details(int count,
+          {required int season, int from = 1, int? overall}) =>
+      [
+        for (var i = 0; i < count; i++)
+          EpisodeInfo(
+            number: i + 1,
+            place: (season: season, number: from + i),
+            overall: overall == null ? null : overall + i,
           ),
       ];
 
@@ -63,7 +63,7 @@ void main() {
 
   Map<int, String> ids(ModuleListing listing) => {
         for (final MapEntry(:key, :value) in listing.episodes.entries)
-          key: value.values['id']!,
+          key: value.id,
       };
 
   group('a name', () {
@@ -109,7 +109,13 @@ void main() {
         native: '進撃の巨人 Season3 Part.2',
         alias: ['Shingeki no Kyojin Season 3 Part 2', '進撃の巨人', 'AoT 3'],
       )).searches,
-      ['Attack on Titan', 'Shingeki no Kyojin', '進撃の巨人'],
+      [
+        'Attack on Titan',
+        'Shingeki no Kyojin',
+        // For a site that only shows the first few of the series.
+        'Attack on Titan Season 3 Part 2',
+        '進撃の巨人',
+      ],
     );
     expect(
       WantedShow(show('Demon Slayer: Kimetsu no Yaiba Entertainment District Arc'))
@@ -124,174 +130,7 @@ void main() {
     expect(WantedShow(show('K')).searches, isEmpty);
   });
 
-  group('a library with seasons', () {
-    final library = [
-      ...season(0, [1, 2]),
-      ...season(1, to(25), first: '2013-04-07'),
-      ...season(2, to(12), first: '2017-04-01'),
-      ...season(3, to(12), first: '2018-07-23'),
-      ...season(3, to(22, from: 13), first: '2019-04-29'),
-    ];
-    final series = found('Attack on Titan', year: 2013);
-
-    test('has the first season', () {
-      final listing = WantedShow(
-        show('Attack on Titan', airDate: '2013-04-07', episodes: 25),
-      ).listing(series, library);
-      expect(listing.isSure, isTrue);
-      expect(listing.episodes, hasLength(25));
-      expect(listing.episodes[25]!.values['id'], 's1e25');
-    });
-
-    test('has a later one', () {
-      final listing = WantedShow(
-        show('Attack on Titan Season 2', airDate: '2017-04-01', episodes: 12),
-      ).listing(series, library);
-      expect(listing.isSure, isTrue);
-      expect(ids(listing)[1], 's2e1');
-      expect(listing.episodes, hasLength(12));
-    });
-
-    test('has the second half of one, by the day it began', () {
-      final listing = WantedShow(
-        show('Attack on Titan Season 3 Part 2',
-            airDate: '2019-04-29', episodes: 10),
-      ).listing(series, library);
-      expect(listing.isSure, isTrue);
-      expect(ids(listing)[1], 's3e13');
-      expect(ids(listing)[10], 's3e22');
-      expect(listing.episodes, hasLength(10));
-    });
-
-    test('is only sure of a half when the days are known', () {
-      final half = show('Attack on Titan Season 3 Part 2', episodes: 10);
-      final listing =
-          WantedShow(half).listing(series, season(3, to(22)));
-      expect(listing.isSure, isFalse);
-      // A person who chooses the season gets it whole.
-      expect(
-        WantedShow(half).listing(series, season(3, to(22)), season: 3).episodes,
-        hasLength(22),
-      );
-    });
-
-    test('has a story with a name of its own', () {
-      final listing = WantedShow(show(
-        'Demon Slayer: Kimetsu no Yaiba Entertainment District Arc',
-        airDate: '2021-12-05',
-        episodes: 11,
-      )).listing(found('Demon Slayer: Kimetsu no Yaiba', year: 2019), [
-        ...season(1, to(26), first: '2019-04-06'),
-        ...season(3, to(11), first: '2021-12-05'),
-      ]);
-      expect(listing.isSure, isTrue);
-      expect(ids(listing)[11], 's3e11');
-    });
-
-    test('counts on when a show goes over several', () {
-      final listing = WantedShow(show('One Piece', airDate: '1999-10-20'))
-          .listing(found('One Piece', year: 1999), [
-        ...season(1, to(8), first: '1999-10-20'),
-        ...season(2, to(22), first: '1999-12-29'),
-      ]);
-      // How many there are isn't known, so only the season is certain.
-      expect(listing.episodes, hasLength(8));
-
-      final ended = WantedShow(show('One Piece',
-              airDate: '1999-10-20', episodes: 30))
-          .listing(found('One Piece', year: 1999), [
-        ...season(1, to(8), first: '1999-10-20'),
-        ...season(2, to(22), first: '1999-12-29'),
-      ]);
-      expect(ids(ended)[8], 's1e8');
-      expect(ids(ended)[9], 's2e1');
-      expect(ids(ended)[30], 's2e22');
-    });
-  });
-
-  group('what TheTVDB says about each episode', () {
-    List<EpisodeInfo> details(int count,
-            {required int season, int from = 1, int overall = 0, String? first}) =>
-        [
-          for (var i = 0; i < count; i++)
-            EpisodeInfo(
-              number: i + 1,
-              place: (season: season, number: from + i),
-              overall: overall == 0 ? null : overall + i,
-              airDate: first == null
-                  ? null
-                  : DateTime.parse(first).add(Duration(days: 7 * i)),
-            ),
-        ];
-
-    test('comes before anything else', () {
-      final listing = WantedShow(
-        show('Spy x Family Cour 2', episodes: 13),
-        episodes: details(13, season: 1, from: 13),
-      ).listing(found('Spy x Family', year: 2022), season(1, to(25)));
-      expect(ids(listing)[1], 's1e13');
-      expect(ids(listing)[13], 's1e25');
-    });
-
-    test('helps with a library that counts everything as one season', () {
-      final listing = WantedShow(
-        show('Jujutsu Kaisen Season 2', airDate: '2023-07-06', episodes: 23),
-        episodes: details(23, season: 2, overall: 25, first: '2023-07-06'),
-      ).listing(found('Jujutsu Kaisen', year: 2020), [
-        ...season(1, to(24), first: '2020-10-03'),
-        ...season(1, to(47, from: 25), first: '2023-07-06'),
-      ]);
-      expect(listing.isSure, isTrue);
-      expect(ids(listing)[1], 's1e25');
-      expect(ids(listing)[23], 's1e47');
-    });
-
-    test('is left aside when the days are others', () {
-      final listing = WantedShow(
-        show('Show Season 2', airDate: '2021-01-10', episodes: 12),
-        episodes: details(12, season: 1, first: '2021-01-10'),
-      ).listing(found('Show', year: 2020), [
-        ...season(1, to(12), first: '2020-01-10'),
-        ...season(2, to(12), first: '2021-01-10'),
-      ]);
-      expect(ids(listing)[1], 's2e1');
-    });
-  });
-
-  group('a library without days', () {
-    test('goes by the season in the title', () {
-      final library = [...season(1, to(12)), ...season(2, to(24, from: 13))];
-      final second = WantedShow(show('Overlord II', episodes: 12))
-          .listing(found('Overlord'), library);
-      expect(second.isSure, isTrue);
-      // The library counts on, AniList starts over.
-      expect(ids(second)[1], 's2e13');
-      expect(ids(second)[12], 's2e24');
-    });
-
-    test('may have a season as a show of its own', () {
-      final listing = WantedShow(show('Overlord II', episodes: 12))
-          .listing(found('Overlord II'), season(1, to(12)));
-      expect(listing.isSure, isTrue);
-      expect(ids(listing)[1], 's1e1');
-    });
-
-    test('may have no seasons at all', () {
-      final listing = WantedShow(show('Frieren', episodes: 28))
-          .listing(found('Frieren/'), season(null, to(3)));
-      expect(listing.isSure, isTrue);
-      expect(listing.episodes.keys, [1, 2, 3]);
-      // They can't be the second season.
-      expect(
-        WantedShow(show('Frieren Season 2'))
-            .listing(found('Frieren/'), season(null, to(3)))
-            .episodes,
-        isEmpty,
-      );
-    });
-  });
-
-  group('a folder', () {
+  group('a site with a list for each season', () {
     final first = WantedShow(show('Frieren: Beyond Journey\'s End',
         alias: ['Sousou no Frieren'], airDate: '2023-09-29', episodes: 28));
     final second = WantedShow(show('Frieren: Beyond Journey\'s End Season 2',
@@ -299,11 +138,14 @@ void main() {
         airDate: '2026-01-16',
         episodes: 10));
 
-    test('has more in its name than the show', () {
+    test('writes more behind a title than the title', () {
       for (final name in [
-        '[Group] Sousou no Frieren [BD 1080p]',
-        'Sousou no Frieren (01-28) (1080p) [Batch]',
+        'Sousou no Frieren',
         'Sousou no Frieren (2023)',
+        'Sousou no Frieren (TV)',
+        'Sousou no Frieren (Sub)',
+        'Sousou no Frieren (Dub)',
+        'Sousou no Frieren (Uncensored)',
         'Sousou no Frieren S1',
         'Frieren - Beyond Journey\'s End',
       ]) {
@@ -311,14 +153,16 @@ void main() {
         expect((listing.episodes.length, listing.isSure), (28, true),
             reason: name);
       }
-      expect(first.fitOf(found('[Group] Something [1080p]')), Fit.other);
+      expect(first.fitOf(found('Something (Dub)')), Fit.other);
+      expect(first.fitOf(found('Sousou no Frieren (OVA)')), Fit.part);
     });
 
-    test('has a season of its own', () {
+    test('has a later one under a name of its own', () {
       for (final name in [
-        '[Group] Sousou no Frieren S2 [1080p]',
-        'Sousou no Frieren Season 2',
+        'Sousou no Frieren S2',
+        'Sousou no Frieren Season 2 (Dub)',
         'Sousou no Frieren II',
+        'Frieren: Beyond Journey\'s End 2nd Season',
       ]) {
         final listing = second.listing(found(name), season(null, to(10)));
         expect((listing.episodes.length, listing.isSure), (10, true),
@@ -329,28 +173,38 @@ void main() {
         expect(
           ids(second.listing(
               found(name), season(null, to(38, from: 29))))[1],
-          'snulle29',
+          'e29',
           reason: name,
         );
       }
-      // The one of the first season has nothing of it.
+      // The first one has nothing of it.
       expect(
         second
-            .listing(found('[Group] Sousou no Frieren'), season(null, to(28)))
+            .listing(found('Sousou no Frieren'), season(null, to(28)))
             .episodes,
         isEmpty,
       );
     });
 
+    test('is behind, or has a little more', () {
+      expect(first.listing(found('Sousou no Frieren'), season(null, to(5)))
+          .episodes.keys, to(5));
+      expect(first.listing(found('Sousou no Frieren'), season(null, to(29)))
+          .episodes.keys, to(29));
+      // It goes on with what comes after.
+      expect(first.listing(found('Sousou no Frieren'), season(null, to(38)))
+          .episodes.keys, to(28));
+    });
+
     test('is the one that somebody says it is', () {
-      final folder = found('Frieren 2026');
-      expect(second.listing(folder, season(null, to(10))).episodes, isEmpty);
+      final list = found('Frieren 2026');
+      expect(second.listing(list, season(null, to(10))).episodes, isEmpty);
       final chosen =
-          second.listing(folder, season(null, to(10)), isChosen: true);
+          second.listing(list, season(null, to(10)), isChosen: true);
       expect((chosen.episodes.length, chosen.isClear), (10, true));
       // Where there are seasons, being chosen doesn't say which of them it is.
       expect(
-        second.listing(folder, season(1, to(28)), isChosen: true).episodes,
+        second.listing(list, season(1, to(28)), isChosen: true).episodes,
         isEmpty,
       );
     });
@@ -358,10 +212,10 @@ void main() {
     test('keeps the brackets that belong to the show', () {
       final star = WantedShow(show('[Oshi No Ko]', episodes: 11));
       expect(star.fitOf(found('[Oshi No Ko]')), Fit.same);
-      expect(star.fitOf(found('[Group] Oshi no Ko [1080p]')), Fit.same);
+      expect(star.fitOf(found('Oshi no Ko (TV)')), Fit.same);
       expect(
         WantedShow(show('[Oshi No Ko] Season 2'))
-            .fitOf(found('[Group] [Oshi no Ko] S2')),
+            .fitOf(found('[Oshi no Ko] S2')),
         Fit.same,
       );
     });
@@ -384,25 +238,147 @@ void main() {
     });
   });
 
+  group('a site with all seasons in one place', () {
+    final all = [
+      ...season(0, [1, 2]),
+      ...season(1, to(25)),
+      ...season(2, to(12)),
+      ...season(3, to(22)),
+    ];
+    final series = found('Attack on Titan', year: 2013);
+
+    test('has the first', () {
+      final listing = WantedShow(
+        show('Attack on Titan', airDate: '2013-04-07', episodes: 25),
+      ).listing(series, all);
+      expect(listing.isSure, isTrue);
+      expect(listing.episodes, hasLength(25));
+      expect(listing.episodes[25]!.id, 's1e25');
+    });
+
+    test('has a later one', () {
+      final listing = WantedShow(
+        show('Attack on Titan Season 2', airDate: '2017-04-01', episodes: 12),
+      ).listing(series, all);
+      expect(listing.isSure, isTrue);
+      expect(ids(listing)[1], 's2e1');
+      expect(listing.episodes, hasLength(12));
+    });
+
+    test('has half of one, if TheTVDB knows which', () {
+      final half = show('Attack on Titan Season 3 Part 2',
+          airDate: '2019-04-29', episodes: 10);
+      final listing =
+          WantedShow(half, episodes: details(10, season: 3, from: 13))
+              .listing(series, all);
+      expect(listing.isSure, isTrue);
+      expect(ids(listing)[1], 's3e13');
+      expect(ids(listing)[10], 's3e22');
+      expect(listing.episodes, hasLength(10));
+
+      // Without that there is a doubt, and a person gets the whole season.
+      expect(WantedShow(half).listing(series, all).isSure, isFalse);
+      expect(
+        ids(WantedShow(show('Attack on Titan Season 3 Part 2'))
+            .listing(series, all, season: 3)),
+        hasLength(22),
+      );
+    });
+
+    test('has a story with a name of its own', () {
+      final arc = show(
+        'Demon Slayer: Kimetsu no Yaiba Entertainment District Arc',
+        airDate: '2021-12-05',
+        episodes: 11,
+      );
+      final listing = WantedShow(arc, episodes: details(11, season: 3))
+          .listing(found('Demon Slayer: Kimetsu no Yaiba', year: 2019),
+              [...season(1, to(26)), ...season(3, to(11))]);
+      expect(ids(listing)[11], 's3e11');
+      expect(listing.isClear, isTrue);
+      // Its name alone could also be that of something else.
+      expect(listing.isSure, isFalse);
+    });
+
+    test('is asked for the season when that isn\'t clear', () {
+      final listing = WantedShow(show('Attack on Titan Final Season'))
+          .listing(series, all, isChosen: true);
+      expect((listing.episodes.isEmpty, listing.isClear), (true, false));
+    });
+
+    test('may count on from season to season', () {
+      final second = WantedShow(show('Overlord II', episodes: 12)).listing(
+          found('Overlord'),
+          [...season(1, to(12)), ...season(2, to(24, from: 13))]);
+      expect(second.isSure, isTrue);
+      expect(ids(second)[1], 's2e13');
+      expect(ids(second)[12], 's2e24');
+    });
+  });
+
+  group('a site that counts all seasons as one', () {
+    test('is read with what TheTVDB says', () {
+      final listing = WantedShow(
+        show('Jujutsu Kaisen Season 2', airDate: '2023-07-06', episodes: 23),
+        episodes: details(23, season: 2, overall: 25),
+      ).listing(found('Jujutsu Kaisen', year: 2020), season(null, to(47)));
+      expect(listing.isSure, isTrue);
+      expect(ids(listing)[1], 'e25');
+      expect(ids(listing)[23], 'e47');
+    });
+
+    test('can be a long one', () {
+      final listing = WantedShow(show('One Piece', airDate: '1999-10-20'),
+              episodes: details(1100, season: 1, overall: 1))
+          .listing(found('One Piece', year: 1999), season(null, to(1122)));
+      expect(listing.isSure, isTrue);
+      expect(listing.episodes, hasLength(1122));
+      expect(ids(listing)[1122], 'e1122');
+    });
+
+    test('isn\'t trusted when it only has the first', () {
+      final listing = WantedShow(
+        show('Jujutsu Kaisen Season 2', airDate: '2023-07-06', episodes: 23),
+        episodes: details(23, season: 2, overall: 25),
+      ).listing(found('Jujutsu Kaisen', year: 2020), season(null, to(26)));
+      expect((listing.episodes.isEmpty, listing.isSure), (true, false));
+    });
+  });
+
   test('isn\'t taken in by a show of the same name', () {
     final wanted =
         WantedShow(show('Fruits Basket', airDate: '2019-04-06', episodes: 25));
     expect(
-      wanted.listing(found('Fruits Basket', year: 2001), season(1, to(26))).isSure,
+      wanted.listing(found('Fruits Basket', year: 2001), season(null, to(26))).isSure,
       isFalse,
     );
     expect(
-      wanted.listing(found('Fruits Basket', year: 2019), season(1, to(25))).isSure,
+      wanted.listing(found('Fruits Basket', year: 2019), season(null, to(25))).isSure,
       isTrue,
     );
-    expect(
-      wanted.listing(found('Fruits'), season(1, to(25))).isSure,
-      isFalse,
-    );
-    expect(
-      wanted.listing(found('Something else'), season(1, to(25))).isSure,
-      isFalse,
-    );
+    for (final other in ['Fruits', 'Something else']) {
+      expect(wanted.listing(found(other), season(null, to(25))).isSure, isFalse,
+          reason: other);
+    }
+  });
+
+  test('prefers the one that was meant, and the original sound', () {
+    final wanted = WantedShow(show('Fruits Basket Season 2',
+        airDate: '2020-04-07', alias: ['Fruits Basket 2nd Season']));
+    final shows = [
+      found('Fruits'),
+      found('Fruits Basket'),
+      found('Fruits Basket Season 2 (Dub)'),
+      found('Fruits Basket Season 2'),
+      found('Fruits Basket', year: 2024),
+    ]..sort((a, b) => wanted.rankOf(a).compareTo(wanted.rankOf(b)));
+    expect(shows.map((show) => (show.title, show.year)), [
+      ('Fruits Basket Season 2', null),
+      ('Fruits Basket Season 2 (Dub)', null),
+      ('Fruits Basket', null),
+      ('Fruits Basket', 2024),
+      ('Fruits', null),
+    ]);
   });
 
   test('knows a show by any of its names', () {
@@ -413,24 +389,29 @@ void main() {
     ));
     expect(wanted.fitOf(found('Shigatsu wa Kimi no Uso')), Fit.same);
     expect(wanted.fitOf(found('四月は君の嘘')), Fit.same);
-    expect(wanted.fitOf(found('Bugie', original: '四月は君の嘘')), Fit.same);
     expect(wanted.fitOf(found('Your Lie in April Specials')), Fit.part);
     expect(wanted.fitOf(found('April')), Fit.other);
   });
 
   test('keeps films and series apart', () {
-    final episode = ModuleEpisode(found('Your Name.').values, number: 1);
     final film = WantedShow(show('Your Name.',
         airDate: '2016-08-26', episodes: 1, format: 'MOVIE'));
-    expect(film.listing(found('Your Name', year: 2016, film: true), [episode]).isSure,
-        isTrue);
-    expect(film.listing(found('Your Name', year: 2016), season(1, [1])).isSure,
+    // A site gives it whichever number it likes.
+    final listing =
+        film.listing(found('Your Name', year: 2016), season(null, [0]));
+    expect(listing.isSure, isTrue);
+    expect(listing.episodes.keys, [1]);
+    expect(film.listing(found('Your Name'), season(null, to(12))).isSure,
         isFalse);
-    expect(
-      WantedShow(show('Your Name.', airDate: '2016-08-26'))
-          .listing(found('Your Name', year: 2016, film: true), [episode])
-          .isSure,
-      isFalse,
-    );
+  });
+
+  test('what was found can be kept', () {
+    final listing = WantedShow(show('Frieren'))
+        .listing(found('Frieren', year: 2023), season(1, to(2)));
+    final again =
+        ModuleListing.fromJson(jsonDecode(jsonEncode(listing.toJson())))!;
+    expect((again.show.id, again.show.year), ('Frieren', 2023));
+    expect(ids(again), {1: 's1e1', 2: 's1e2'});
+    expect(ModuleListing.fromJson({'show': 5}), isNull);
   });
 }

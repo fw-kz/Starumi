@@ -8,7 +8,7 @@ import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/modules/module_client.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_failure.dart';
 
 /// Asks which show of the modules [show] is.
 Future<void> showPlayFrom(
@@ -37,7 +37,7 @@ class _PlayFromPageState extends State<PlayFromPage> {
   final _focus = FocusNode();
   late final List<AddedModule> _asked = [
     for (final module in widget.modules.modules)
-      if (module.isReady) module,
+      if (module.isOn) module,
   ];
 
   /// By the id of the module. One that is still looking isn't there.

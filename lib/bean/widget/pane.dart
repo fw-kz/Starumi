@@ -89,7 +89,8 @@ class PaneNavigatorState extends State<PaneNavigator>
         ),
       );
 
-  /// Pages under the one in front stay as they were left, out of sight.
+  /// Pages under the one in front stay as they were left, out of sight and out
+  /// of reach. The next key of a keyboard would go to one of their buttons.
   Widget _slot(int i, Widget page) {
     final shown = i == _pages.length;
     final passing = _move.isAnimating && i == _pages.length + (_forward ? -1 : 1);
@@ -107,11 +108,14 @@ class PaneNavigatorState extends State<PaneNavigator>
         offstage: !shown && !passing,
         child: IgnorePointer(
           ignoring: !shown,
-          child: Opacity(
-            opacity: shown ? t : 1 - t,
-            child: FractionalTranslation(
-              translation: Offset(side, 0),
-              child: _PaneLevel(level: i, child: page),
+          child: ExcludeFocus(
+            excluding: !shown,
+            child: Opacity(
+              opacity: shown ? t : 1 - t,
+              child: FractionalTranslation(
+                translation: Offset(side, 0),
+                child: _PaneLevel(level: i, child: page),
+              ),
             ),
           ),
         ),

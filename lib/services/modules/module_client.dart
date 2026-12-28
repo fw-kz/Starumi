@@ -1,85 +1,106 @@
+import 'dart:convert';
+
 import 'package:kazumi/services/modules/module_definition.dart';
+import 'package:kazumi/services/modules/module_engine.dart';
+import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_web.dart';
 import 'package:kazumi/utils/episode_number.dart';
 
-/// A show or a film in the library of a module.
+/// A show or a film that a module has found.
 class ModuleShow {
-  const ModuleShow(this.values, {this.isFilm = false});
+  const ModuleShow({
+    required this.id,
+    required this.title,
+    this.image = '',
+    this.firstYear,
+  });
 
   /// Null for what was stored in a way that can't be read any more.
-  static ModuleShow? fromJson(Object? json) => switch (_stored(json)) {
-        null => null,
-        final values => ModuleShow(values, isFilm: (json! as Map)['film'] == true),
-      };
-
-  /// What the module takes from the answer, by the names it uses.
-  final Map<String, String> values;
-
-  /// A film is one video and has no list of episodes.
-  final bool isFilm;
-
-  String get id => values['id']!;
-
-  /// Lists of files write a folder with a / at its end.
-  String get title =>
-      (values['title'] ?? '').replaceFirst(RegExp(r'/$'), '');
-  String get originalTitle => values['originalTitle'] ?? '';
-
-  /// When it first came out. Libraries write whole dates as well, and folders
-  /// have it in their names.
-  int? get year => int.tryParse(
-      RegExp(r'(?:19|20)\d{2}').firstMatch(values['year'] ?? '')?.group(0) ??
-          RegExp(r'\(((?:19|20)\d{2})\)').firstMatch(title)?.group(1) ??
-          '');
-
-  Map<String, dynamic> toJson() => {
-        'values': values,
-        if (isFilm) 'film': true,
-      };
-}
-
-Map<String, String>? _stored(Object? json) {
-  if (json is! Map || json['values'] is! Map) return null;
-  final values = {
-    for (final MapEntry(:key, :value) in (json['values'] as Map).entries)
-      '$key': '$value',
-  };
-  return (values['id'] ?? '').isEmpty ? null : values;
-}
-
-class ModuleEpisode {
-  const ModuleEpisode(this.values, {required this.number, this.season});
-
-  /// Null for what was stored in a way that can't be read any more.
-  static ModuleEpisode? fromJson(Object? json) => switch (_stored(json)) {
-        final values? when (json! as Map)['number'] is int => ModuleEpisode(
-            values,
-            number: (json as Map)['number'] as int,
-            season: json['season'] is int ? json['season'] as int : null,
+  static ModuleShow? fromJson(Object? json) => switch (json) {
+        {'id': final String id, 'title': final String title} => ModuleShow(
+            id: id,
+            title: title,
+            image: '${json['image'] ?? ''}',
+            firstYear: json['year'] is int ? json['year'] as int : null,
           ),
         _ => null,
       };
 
-  final Map<String, String> values;
+  /// What the module calls it by, usually the address of its page.
+  final String id;
+  final String title;
 
-  /// As the library counts, which may start over with each season or not.
-  final int number;
+  /// The address of its cover.
+  final String image;
 
-  /// Null when the library has no seasons.
-  final int? season;
+  /// When it came out, if the module was asked for that.
+  final int? firstYear;
 
-  String get id => values['id']!;
-  String get title => values['title'] ?? '';
-  DateTime? get aired => DateTime.tryParse(values['aired'] ?? '');
+  /// Many sites put it behind the title when there are two of the same name.
+  int? get year =>
+      firstYear ??
+      int.tryParse(
+          RegExp(r'\(((?:19|20)\d{2})\)').firstMatch(title)?.group(1) ?? '');
+
+  /// Whether it was dubbed. Such a one is usually there beside the original.
+  bool get isDub => _dub.hasMatch(title);
+
+  /// The title without that.
+  String get name => title.replaceFirst(_dub, '').trim();
+  static final _dub = RegExp(
+      r'\s*[\[(]\s*(?:english\s+)?dub(?:bed)?\s*[\])]|\s+dub(?:bed)?\s*$',
+      caseSensitive: false);
+
+  ModuleShow from(int? year) =>
+      ModuleShow(id: id, title: title, image: image, firstYear: year);
 
   Map<String, dynamic> toJson() => {
-        'values': values,
-        'number': number,
-        'season': ?season,
+        'id': id,
+        'title': title,
+        if (image.isNotEmpty) 'image': image,
+        'year': ?firstYear,
       };
 }
 
-/// The subtitles that a library keeps beside a video.
+class ModuleEpisode {
+  const ModuleEpisode({
+    required this.id,
+    required this.number,
+    this.season,
+    this.title = '',
+  });
+
+  /// Null for what was stored in a way that can't be read any more.
+  static ModuleEpisode? fromJson(Object? json) => switch (json) {
+        {'id': final String id, 'number': final int number} => ModuleEpisode(
+            id: id,
+            number: number,
+            season: json['season'] is int ? json['season'] as int : null,
+            title: '${json['title'] ?? ''}',
+          ),
+        _ => null,
+      };
+
+  /// What the module needs to find its video.
+  final String id;
+
+  /// As the site counts, which may start over with each season or not.
+  final int number;
+
+  /// Null when the site has no seasons.
+  final int? season;
+  final String title;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'number': number,
+        'season': ?season,
+        if (title.isNotEmpty) 'title': title,
+      };
+}
+
+/// Subtitles that aren't in the video itself.
 class ModuleSubtitles {
   const ModuleSubtitles({
     required this.address,
@@ -96,342 +117,391 @@ class ModuleSubtitles {
 class ModuleStream {
   const ModuleStream({
     required this.address,
+    this.name = '',
     this.headers = const {},
     this.subtitles = const [],
   });
 
   final Uri address;
 
-  /// What the server wants to see with each request, such as a token.
+  /// Tells it from the others, such as "1080p" or a server. May be empty.
+  final String name;
+
+  /// What the site wants to see with each request for the video.
   final Map<String, String> headers;
   final List<ModuleSubtitles> subtitles;
 }
 
-/// Asks the server of [module] in the way its file describes.
+/// Asks the script of [module], and puts what it says into the words of the
+/// app. Scripts are written by many people, so it takes what it gets as well as
+/// it can.
 class ModuleClient {
-  ModuleClient(
-    this.module, {
-    required ModuleServer server,
-    required this.device,
-    this.account = const {},
-    bool isSigningIn = false,
-  }) : server = server.of(account,
-            timeout: module.timeout, isSigningIn: isSigningIn);
+  ModuleClient(this.module, this._engine, this._site);
 
   final ModuleDefinition module;
-  final ModuleServer server;
+  final ModuleEngine _engine;
+  final ModuleSite _site;
 
-  /// Tells this phone from the others that are signed in to the server.
-  final String device;
+  /// Whether the script is still there to be asked.
+  bool get isRunning => _engine.isRunning;
 
-  /// What was entered to sign in, and what the server gave for it.
-  final Map<String, String> account;
-
-  /// Tries [entered] and returns the account to go on with. A password isn't
-  /// part of it when the server gives something else in its place.
-  Future<Map<String, String>> signIn(Map<String, String> entered) async {
-    final values = <String, String>{};
-    for (final field in module.fields) {
-      var value = entered[field.key] ?? '';
-      if (!field.isSecret) value = value.trim();
-      if (value.isEmpty && field.isRequired) {
-        throw ModuleFailure('Fill in “${field.label}”');
-      }
-      if (field.type == SignInFieldType.url && value.isNotEmpty) {
-        final address = await server.addresses
-            .read(value, until: field.until, trust: server.trust);
-        if (address == null) {
-          throw ModuleFailure('“$value” isn\'t the address of a server');
-        }
-        value = '$address';
-        if (server.trust case final trust? when trust.goesFor(address)) {
-          values.addAll(trust.entry);
-        }
-      }
-      values[field.key] = value;
-    }
-    final request = module.signIn;
-    if (request == null) return values;
-
-    final Object? answer;
-    try {
-      answer = await _ask(request.request, values, headers: const {});
-    } on ModuleFailure catch (failure) {
-      if (!failure.needsSignIn) rethrow;
-      throw const ModuleFailure('The server doesn\'t accept this. Check what '
-          'you entered');
-    }
-    final kept = {
-      for (final MapEntry(:key, :value) in request.keep.entries)
-        key: value.textOf(answer),
-    };
-    if (kept.values.any((value) => value.isEmpty)) {
-      throw const ModuleFailure('The server answered in a way this module '
-          'doesn\'t know. The address may be wrong');
-    }
-    return {
-      for (final MapEntry(:key, :value) in values.entries)
-        if (!module.forSignInOnly.contains(key)) key: value,
-      ...kept,
-    };
+  void close() {
+    _engine.close();
+    _site.close();
   }
 
-  Future<List<ModuleShow>> find(String title, {int? year}) async {
-    final find = module.find;
-    final answer = await _ask(find.request, {
-      ...account,
-      'title': title,
-      'year': year == null ? '' : '$year',
-    });
-    return [
-      for (final item in find.items.listOf(answer))
-        if (find.where?.isMetBy(item) ?? true)
-          if (_valuesOf(item, find.fields) case final values
-              when values['id']!.isNotEmpty && values['title']!.isNotEmpty)
-            ModuleShow(values, isFilm: module.film?.isMetBy(item) ?? false),
-    ];
-  }
-
-  /// The episodes in the order of the library, without those that have no
-  /// number, unless none has one.
-  Future<List<ModuleEpisode>> episodesOf(ModuleShow show) async {
-    final episodes = module.episodes;
-    if (show.isFilm || episodes == null) {
-      return [ModuleEpisode(show.values, number: 1)];
-    }
-    final answer = await _ask(
-        episodes.request, {...account, ..._named('show', show.values)});
-    final found = [
-      for (final item in episodes.items.listOf(answer))
-        if (episodes.where?.isMetBy(item) ?? true)
-          if (_valuesOf(item, episodes.fields) case final values
-              when values['id']!.isNotEmpty)
-            values,
-    ];
-    final numbers = [for (final values in found) _number(values['number'])];
-    final counted = numbers.every((number) => number == null);
-    return [
-      for (final (i, values) in found.indexed)
-        if (counted ? i + 1 : numbers[i] case final number?)
-          ModuleEpisode(values,
-              number: number, season: _number(values['season'])),
-    ];
-  }
-
-  Future<ModuleStream> play(ModuleShow show, ModuleEpisode episode) async {
-    final play = module.play;
-    final values = {
-      ...account,
-      ..._named('show', show.values),
-      ..._named('episode', episode.values),
-    };
-    Object? answer;
-    if (play.request case final request?) {
-      answer = await _ask(request, values);
-      values.addAll(_named('play', _valuesOf(answer, play.keep)));
-    }
-    final address = _addressOf(play.address, values);
-    if (address == null) {
-      throw const ModuleFailure('The server doesn\'t say where the video is',
-          isMissing: true);
-    }
-    await server.check(address);
-    if (!_mayGoTo(address, play.address, values)) {
-      throw const ModuleFailure('The module wants to send your sign-in to '
-          'another server');
-    }
-    // Nobody else gets to see what the module's own server is told.
-    final isOwn = _isOwn(address, values);
-    final ({Uri address, Map<String, String> headers}) video;
-    try {
-      video = await server.locate(address,
-          headers: isOwn ? _headers(module.headers, values) : const {});
-    } on ModuleFailure catch (failure) {
-      if (failure.isMissing) {
-        throw const ModuleFailure('There is no video where the module says '
-            'that it is', isMissing: true);
+  /// Says what is wrong with a script that can't work.
+  void check() {
+    for (final function in const [
+      'searchResults',
+      'extractEpisodes',
+      'extractStreamUrl',
+    ]) {
+      if (!_engine.functions.containsKey(function)) {
+        throw ModuleFailure('The script of the module has no $function');
       }
-      if (isOwn || !failure.isRefusal) rethrow;
-      // It says nothing about the account at the module's own server.
-      throw ModuleFailure('The video is on another server, ${address.host}, '
-          'which doesn\'t let Starumi have it');
     }
-    return ModuleStream(
-      address: video.address,
-      headers: video.headers,
-      subtitles: [
-        if (play.subtitles case final subtitles?)
-          for (final subtitle
-              in _subtitles(subtitles, answer, values, episode.number))
-            // The player asks for them in the same way as for the video.
-            if (video.headers.isEmpty || _isOwn(subtitle.address, values))
-              subtitle,
-      ],
+    if (!_fetchesItself && !module.searchPage.contains('%s')) {
+      throw const ModuleFailure('The file of the module has no '
+          '“searchBaseUrl” with %s for the title');
+    }
+  }
+
+  /// Not every file says so, but the script then shows it.
+  bool get _fetchesItself =>
+      module.fetchesItself ?? _engine.functions['searchResults'] ?? false;
+
+  Future<List<ModuleShow>> find(String title) async {
+    final found = await _call(
+      'searchResults',
+      _fetchesItself
+          ? title
+          : await _page(module.searchPage
+              .replaceAll('%s', Uri.encodeComponent(title))),
     );
+    return [
+      for (final item in _itemsOf(found))
+        if ((_text(item['href']), readable(_text(item['title'])))
+            case (final id, final title)
+            when id.isNotEmpty && title.isNotEmpty)
+          ModuleShow(id: id, title: title, image: _text(item['image'])),
+    ];
   }
 
-  Iterable<ModuleSubtitles> _subtitles(
-    SubtitleList subtitles,
-    Object? answer,
-    Map<String, String> values,
-    int episode,
-  ) sync* {
-    for (final item in subtitles.items.listOf(answer)) {
-      if (!(subtitles.where?.isMetBy(item) ?? true)) continue;
-      final found = _valuesOf(item, subtitles.fields);
-      // A folder has those of all episodes.
-      if (found['number'] case final number? when _number(number) != episode) {
-        continue;
+  /// The year in which [show] came out, or null when the module doesn't know.
+  Future<int?> yearOf(ModuleShow show) async {
+    if (!_engine.functions.containsKey('extractDetails')) return null;
+    final found = await _call(
+        'extractDetails', _fetchesItself ? show.id : await _page(show.id));
+    final aired =
+        _itemsOf(found).map((item) => _text(item['airdate'])).join(' ');
+    return int.tryParse(
+        RegExp(r'\b(?:19|20)\d{2}\b').firstMatch(aired)?.group(0) ?? '');
+  }
+
+  /// The episodes in the order of the site, without those that have no number,
+  /// unless none has one.
+  Future<List<ModuleEpisode>> episodesOf(ModuleShow show) async {
+    final found = await _call(
+        'extractEpisodes', _fetchesItself ? show.id : await _page(show.id));
+    var items = [
+      for (final item in _itemsOf(found))
+        if (_text(item['href']).isNotEmpty) item,
+    ];
+    var numbers = [for (final item in items) _number(item['number'])];
+    if (_isBackwards(numbers)) {
+      items = items.reversed.toList();
+      numbers = numbers.reversed.toList();
+    }
+    // The same number for all of them is as good as none.
+    final isCounted =
+        numbers.length > 1 && numbers.toSet().length == 1 ||
+            numbers.every((number) => number == null || number == 0);
+    final seasons = isCounted ? null : _seasonsOf(items, numbers);
+    return [
+      for (final (i, item) in items.indexed)
+        if (isCounted ? i + 1 : numbers[i] case final number?)
+          ModuleEpisode(
+            id: _text(item['href']),
+            number: number,
+            season: seasons?[i],
+            title: readable(_text(item['title'])),
+          ),
+    ];
+  }
+
+  /// Some sites begin with the newest.
+  static bool _isBackwards(List<int?> numbers) {
+    final known = numbers.nonNulls.toList();
+    for (var i = 1; i < known.length; i++) {
+      if (known[i] >= known[i - 1]) return false;
+    }
+    return known.length > 1;
+  }
+
+  /// Most modules don't speak of seasons, but start over with the numbers.
+  static List<int?>? _seasonsOf(
+      List<Map<String, dynamic>> items, List<int?> numbers) {
+    final named = [for (final item in items) _number(item['season'])];
+    if (named.any((season) => season != null)) return named;
+    var season = 1;
+    int? before;
+    final counted = <int?>[];
+    for (final number in numbers) {
+      if (number != null) {
+        if (before != null && number < before) season++;
+        before = number;
       }
-      final address = _addressOf(
-          subtitles.address, {...values, ..._named('subtitle', found)});
-      if (address == null || !_mayGoTo(address, subtitles.address, values)) {
-        continue;
-      }
-      yield ModuleSubtitles(
-        address: address,
-        label: found['label'] ?? '',
-        language: found['language'] ?? '',
+      counted.add(season);
+    }
+    return season == 1 ? null : counted;
+  }
+
+  /// Where [episode] plays from, in the order of the module.
+  Future<List<ModuleStream>> streamsOf(ModuleEpisode episode) async {
+    final json = _json(await _ask('extractStreamUrl',
+        _fetchesItself ? episode.id : await _page(episode.id)));
+    final streams = json is! Map
+        ? _streamsIn(json)
+        : const ['streams', 'stream', 'streamUrl', 'url']
+            .map((key) => _streamsIn(json[key]))
+            .firstWhere((found) => found.isNotEmpty, orElse: () => const []);
+    if (streams.isEmpty) {
+      throw ModuleFailure(
+        _engine.lacks.isEmpty
+            ? 'The module has found no video for this episode'
+            : 'This module opens its site in a hidden browser, which Starumi '
+                'doesn\'t have',
+        isMissing: true,
       );
     }
+    final shared = [
+      if (json is Map)
+        for (final key in const ['subtitles', 'subtitle', 'allSubtitles'])
+          ..._subtitlesIn(json[key]),
+    ];
+    return [
+      for (final stream in streams)
+        ModuleStream(
+          address: stream.address,
+          name: stream.name,
+          headers: stream.headers.isEmpty
+              ? _usualHeaders
+              : _withBrowser(stream.headers),
+          subtitles: {
+            for (final subtitles in [...stream.subtitles, ...shared])
+              subtitles.address: subtitles,
+          }.values.toList(),
+        ),
+    ];
   }
 
-  bool _isOwn(Uri address, Map<String, String> values) =>
-      address.isScheme('http') || address.isScheme('https')
-          ? address.origin == _base(values).origin
-          : false;
+  /// Whether the video of [stream] is there. Fails when it isn't.
+  Future<void> look(ModuleStream stream) async {
+    final answer = await _site.ask(
+      ModuleRequest(stream.address,
+          headers: {...stream.headers, 'Range': 'bytes=0-0'}),
+      reads: false,
+    );
+    if (answer.status >= 400) {
+      throw ModuleFailure('${stream.address.host} doesn\'t hand out the video '
+          '(${answer.status})');
+    }
+  }
 
-  /// Whether nothing of the sign-in gets to another server with [address]. The
-  /// address of a server isn't a secret.
-  bool _mayGoTo(Uri address, String template, Map<String, String> values) =>
-      _isOwn(address, values) ||
-      const {'http', 'https'}.contains(address.scheme) &&
-          !namesIn(template).any((name) =>
-              account.containsKey(name) &&
-              !module.fields.any((field) =>
-                  field.key == name && field.type == SignInFieldType.url));
+  /// Without any of its own, a video is asked for as if from the page of the
+  /// module's site.
+  Map<String, String> get _usualHeaders => _withBrowser({
+        if (module.site case final site?) ...{
+          'Referer': '${site.origin}/',
+          'Origin': site.origin,
+        },
+      });
 
-  static Map<String, String> _named(
-          String whose, Map<String, String> values) =>
-      {
-        for (final MapEntry(:key, :value) in values.entries)
-          '$whose.$key': value,
+  /// Many sites only hand a video out to the one that asked for its address.
+  static Map<String, String> _withBrowser(Map<String, String> headers) =>
+      headers.keys.any((name) => name.toLowerCase() == 'user-agent')
+          ? headers
+          : {...headers, 'User-Agent': ModuleSite.userAgent};
+
+  static List<ModuleStream> _streamsIn(Object? json) => _named(
+        json,
+        addresses: const ['streamUrl', 'url', 'stream', 'file', 'src'],
+        names: const ['title', 'name', 'label', 'quality', 'server'],
+        make: (address, name, item) => ModuleStream(
+          address: address,
+          name: name,
+          headers: _headersIn(item?['headers']),
+          subtitles: _subtitlesIn(item?['subtitles'] ?? item?['subtitle']),
+        ),
+      );
+
+  static List<ModuleSubtitles> _subtitlesIn(Object? json) => _named(
+        json,
+        addresses: const ['url', 'file', 'src', 'address'],
+        names: const ['label', 'title', 'name', 'lang', 'language'],
+        make: (address, name, item) => ModuleSubtitles(
+          address: address,
+          label: name,
+          language: _text(item?['lang'] ?? item?['language']),
+        ),
+      );
+
+  /// Reads one address, an object with one, or a list of either. In a list of
+  /// text, what isn't an address is the name of the one that follows.
+  static List<T> _named<T>(
+    Object? json, {
+    required List<String> addresses,
+    required List<String> names,
+    required T Function(Uri address, String name, Map? item) make,
+  }) {
+    final found = <T>[];
+    final seen = <Uri>{};
+    var name = '';
+    for (final item in json is List ? json : [json]) {
+      switch (item) {
+        case final Map map:
+          final address = addresses
+              .map((key) => _addressIn(map[key]))
+              .nonNulls
+              .firstOrNull;
+          if (address == null || !seen.add(address)) continue;
+          final called = names
+              .map((key) => _text(map[key]))
+              .firstWhere((text) => text.isNotEmpty, orElse: () => '');
+          found.add(make(address, readable(called), map));
+        case final String text:
+          final address = _addressIn(text);
+          if (address != null) {
+            if (seen.add(address)) found.add(make(address, name, null));
+            name = '';
+          } else {
+            name = readable(text.trim());
+          }
+      }
+    }
+    return found;
+  }
+
+  /// The player also opens files and other things, which are none of a module's
+  /// business.
+  static Uri? _addressIn(Object? json) {
+    if (json is! String) return null;
+    final text = json.trim();
+    final address =
+        Uri.tryParse(text.startsWith('//') ? 'https:$text' : text);
+    return address != null &&
+            address.host.isNotEmpty &&
+            const {'http', 'https'}.contains(address.scheme)
+        ? address
+        : null;
+  }
+
+  static Map<String, String> _headersIn(Object? json) => {
+        if (json is Map)
+          for (final MapEntry(:key, :value) in json.entries)
+            // What HTTP decides itself, and what could end a line early.
+            if (value != null && !_notForPlayer.contains('$key'.toLowerCase()))
+              '$key': '$value'.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), ''),
       };
 
-  static Map<String, String> _valuesOf(
-          Object? item, Map<String, ValuePath> fields) =>
-      {
-        for (final MapEntry(:key, :value) in fields.entries)
-          key: value.textOf(item),
+  static const _notForPlayer = {
+    'host',
+    'connection',
+    'content-length',
+    'accept-encoding',
+    'range',
+  };
+
+  Future<Object?> _call(String function, String word) async =>
+      _json(await _ask(function, word));
+
+  Future<String> _ask(String function, String word) async {
+    try {
+      return await _engine.call(function, [word]);
+    } on ModuleFailure catch (failure) {
+      if (failure.message.contains('_0xB4F2')) {
+        throw const ModuleFailure('This module only runs in the app Sora');
+      }
+      rethrow;
+    }
+  }
+
+  /// The page at [address], for a script that doesn't ask for it itself.
+  Future<String> _page(String address) async {
+    final whole = switch (module.site) {
+      null => Uri.tryParse(address),
+      final site => Uri.tryParse(address) == null
+          ? null
+          : site.resolve(address),
+    };
+    if (whole == null || whole.host.isEmpty) {
+      throw ModuleFailure('“$address” isn\'t an address');
+    }
+    final answer = await _site.ask(ModuleRequest(whole));
+    if (answer.status >= 400) {
+      throw ModuleFailure('${whole.host} refused to answer '
+          '(${answer.status})');
+    }
+    return answer.text();
+  }
+
+  /// What a script says is JSON, or else text.
+  static Object? _json(String text) {
+    try {
+      final json = jsonDecode(text);
+      // It can be text that was put into JSON once more.
+      return json is String && json != text ? _json(json) : json;
+    } on FormatException {
+      return text;
+    }
+  }
+
+  static List<Map<String, dynamic>> _itemsOf(Object? json) => [
+        for (final item in switch (json) {
+          final List list => list,
+          final Map map => [map],
+          _ => const [],
+        })
+          if (item is Map) Map<String, dynamic>.from(item),
+      ];
+
+  static String _text(Object? json) => switch (json) {
+        final String text => text.trim(),
+        final num number => '$number',
+        _ => '',
       };
 
-  /// A number, or what the name of a file says. Half episodes don't count.
-  static int? _number(String? text) {
-    if (text == null || text.isEmpty) return null;
-    final number = num.tryParse(text);
-    if (number == null) return episodeNumberIn(text);
+  /// A number, or what a name says. Half episodes don't count.
+  static int? _number(Object? json) {
+    final number = json is num ? json : num.tryParse(_text(json));
+    if (number == null) {
+      final text = _text(json);
+      return text.isEmpty ? null : episodeNumberIn(text);
+    }
     return number >= 0 && number == number.roundToDouble()
         ? number.toInt()
         : null;
   }
 
-  Future<Object?> _ask(
-    ModuleRequest request,
-    Map<String, String> values, {
-    Map<String, String>? headers,
-  }) {
-    final all = {...values, 'device': device};
-    final path = fillIn(request.path, all, encode: _encodeInPath);
-    final query = {
-      for (final MapEntry(:key, :value) in request.query.entries)
-        if (!_isBlank(value, all))
-          if (fillIn(value, all) case final value when value.isNotEmpty)
-            key: value,
-    };
-    final address = Uri.parse('${_base(all)}$path');
-    return server.ask(
-      query.isEmpty
-          ? address
-          : address.replace(
-              queryParameters: {...address.queryParameters, ...query}),
-      method: request.method,
-      headers: {
-        ..._headers(headers ?? module.headers, all),
-        ..._headers(request.headers, all),
-      },
-      body: request.body == null ? null : fillInBody(request.body, all),
-      form: switch (request.form) {
-        null => null,
-        final form => {
-            for (final MapEntry(:key, :value) in form.entries)
-              key: fillIn(value, all),
-          },
-      },
-    );
-  }
-
-  /// What every address of the module starts with, without a / at its end.
-  Uri _base(Map<String, String> values) {
-    final base = Uri.tryParse(
-        fillIn(module.baseUrl, values).replaceFirst(RegExp(r'/+$'), ''));
-    if (base == null ||
-        base.host.isEmpty ||
-        !const {'http', 'https'}.contains(base.scheme)) {
-      throw const ModuleFailure('Enter the address of the server',
-          needsSignIn: true);
-    }
-    return base;
-  }
-
-  /// What HTTP itself decides, and nobody else.
-  static const _reserved = {
-    'host',
-    'connection',
-    'content-length',
-    'transfer-encoding',
+  static const _signs = {
+    'amp': '&', 'quot': '"', 'apos': '\'', 'lt': '<', 'gt': '>', //
+    'nbsp': ' ', 'ndash': '–', 'mdash': '—', 'hellip': '…', 'rsquo': '’',
+    'lsquo': '‘', 'rdquo': '”', 'ldquo': '“', 'times': '×', 'eacute': 'é',
   };
 
-  static Map<String, String> _headers(
-          Map<String, String> headers, Map<String, String> values) =>
-      {
-        for (final MapEntry(:key, :value) in headers.entries)
-          if (!_reserved.contains(key.toLowerCase()) && !_isBlank(value, values))
-            if (fillIn(value, values).replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '')
-                case final value when value.isNotEmpty)
-              key: value,
-      };
-
-  /// Whether [text] has names in it, but nothing to put in their place.
-  static bool _isBlank(String text, Map<String, String> values) =>
-      namesIn(text).isNotEmpty &&
-      namesIn(text).every((name) => (values[name] ?? '').isEmpty);
-
-  /// Null when something that belongs into the address isn't known.
-  Uri? _addressOf(String template, Map<String, String> values) {
-    final all = {...values, 'device': device};
-    if (namesIn(template).any((name) => (all[name] ?? '').isEmpty)) return null;
-    // A whole address, or the beginning of one, is already the way it has to
-    // be.
-    final first = RegExp(r'^\{([^}]*)\}').firstMatch(template);
-    final start = first == null ? '' : all[first.group(1)!]!;
-    final rest = template.substring(first?.end ?? 0);
-    final mark = rest.indexOf('?');
-    final path = mark < 0 ? rest : rest.substring(0, mark);
-    final query = mark < 0 ? '' : rest.substring(mark);
-    final whole = start +
-        fillIn(path, all, encode: _encodeInPath) +
-        fillIn(query, all, encode: (_, value) => Uri.encodeComponent(value));
-    final address = Uri.tryParse(whole);
-    if (address == null) return null;
-    if (address.hasScheme) return address;
-    if (whole.startsWith('//')) return Uri.tryParse('https:$whole');
-    return Uri.tryParse(
-        '${_base(all)}${whole.startsWith('/') ? '' : '/'}$whole');
-  }
-
-  /// What comes from the server may be a path of several parts. A title with a
-  /// / in it isn't.
-  static String _encodeInPath(String name, String value) => name.contains('.')
-      ? value.split('/').map(Uri.encodeComponent).join('/')
-      : Uri.encodeComponent(value);
+  /// Text that was cut out of a page still has signs such as `&#39;` in it.
+  static String readable(String text) => !text.contains('&')
+      ? text
+      : text.replaceAllMapped(RegExp(r'&(#x?[0-9a-fA-F]+|[a-zA-Z]+);'),
+          (match) {
+          final name = match[1]!;
+          if (!name.startsWith('#')) return _signs[name] ?? match[0]!;
+          final isHex = name[1] == 'x' || name[1] == 'X';
+          final code = int.tryParse(name.substring(isHex ? 2 : 1),
+              radix: isHex ? 16 : 10);
+          return code == null || code < 32 || code > 0x10ffff
+              ? match[0]!
+              : String.fromCharCode(code);
+        });
 }

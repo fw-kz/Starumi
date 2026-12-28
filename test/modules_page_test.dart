@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,39 +9,10 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/modules/modules_module.dart';
-import 'package:kazumi/services/modules/module_server.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import 'support/fake_jellyfin.dart';
 import 'support/fake_modules.dart';
-
-/// Has the files of the guide as well, the way GitHub hands them out.
-class _Server extends LibraryServer {
-  _Server(super.library)
-      : super(
-          addresses: ModuleAddresses(
-              lookUp: (_) async => [InternetAddress('203.0.113.1')]),
-        );
-
-  final files = {
-    for (final name in ['jellyfin', 'folder', 'repository'])
-      'https://example.com/$name.json': exampleModule(name),
-  };
-
-  @override
-  Future<List<int>> fetch(
-    Uri address, {
-    String method = 'GET',
-    Map<String, String> headers = const {},
-    Object? body,
-    Map<String, String>? form,
-  }) async {
-    final file = files['$address'];
-    if (file == null) throw const ModuleFailure('Not there', isMissing: true);
-    return utf8.encode(jsonEncode(file));
-  }
-}
 
 class _Paths extends PathProviderPlatform {
   _Paths(this.root);
@@ -55,10 +25,8 @@ class _Paths extends PathProviderPlatform {
 
 void main() {
   late Directory root;
-  late FakeStore store;
-  late FakeAccounts accounts;
-  late JellyfinLibrary library;
-  late _Server server;
+  late FakeSite site;
+  late FakeServer server;
   late ModulesController modules;
 
   // The pages wear the accent colour from the settings.
@@ -75,14 +43,27 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  setUp(() async {
+  setUp(() {
+    server = FakeServer()
+      ..add(moduleFile('One'))
+      ..add(moduleFile('Two', more: {'language': '', 'quality': null}))
+      ..files['https://example.com/list.json'] = {
+        'name': 'Good ones',
+        'author': 'Somebody',
+        'modules': [
+          {'name': 'One', 'description': 'In English', 'url': 'One.json'},
+          {'name': 'Gone', 'url': 'Gone.json'},
+          {'name': 'Two', 'url': 'Two.json'},
+        ],
+      };
     modules = ModulesController(
-      store: store = FakeStore(),
-      accounts: accounts = FakeAccounts(),
-      server: server = _Server(library = JellyfinLibrary()),
+      store: FakeStore(),
+      server: server,
+      startScript:
+          FakeSites({'One': site = FakeSite(), 'Two': FakeSite()}).start,
+      rest: Duration.zero,
       detailsOf: (_, {total}) async => const [],
     );
-    await modules.init();
   });
 
   Future<void> open(WidgetTester tester) async {
@@ -135,98 +116,79 @@ void main() {
     await tap(tester, 'Continue');
   }
 
-  Future<void> signIn(WidgetTester tester, {required String password}) async {
-    for (final (i, text) in [
-      'https://jellyfin.example/web/#/home',
-      'kaito',
-      password,
-    ].indexed) {
-      await tester.enterText(find.byType(TextField).at(i), text);
-    }
-    await tester.pumpAndSettle();
-    await tap(tester, 'Sign in');
-  }
-
-  testWidgets('a module is looked at, signed in to and added', (tester) async {
+  testWidgets('a module is looked at and added', (tester) async {
     await open(tester);
     expect(find.text('No modules yet'), findsOneWidget);
     await openLink(tester, 'example.com/nothing.json');
     expect(find.text('There is nothing at this address'), findsOneWidget);
 
-    await tester.enterText(
-        find.byType(TextField), 'https://example.com/jellyfin.json');
+    // The link that opens it in another app will do as well.
+    await tester.enterText(find.byType(TextField),
+        'sora://module?url=https://example.com/One.json');
     await tester.pumpAndSettle();
     await tap(tester, 'Continue');
-    expect(find.text('Your own Jellyfin server'), findsOneWidget);
-    expect(find.text('Server, Username, Password'), findsOneWidget);
+    for (final fact in [
+      'site.example', 'English (SUB)', '1080p', 'Somebody', '1.0', //
+    ]) {
+      expect(find.text(fact), findsOneWidget, reason: fact);
+    }
+    expect(find.textContaining('A module is a small program'), findsOneWidget);
     // Nothing is added before somebody has said yes to all of it.
     expect(modules.modules, isEmpty);
 
-    await tap(tester, 'Continue');
-    await signIn(tester, password: 'wrong');
-    expect(find.textContaining('doesn\'t accept this'), findsOneWidget);
-    expect(modules.modules, isEmpty);
-
-    await signIn(tester, password: 'pass word');
-    expect(modules.modules.single.isReady, isTrue);
+    await tap(tester, 'Add module');
+    expect(modules.modules.single.name, 'One');
     expect(find.text('No modules yet'), findsNothing);
     expect(find.text('On'), findsOneWidget);
-    expect(store.text, isNot(contains('secret-token')));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    // The same once more takes its place.
+    await openLink(tester, 'https://example.com/One.json');
+    await tap(tester, 'Replace module');
+    expect(modules.modules, hasLength(1));
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
-  testWidgets('people decide about a server that isn\'t safe', (tester) async {
-    server.doubt = const ModuleDoubt('jellyfin.example doesn\'t use https',
-        'jellyfin.example', ModuleTrust.plain('jellyfin.example:80'));
+  testWidgets('something else isn\'t taken for a module', (tester) async {
+    server
+      ..files['https://example.com/other.json'] = {'type': 'something'}
+      ..add(moduleFile('Broken'));
     await open(tester);
-    await openLink(tester, 'https://example.com/jellyfin.json');
-    await tap(tester, 'Continue');
-    await signIn(tester, password: 'pass word');
-    expect(find.text('Connect without encryption?'), findsOneWidget);
-    await tap(tester, 'Cancel');
-    expect(find.text('jellyfin.example doesn\'t use https'), findsOneWidget);
+    await openLink(tester, 'https://example.com/other.json');
+    expect(find.text('This isn\'t a module for Starumi'), findsOneWidget);
+    for (final (text, problem) in [
+      ('what is this', 'starts with https://'),
+      ('https://example.com/Broken.json', 'can\'t be run'),
+    ]) {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Continue');
+      expect(find.textContaining(problem), findsOneWidget);
+    }
     expect(modules.modules, isEmpty);
-
-    await tap(tester, 'Sign in');
-    await tap(tester, 'Connect');
-    expect(modules.modules.single.isReady, isTrue);
-    await tester.pumpAndSettle(const Duration(seconds: 5));
-    await tap(tester, 'Jellyfin');
-    expect(find.textContaining('isn\'t encrypted'), findsOneWidget);
-    // It isn't asked again.
-    await tap(tester, 'Test it');
-    expect(find.textContaining('It works'), findsOneWidget);
   });
 
-  testWidgets('the page of a module tests, signs in and deletes it',
+  testWidgets('the page of a module tests, updates and deletes it',
       (tester) async {
+    await modules.add(foundModule('One'));
+    server.add(moduleFile('One', version: '1.1'));
     await open(tester);
-    await openLink(tester, 'https://example.com/jellyfin.json');
-    await tap(tester, 'Continue');
-    await signIn(tester, password: 'pass word');
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    expect(find.text('Update'), findsOneWidget);
+    await tap(tester, 'One');
+    expect(find.text('site.example'), findsOneWidget);
+    expect(find.text('example.com'), findsOneWidget);
+    await tap(tester, 'Update to 1.1');
+    expect(find.text('1.1'), findsOneWidget);
+    expect(find.textContaining('Update to'), findsNothing);
 
-    await tap(tester, 'Jellyfin');
-    expect(find.text('jellyfin.example'), findsOneWidget);
-    expect(find.textContaining('Keychain'), findsNothing);
     await tap(tester, 'Test it');
-    expect(find.textContaining('It works, and has 4 episodes'), findsOneWidget);
+    expect(find.textContaining('It works, and has 3 episodes'), findsOneWidget);
+    site.isOff = true;
+    await tap(tester, 'Test it');
+    expect(find.text('It finds no shows. The site is off.'), findsOneWidget);
 
-    library.token = 'another';
-    await tap(tester, 'Test it');
-    expect(find.textContaining('doesn\'t know this iPhone any more'),
-        findsOneWidget);
-    expect(find.text('Test it'), findsNothing);
-    // The Keychain may refuse to save it, which doesn't keep it from working.
-    accounts.isBroken = true;
-    await tap(tester, 'Sign in again');
-    // All but the password is still there.
-    await tester.enterText(find.byType(TextField).at(2), 'pass word');
-    await tester.pumpAndSettle();
-    await tap(tester, 'Sign in');
-    await tap(tester, 'Test it');
-    expect(find.textContaining('It works'), findsOneWidget);
-    expect(find.textContaining('Keychain'), findsOneWidget);
+    await tap(tester, 'Use this module');
+    expect(modules.canPlay, isFalse);
 
     await tap(tester, 'Delete module');
     await tap(tester, 'Cancel');
@@ -234,23 +196,33 @@ void main() {
     await tap(tester, 'Delete module');
     await tap(tester, 'Delete');
     expect(modules.modules, isEmpty);
-    expect(accounts.values, isEmpty);
     expect(find.text('No modules yet'), findsOneWidget);
+  });
+
+  testWidgets('a module can say less about itself', (tester) async {
+    await modules.add(foundModule('Two'));
+    server.add(moduleFile('Two', more: {'language': '', 'quality': null}));
+    await open(tester);
+    await openLink(tester, 'https://example.com/Two.json');
+    expect(find.text('Language'), findsNothing);
+    expect(find.text('Quality'), findsNothing);
+    expect(find.text('Made by'), findsOneWidget);
   });
 
   testWidgets('a list of modules leads to each of them', (tester) async {
     await open(tester);
-    await openLink(tester, 'https://example.com/repository.json');
-    expect(find.text('Kept by Starumi.'), findsOneWidget);
-    await tap(tester, 'Folder on a computer');
-    expect(find.text('Your own computer'), findsOneWidget);
+    await openLink(tester, 'https://example.com/list.json');
+    expect(find.text('Kept by Somebody.'), findsOneWidget);
+    expect(find.text('In English'), findsOneWidget);
+    await tap(tester, 'Two');
+    expect(find.text('Add module'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Close').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Lists of modules'), findsOneWidget);
-    await tap(tester, 'Starumi examples');
+    await tap(tester, 'Good ones');
     // One of the files has gone.
-    await tap(tester, 'Emby');
+    await tap(tester, 'Gone');
     expect(find.text('There is nothing at this address'), findsOneWidget);
     await tap(tester, 'Remove this list');
     expect(modules.repositories, isEmpty);
@@ -259,32 +231,16 @@ void main() {
 
   testWidgets('all of a list can be added at once', (tester) async {
     await open(tester);
-    await openLink(tester, 'https://example.com/repository.json');
+    await openLink(tester, 'https://example.com/list.json');
     await tap(tester, 'Add all');
     // One of the files has gone, which leaves nothing for the button to do.
-    expect(find.text('Couldn\'t add Emby. There is nothing at this address'),
+    expect(find.text('Couldn\'t add Gone. There is nothing at this address'),
         findsOneWidget);
     expect(find.text('Added'), findsNWidgets(2));
     expect(find.text('Add all'), findsNothing);
-    expect(modules.modules.map((module) => module.name),
-        ['Jellyfin', 'Folder on a computer']);
-    expect(accounts.values, isEmpty);
-
-    // Each asks to sign in on its own page.
+    expect(modules.modules.map((module) => module.name), ['One', 'Two']);
     await tester.tap(find.bySemanticsLabel('Close').last);
     await tester.pumpAndSettle();
-    expect(find.text('Sign in'), findsNWidgets(2));
-  });
-
-  testWidgets('something else isn\'t taken for a module', (tester) async {
-    server.files['https://example.com/other.json'] = {'type': 'something'};
-    await open(tester);
-    await openLink(tester, 'https://example.com/other.json');
-    expect(find.text('This isn\'t a module for Starumi'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'what is this');
-    await tester.pumpAndSettle();
-    await tap(tester, 'Continue');
-    expect(find.textContaining('starts with https://'), findsOneWidget);
-    expect(modules.modules, isEmpty);
+    expect(find.text('On'), findsNWidgets(2));
   });
 }

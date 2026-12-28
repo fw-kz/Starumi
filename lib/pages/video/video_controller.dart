@@ -11,7 +11,7 @@ import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/modules/module_client.dart' show ModuleStream;
-import 'package:kazumi/services/modules/module_server.dart' show ModuleFailure;
+import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/modules/bangumi/episode_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/comments/comment_response.dart';
@@ -65,6 +65,10 @@ abstract class _VideoPageController with Store implements Disposable {
 
   int get playbackEpisode => playingEpisode ?? selectedEpisode;
 
+  /// What a module has found for the episode. Null for a video of one's own.
+  @readonly
+  ModuleVideo? _moduleVideo;
+
   final fullscreen = VideoFullscreenController(
     applyFullscreen: DisplayModeService.applyVideoFullscreen,
   );
@@ -109,9 +113,6 @@ abstract class _VideoPageController with Store implements Disposable {
 
   bool canPlay(int episode) =>
       episodes.any((other) => other.number == episode);
-
-  /// The module that has forgotten who is signed in, if one has.
-  AddedModule? get signedOut => modulesController.signedOut;
 
   /// What [episode] is called. Empty when nobody has named it.
   String nameOf(int episode) {
@@ -175,6 +176,7 @@ abstract class _VideoPageController with Store implements Disposable {
     }
     _loading = true;
     _errorMessage = null;
+    _moduleVideo = null;
   }
 
   @action
@@ -217,15 +219,12 @@ abstract class _VideoPageController with Store implements Disposable {
       );
     } else if (modulesController.canPlay) {
       try {
-        final stream = await modulesController.play(bangumiItem, episode);
+        final found = await modulesController.play(bangumiItem, episode);
         if (session.isStale) return;
         KazumiLogger().i('VideoPageController: changed to episode $episode, '
-            'from ${stream.address.host}');
-        playback = _playbackOf(
-          episode,
-          address: '${stream.address}',
-          stream: stream,
-        );
+            'from ${found.stream.address.host}');
+        runInAction(() => _moduleVideo = found);
+        playback = _streamOf(episode, found.stream);
       } on ModuleFailure catch (failure) {
         if (session.isActive) _failLoading(failure.message);
         return;
@@ -234,15 +233,58 @@ abstract class _VideoPageController with Store implements Disposable {
       _failLoading('Episode $episode has no video yet');
       return;
     }
-    _finishLoading();
+    await _open(playback, session, playerController);
+  }
 
+  /// Goes on with another [stream] of the same episode, and uses the ones like
+  /// it from now on.
+  Future<void> changeStream(
+    ModuleStream stream, {
+    required PlayerController playerController,
+  }) async {
+    final found = _moduleVideo;
+    if (found == null) return;
+    final playback = playerController.playback;
+    final position = playback.playerPosition.inSeconds;
+    // One that couldn't be opened never got to where it should have begun.
+    final offset = position > 0 ? position : playback.startOffset;
+    final episode = selectedEpisode;
+    final session = _playbackSessions.begin();
+    runInAction(() {
+      _beginEpisodeSwitch(episode);
+      _moduleVideo = ModuleVideo(found.module, found.streams, stream);
+    });
+    KazumiLogger().i('VideoPageController: changed to another stream, '
+        'from ${stream.address.host}');
+    unawaited(modulesController.prefer(found.module, stream));
+    await playerController.stop();
+    if (session.isStale) return;
+    await _open(_streamOf(episode, stream, offset: offset), session,
+        playerController);
+  }
+
+  Future<void> _open(
+    PlaybackInitParams playback,
+    AsyncSession session,
+    PlayerController playerController,
+  ) async {
+    _finishLoading();
     final initialized = await playerController.init(playback);
     if (session.isActive && initialized) {
-      playingEpisode = episode;
+      playingEpisode = playback.episode;
     } else if (session.isActive) {
       _playbackSessions.cancel();
     }
   }
+
+  PlaybackInitParams _streamOf(int episode, ModuleStream stream,
+          {int? offset}) =>
+      _playbackOf(
+        episode,
+        address: '${stream.address}',
+        stream: stream,
+        offset: offset,
+      );
 
   PlaybackInitParams _playbackOf(
     int episode, {
@@ -250,6 +292,7 @@ abstract class _VideoPageController with Store implements Disposable {
     bool isFile = false,
     String? subtitleFolder,
     ModuleStream? stream,
+    int? offset,
   }) =>
       PlaybackInitParams(
         videoUrl: address,
@@ -258,7 +301,7 @@ abstract class _VideoPageController with Store implements Disposable {
         headers: stream?.headers ?? const {},
         subtitles: stream?.subtitles ?? const [],
         subtitleFolder: subtitleFolder,
-        offset: _offsetOf(episode),
+        offset: offset ?? _offsetOf(episode),
         bangumiId: bangumiItem.id,
         bangumiName: title,
         episode: episode,

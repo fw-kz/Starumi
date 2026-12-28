@@ -8,12 +8,10 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
-import 'package:kazumi/pages/modules/add_module_sheet.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
-import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_failure.dart';
 
-/// One module: whether it is used, who is signed in and whether it works.
+/// One module: whether it is used, whether it works and where it is from.
 class ModulePage extends StatefulWidget {
   const ModulePage({
     super.key,
@@ -56,18 +54,13 @@ class _ModulePageState extends State<ModulePage> {
     });
   }
 
-  Future<void> _signIn(AddedModule module) async {
-    await showModuleSignIn(context, _controller, module);
-    if (mounted) setState(() => _result = null);
-  }
-
   Future<void> _delete(AddedModule module) async {
     final sure = await KazumiDialog.show<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Delete ${module.name}?'),
-        content: const Text('Starumi forgets the module and how you signed in. '
-            'The videos stay where they are.'),
+        content: const Text('Shows that play from it need another module. How '
+            'far you have watched them stays.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -121,12 +114,8 @@ class _ModulePageState extends State<ModulePage> {
                         trailing: const SettingsChevron(),
                       ),
                   ],
-                  bottomInfo: module.definition.description.isEmpty
-                      ? null
-                      : Text(module.definition.description),
                 ),
-                if (module.definition.needsSignIn) _account(module),
-                if (!module.needsSignIn) _testSection(context, module),
+                _testSection(context, module),
                 _about(module),
                 SettingsSection(
                   tiles: [
@@ -142,45 +131,6 @@ class _ModulePageState extends State<ModulePage> {
           );
         },
       );
-
-  Widget _account(AddedModule module) {
-    final account = module.account;
-    return SettingsSection(
-      title: const Text('Account'),
-      tiles: [
-        if (account != null)
-          for (final field in module.definition.fields)
-            if (!field.isSecret && (account[field.key] ?? '').isNotEmpty)
-              SettingsTile<void>(
-                title: Text(field.label),
-                value: Text(field.type == SignInFieldType.url
-                    ? account[field.key]!.replaceFirst('https://', '')
-                    : account[field.key]!),
-              ),
-        SettingsTile<void>(
-          title: Text(account == null ? 'Sign in' : 'Sign in again'),
-          trailing: const SettingsChevron(),
-          onPressed: (_) => unawaited(_signIn(module)),
-        ),
-        if (account != null)
-          SettingsTile<void>(
-            title: const Text('Sign out'),
-            onPressed: (_) => unawaited(_controller.signOut(module)),
-          ),
-      ],
-      bottomInfo: switch (ModuleTrust.of(account ?? const {})) {
-        _ when module.isExpired =>
-          const Text('The server doesn\'t know this iPhone any more.'),
-        _ when account != null && !module.isKept =>
-          const Text('The Keychain of this iPhone couldn\'t save this, so '
-              'you have to sign in again when Starumi opens the next time.'),
-        final trust? when trust.isPlain =>
-          const Text('The connection to this server isn\'t encrypted.'),
-        _? => const Text('You trust the certificate of this server.'),
-        null => null,
-      },
-    );
-  }
 
   Widget _testSection(BuildContext context, AddedModule module) =>
       SettingsSection(
@@ -216,18 +166,16 @@ class _ModulePageState extends State<ModulePage> {
   Widget _about(AddedModule module) => SettingsSection(
         title: const Text('About'),
         tiles: [
-          SettingsTile<void>(
-            title: const Text('Made by'),
-            value: Text(module.definition.author),
-          ),
-          SettingsTile<void>(
-            title: const Text('Version'),
-            value: Text(module.definition.version),
-          ),
-          SettingsTile<void>(
-            title: const Text('Added from'),
-            value: Text(module.link?.host ?? 'A file'),
-          ),
+          for (final (title, value) in [
+            ('Plays from', module.definition.site?.host ?? ''),
+            ('Language', module.definition.language),
+            ('Quality', module.definition.quality),
+            ('Made by', module.definition.author),
+            ('Version', module.definition.version),
+            ('Added from', module.link?.host ?? 'A file'),
+          ])
+            if (value.isNotEmpty)
+              SettingsTile<void>(title: Text(title), value: Text(value)),
         ],
       );
 }

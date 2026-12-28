@@ -10,11 +10,12 @@ import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_panel_controller.dart';
 import 'package:kazumi/pages/player/pane/episodes_pane.dart';
 import 'package:kazumi/pages/player/pane/player_pane_host.dart';
+import 'package:kazumi/pages/player/pane/stream_pane.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/videos/playable_episode.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
-import 'package:kazumi/services/modules/module_definition.dart';
+import 'package:kazumi/services/modules/module_client.dart';
 import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -141,6 +142,39 @@ void main() {
     });
   });
 
+  /// As it is after somebody has added it.
+  AddedModule added(String name) {
+    final found = foundModule(name);
+    return AddedModule(found.module, found.script);
+  }
+
+  testWidgets('the streams of a module are there to choose from',
+      (tester) async {
+    final streams = [
+      for (final name in ['SUB 1080p', '', 'DUB'])
+        ModuleStream(address: Uri.parse('https://a.example/$name'), name: name),
+    ];
+    final chosen = <Object>[];
+    await _pump(
+      tester,
+      PaneNavigator(
+        onClose: () => chosen.add('closed'),
+        child: StreamPane(
+          video: ModuleVideo(added('Site'), streams, streams.first),
+          onChosen: chosen.add,
+        ),
+      ),
+    );
+    expect(find.text('Site'), findsOneWidget);
+    expect(find.text('Stream 2'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('SUB 1080p')),
+      isSemantics(isSelected: true),
+    );
+    await tester.tap(find.text('DUB'));
+    expect(chosen, ['closed', streams.last]);
+  });
+
   group('the episodes', () {
     PlayableEpisode video(int episode,
             {int status = DownloadStatus.completed}) =>
@@ -212,14 +246,12 @@ void main() {
           video(3),
           video(7, status: DownloadStatus.linked),
           video(12, status: DownloadStatus.downloading),
-          PlayableEpisode(13,
-              module: AddedModule(
-                  ModuleDefinition.read(exampleModule('jellyfin')))),
+          PlayableEpisode(13, module: added('Site')),
         ],
         playing: 7,
       );
       expect(find.text('4 videos'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Plays from Jellyfin')),
+      expect(find.bySemanticsLabel(RegExp('Plays from Site')),
           findsOneWidget);
       expect(find.text('Episode 4'), findsNothing);
       expect(find.text('40%'), findsOneWidget);

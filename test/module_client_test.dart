@@ -1,602 +1,451 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/services/modules/module_client.dart';
 import 'package:kazumi/services/modules/module_definition.dart';
+import 'package:kazumi/services/modules/module_engine.dart';
+import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/services/modules/module_server.dart';
+import 'package:kazumi/services/modules/module_web.dart';
 
-import 'support/fake_jellyfin.dart';
-import 'support/own_certificates.dart';
+import 'support/fake_modules.dart';
 
-/// Takes every server for one somewhere in the internet.
-class _Away extends ModuleAddresses {
-  const _Away();
+/// Says whatever a test wants a script to say.
+class _Script implements ModuleEngine {
+  _Script(this.says, {this.isAsync = true});
+
+  /// By the function. Text is said as it is, and the rest as JSON.
+  final Map<String, Object?> says;
+  final bool isAsync;
+  final asked = <String>[];
 
   @override
-  Future<bool> isAtHome(String host) async => false;
+  Map<String, bool> get functions =>
+      {for (final name in says.keys) name: isAsync};
+
+  @override
+  final lacks = <String>{};
+
+  @override
+  bool get isRunning => true;
+
+  @override
+  Future<String> call(String function, List<Object?> words) async {
+    asked.add('${words.single}');
+    return switch (says[function]) {
+      final Exception problem => throw problem,
+      final String text => text,
+      final json => jsonEncode(json),
+    };
+  }
+
+  @override
+  void close() {}
 }
 
-ModuleDefinition example(String name) => ModuleDefinition.read(
-    jsonDecode(File('docs/modules/$name.json').readAsStringSync()));
+/// Answers with the address that was asked for.
+class _Web extends ModuleSite {
+  _Web() : super(const ModuleServer(), isAtHome: false);
+
+  int status = 200;
+  final asked = <ModuleRequest>[];
+
+  @override
+  Future<ModuleAnswer> ask(ModuleRequest request, {bool reads = true}) async {
+    asked.add(request);
+    return ModuleAnswer(
+      status: status,
+      address: request.address,
+      headers: const {},
+      bytes: utf8.encode('page of ${request.address}'),
+    );
+  }
+}
 
 void main() {
-  late FakeJellyfin jellyfin;
-  final module = example('jellyfin');
+  late _Web web;
+  setUp(() => web = _Web());
 
-  setUp(() async => jellyfin = await FakeJellyfin.start());
-  tearDown(() => jellyfin.stop());
-
-  ModuleClient client({
-    Map<String, String> account = const {},
-    Duration timeout = const Duration(seconds: 5),
-    int maxBytes = 1024 * 1024,
-    ModuleDefinition? of,
-    ModuleAddresses addresses = const ModuleAddresses(),
-    bool isSigningIn = false,
-  }) =>
+  ModuleClient client(_Script script, {Map<String, Object?> more = const {}}) =>
       ModuleClient(
-        of ?? module,
-        server: ModuleServer(
-          addresses: addresses,
-          createClient: HttpClient.new,
-          timeout: timeout,
-          maxBytes: maxBytes,
-        ),
-        device: 'phone 1',
-        account: account,
-        isSigningIn: isSigningIn,
+        ModuleDefinition.read(moduleFile('Test', more: more),
+            address: Uri.parse('https://example.com/test.json')),
+        script,
+        web,
       );
 
-  Future<Map<String, String>> signIn({String password = 'pass word'}) =>
-      client().signIn({
-        // The way it stands in the address bar of a browser.
-        'server': '${jellyfin.address}/web/#/home.html',
-        'username': ' kaito ',
-        'password': password,
-      });
+  ModuleClient saying(String function, Object? json) =>
+      client(_Script({function: json}));
 
-  Matcher fails(Object message, {bool needsSignIn = false}) => throwsA(
-        isA<ModuleFailure>()
-            .having((failure) => failure.message, 'message', message)
-            .having((failure) => failure.needsSignIn, 'needsSignIn',
-                needsSignIn),
-      );
+  Matcher fails(Object message, {bool? isMissing}) {
+    final failure = isA<ModuleFailure>()
+        .having((failure) => failure.message, 'message', message);
+    return throwsA(isMissing == null
+        ? failure
+        : failure.having(
+            (failure) => failure.isMissing, 'isMissing', isMissing));
+  }
 
-  test('signs in and keeps what the server gives, not the password', () async {
-    final account = await signIn();
-    expect(account, {
-      'server': jellyfin.address,
-      'username': 'kaito',
-      'token': 'secret-token',
-      'userId': 'u1',
-    });
-    expect(jellyfin.headers['authorization'], contains('DeviceId="phone 1"'));
-    expect(jellyfin.headers['content-type'], startsWith('application/json'));
-  });
+  const show = ModuleShow(id: '/show', title: 'Show');
+  const episode = ModuleEpisode(id: '/episode', number: 1);
 
-  test('says when something is missing or wrong', () async {
-    await expectLater(client().signIn({'server': jellyfin.address}),
-        fails('Fill in “Username”'));
-    await expectLater(client().signIn({'server': 'my server', 'username': 'a'}),
-        fails(contains('isn\'t the address of a server')));
-    await expectLater(signIn(password: 'wrong'),
-        fails(contains('doesn\'t accept this')));
-  });
-
-  test('finds shows, their episodes and the videos', () async {
-    final asked = client(account: await signIn());
-
-    final shows = await asked.find('Frieren: Beyond Journey\'s End');
-    expect(shows.single.title, 'Frieren: Beyond Journey\'s End');
-    expect((shows.single.year, shows.single.isFilm), (2023, false));
-    // Everything arrives the way it was sent.
-    expect(jellyfin.asked.last.queryParameters['searchTerm'],
-        'Frieren: Beyond Journey\'s End');
-
-    final episodes = await asked.episodesOf(shows.single);
-    expect(episodes.map((e) => (e.season, e.number, e.title)), [
-      (0, 1, 'Recap'),
-      (1, 1, 'Part 1'),
-      (1, 2, 'Part 2'),
-      (1, 3, 'Part 3'),
-    ]);
-    expect(episodes[1].aired, DateTime.utc(2023, 9, 28));
-
-    final stream = await asked.play(shows.single, episodes[1]);
-    expect(
-      '${stream.address}',
-      '${jellyfin.address}/Videos/e1/stream?static=true'
-      '&mediaSourceId=source%20of%20e1',
-    );
-    expect(stream.headers['Authorization'], contains('Token="secret-token"'));
-    final subtitles = stream.subtitles.single;
-    expect('${subtitles.address}',
-        '${jellyfin.address}/Videos/e1/source%20of%20e1/Subtitles/2/Stream.ass');
-    expect((subtitles.label, subtitles.language),
-        ('English - ASS - External', 'eng'));
-
-    // Without a title, a server shows what it has.
-    expect(await asked.find(''), hasLength(2));
-  });
-
-  test('speaks to Emby as well', () async {
-    final emby = example('emby');
-    final account = await client(of: emby).signIn({
-      'server': '${jellyfin.address}/web/index.html#!/home',
-      'username': 'kaito',
-      'password': 'pass word',
-    });
-    expect(account.keys, ['server', 'username', 'token', 'userId']);
-    final asked = client(of: emby, account: account);
-
-    final show = (await asked.find('Frieren')).single;
-    // Emby lists the episodes it has no video of, too.
-    final episodes = await asked.episodesOf(show);
-    expect(episodes.map((e) => e.id), ['e0', 'e1', 'e2', 'e3']);
-
-    final stream = await asked.play(show, episodes[1]);
-    expect(stream.address.path, '/Videos/e1/stream');
-    expect(stream.address.queryParameters,
-        {'Static': 'true', 'MediaSourceId': 'source of e1'});
-    expect(stream.headers['Authorization'], contains('Token="secret-token"'));
-    expect(stream.subtitles.single.address.path,
-        '/Videos/e1/source%20of%20e1/Subtitles/2/Stream.ass');
-  });
-
-  test('a film is its only episode', () async {
-    final asked = client(account: await signIn());
-    final film = (await asked.find('Your Name')).single;
-    expect(film.isFilm, isTrue);
-    final before = jellyfin.asked.length;
-    final episode = (await asked.episodesOf(film)).single;
-    expect(jellyfin.asked.length, before);
-    expect((episode.number, episode.season), (1, null));
-    expect('${(await asked.play(film, episode)).address}',
-        contains('/Videos/f1/stream'));
-  });
-
-  test('asks to sign in again when the server has forgotten the phone',
-      () async {
-    final asked = client(account: await signIn());
-    jellyfin.token = 'another';
-    await expectLater(
-        asked.find('a'), fails('The server has signed you out', needsSignIn: true));
-  });
-
-  test('has words for whatever goes wrong', () async {
-    final asked = client(
-      account: await signIn(),
-      timeout: const Duration(milliseconds: 300),
-      maxBytes: 1000,
-    );
-    void answer(int status, String text) => jellyfin.instead = (request) {
-          request.response
-            ..statusCode = status
-            ..write(text)
-            ..close();
-        };
-
-    answer(200, '<html>');
-    await expectLater(asked.find('a'), fails(contains('can\'t be read')));
-    answer(200, '{"Items": "none"}');
-    expect(await asked.find('a'), isEmpty);
-    answer(200, '"${'a' * 2000}"');
-    await expectLater(asked.find('a'), fails(contains('too long')));
-    answer(500, '');
-    await expectLater(asked.find('a'), fails(contains('(500)')));
-    answer(404, '');
-    await expectLater(asked.find('a'), fails(contains('may be wrong')));
-    jellyfin.instead = (_) {};
-    await expectLater(asked.find('a'), fails(contains('too long to answer')));
-    await jellyfin.stop();
-    await expectLater(asked.find('a'), fails(contains('doesn\'t answer')));
-  });
-
-  group('a server that sends the app on', () {
-    test('gets a sign-in at its new place', () async {
-      jellyfin.instead = (request) {
-        jellyfin.instead = null;
-        request.response
-          ..statusCode = HttpStatus.movedPermanently
-          ..headers.set('location', '/Users/AuthenticateByName')
-          ..close();
-      };
-      expect(await signIn(), containsPair('token', 'secret-token'));
-    });
-
-    test('elsewhere gets neither a password nor a token there', () async {
-      final account = await signIn();
-      final other = await FakeJellyfin.start();
-      addTearDown(other.stop);
-      final elsewhere = 'http://localhost:${Uri.parse(other.address).port}';
-      void sendOn(HttpRequest request) => request.response
-        ..statusCode = HttpStatus.temporaryRedirect
-        ..headers.set('location', '$elsewhere${request.uri}')
-        ..close();
-
-      jellyfin.instead = sendOn;
-      await expectLater(signIn(), fails(contains('moved to localhost')));
-      expect(other.asked, isEmpty);
-
-      await expectLater(client(account: account).find('a'),
-          fails('The server has signed you out', needsSignIn: true));
-      expect(other.asked, hasLength(1));
-      expect(other.headers, isNot(contains('authorization')));
-    });
-
-    test('to a video elsewhere keeps the token to itself', () async {
-      final other = await FakeJellyfin.start();
-      addTearDown(other.stop);
-      other.instead = (request) => request.response
-        ..write('a video')
-        ..close();
-      final elsewhere = 'http://localhost:${Uri.parse(other.address).port}';
-      final asked = client(account: await signIn());
-      const film = ModuleShow({'id': 'f1', 'title': 'Film'}, isFilm: true);
-      Future<ModuleStream> play(String leadsTo) {
-        jellyfin.instead = (request) {
-          if (request.uri.path != '/Videos/f1/stream') {
-            unawaited(jellyfin.respond(request));
-            return;
-          }
-          request.response
-            ..statusCode = HttpStatus.found
-            ..headers.set('location', leadsTo)
-            ..close();
-        };
-        return asked.play(film, ModuleEpisode(film.values, number: 1));
-      }
-
-      // The player would send the token along if it had to follow.
-      final stream = await play('$elsewhere/1.mkv?a=b');
-      expect('${stream.address}', '$elsewhere/1.mkv?a=b');
-      expect(stream.headers, isEmpty);
-      expect('${other.asked.single}', '/1.mkv?a=b');
-      expect(other.headers, {'accept': '*/*', 'range': 'bytes=0-0'});
-
-      // On the same server it is needed there as well.
-      final moved = await play('/Videos/f2/stream');
-      expect('${moved.address}', '${jellyfin.address}/Videos/f2/stream');
-      expect(moved.headers['Authorization'], contains('Token="secret-token"'));
-      expect(jellyfin.asked.last.path, '/Videos/f2/stream');
-      expect(jellyfin.headers['authorization'], contains('secret-token'));
-    });
-
-    test('in circles is left alone', () async {
-      final account = await signIn();
-      jellyfin.instead = (request) => request.response
-        ..statusCode = HttpStatus.found
-        ..headers.set('location', '${request.uri}')
-        ..close();
-      await expectLater(
-          client(account: account).find('a'), fails(contains('circles')));
-    });
-  });
-
-  test('gives its token to nobody but the server itself', () async {
-    final json = jsonDecode(
-        File('docs/modules/jellyfin.json').readAsStringSync()) as Map;
-    json['requests']['play'] = {
-      'path': '/Items/{episode.id}/PlaybackInfo',
-      'keep': {'url': 'MediaSources[0].Id'},
-      'address': '{play.url}',
+  test('says what a script needs to have', () {
+    void check(Map<String, Object?> says,
+            {bool isAsync = true, Map<String, Object?> more = const {}}) =>
+        client(_Script(says, isAsync: isAsync), more: more).check();
+    const all = {
+      'searchResults': [], 'extractEpisodes': [], 'extractStreamUrl': '', //
     };
-    final asked = client(
-        account: await signIn(), of: ModuleDefinition.read(json));
-    const film = ModuleShow({'id': 'f1', 'title': 'Film'}, isFilm: true);
-    Future<ModuleStream> play(String address) {
-      jellyfin.instead = (request) => request.response
-        ..write(jsonEncode({
-          'MediaSources': [
-            {'Id': address},
+    check(all);
+    expect(() => check({...all}..remove('extractStreamUrl')),
+        fails(contains('has no extractStreamUrl')));
+    // The app has to know where the site looks for a title.
+    check(all, more: {'asyncJS': false});
+    for (final (isAsync, more) in [
+      (true, {'asyncJS': false, 'searchBaseUrl': 'https://site.example'}),
+      (false, {'asyncJS': null, 'searchBaseUrl': null}),
+    ]) {
+      expect(() => check(all, isAsync: isAsync, more: more),
+          fails(contains('searchBaseUrl')));
+    }
+    check(all, more: {'asyncJS': null, 'searchBaseUrl': null});
+  });
+
+  group('shows', () {
+    test('come as JSON or as they are', () async {
+      const found = [
+        {'title': 'Tom &amp; Jerry&#39;s &quot;Show&quot;', 'image': 'x', 'href': '/1'},
+        // Those without a name or an address are of no use.
+        {'title': '', 'href': '/2'},
+        {'title': 'No address'},
+        'something else',
+        {'title': 5, 'href': 7},
+      ];
+      for (final says in [
+        found,
+        jsonEncode(found),
+        // Some put it into JSON twice.
+        jsonEncode(jsonEncode(found)),
+      ]) {
+        final shows = await saying('searchResults', says).find('a');
+        expect(shows.map((show) => (show.id, show.title)),
+            [('/1', 'Tom & Jerry\'s "Show"'), ('7', '5')]);
+      }
+      for (final nothing in [null, '', 'none', {}, 5]) {
+        expect(await saying('searchResults', nothing).find('a'), isEmpty);
+      }
+    });
+
+    test('are found by the title, or on a page of the site', () async {
+      final asks = _Script({'searchResults': []});
+      await client(asks).find('a b/c?');
+      expect(asks.asked, ['a b/c?']);
+      expect(web.asked, isEmpty);
+
+      final reads = _Script({'searchResults': []}, isAsync: false);
+      // The file may leave out which kind it is.
+      for (final kind in [false, null]) {
+        await client(reads, more: {'asyncJS': kind}).find('a b/c?');
+        expect('${web.asked.last.address}',
+            'https://site.example/search?q=a%20b%2Fc%3F');
+        expect(reads.asked.last,
+            'page of https://site.example/search?q=a%20b%2Fc%3F');
+      }
+      web.status = 403;
+      await expectLater(client(reads, more: {'asyncJS': false}).find('a'),
+          fails('site.example refused to answer (403)'));
+    });
+
+    test('know their year from the title or from their page', () async {
+      ModuleShow named(String title) => ModuleShow(id: '1', title: title);
+      expect(named('Fruits Basket (2019)').year, 2019);
+      expect(named('Blade Runner 2049').year, isNull);
+      Future<int?> yearIn(Object? details) =>
+          saying('extractDetails', details).yearOf(show);
+      expect(await yearIn([{'airdate': 'Aired: Apr 6, 2019'}]), 2019);
+      expect(await yearIn({'airdate': '2019-04-06'}), 2019);
+      expect(await yearIn([{'airdate': 'N/A'}]), isNull);
+      expect(await yearIn([]), isNull);
+      expect(await client(_Script({})).yearOf(show), isNull);
+    });
+
+    test('say when they are dubbed', () {
+      for (final (title, isDub, name) in [
+        ('Frieren (Dub)', true, 'Frieren'),
+        ('Frieren [Dubbed]', true, 'Frieren'),
+        ('Frieren (English Dub)', true, 'Frieren'),
+        ('Frieren Dub', true, 'Frieren'),
+        ('Frieren (Dub) (TV)', true, 'Frieren (TV)'),
+        ('Frieren', false, 'Frieren'),
+        ('Dublin Nights', false, 'Dublin Nights'),
+      ]) {
+        final show = ModuleShow(id: '1', title: title);
+        expect((show.isDub, show.name), (isDub, name), reason: title);
+      }
+    });
+  });
+
+  group('episodes', () {
+    Future<List<(int?, int)>> read(List<Map<String, Object?>> items) async => [
+          for (final episode
+              in await saying('extractEpisodes', items).episodesOf(show))
+            (episode.season, episode.number),
+        ];
+    Map<String, Object?> numbered(Object? number, {Object? season}) =>
+        {'href': 'e', 'number': number, 'season': ?season};
+
+    test('have numbers, however those are written', () async {
+      expect(
+        await read([
+          numbered(1), numbered('2'), numbered('Episode 3'), numbered(4.0), //
+          // These are neither one nor the other.
+          numbered(4.5), numbered('Special'), numbered(-1),
+          numbered('05'),
+          {'number': 6},
+        ]),
+        [(null, 1), (null, 2), (null, 3), (null, 4), (null, 5)],
+      );
+    });
+
+    test('are counted when nobody else has', () async {
+      expect(await read([numbered(null), numbered(null)]),
+          [(null, 1), (null, 2)]);
+      expect(await read([numbered(0), numbered(0)]), [(null, 1), (null, 2)]);
+      expect(await read([numbered(1), numbered(1), numbered(1)]),
+          [(null, 1), (null, 2), (null, 3)]);
+      expect(await read([numbered(null)]), [(null, 1)]);
+      // A single one can well be the seventh.
+      expect(await read([numbered(7)]), [(null, 7)]);
+    });
+
+    test('are put in order when the newest comes first', () async {
+      expect(await read([numbered(3), numbered(2), numbered(1)]),
+          [(null, 1), (null, 2), (null, 3)]);
+    });
+
+    test('begin a season when the numbers start over', () async {
+      expect(
+        await read([
+          for (final number in [1, 2, 3, 1, 2, 1]) numbered(number),
+        ]),
+        [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (3, 1)],
+      );
+      // Some say it themselves.
+      expect(
+        await read([numbered(1, season: 1), numbered(2, season: '2')]),
+        [(1, 1), (2, 2)],
+      );
+    });
+
+    test('of a script that only reads come from the page of the show',
+        () async {
+      final reads = _Script({
+        'extractEpisodes': [
+          {'number': 1, 'href': '/1'},
+        ],
+        'extractStreamUrl': 'https://media.example/1.mp4',
+      }, isAsync: false);
+      final asked = client(reads, more: {'asyncJS': false});
+      final [episode] = await asked.episodesOf(show);
+      await asked.streamsOf(episode);
+      expect(web.asked.map((request) => '${request.address}'),
+          ['https://site.example/show', 'https://site.example/1']);
+      expect(reads.asked.first, 'page of https://site.example/show');
+    });
+  });
+
+  group('the video', () {
+    /// The address and the name of each.
+    Future<List<(String, String)>> read(Object? says) async => [
+          for (final stream
+              in await saying('extractStreamUrl', says).streamsOf(episode))
+            ('${stream.address}', stream.name),
+        ];
+    const a = 'https://media.example/a.m3u8', b = 'https://media.example/b.mp4';
+
+    test('is an address, in one of many wrappings', () async {
+      for (final says in [
+        a,
+        ' $a\n',
+        '"$a"',
+        {'stream': a},
+        {'streams': a},
+        {'streams': [a]},
+        {'stream': {'url': a}},
+        {'streamUrl': a},
+        {'url': a, 'subtitles': null},
+        [a],
+        // It was meant for the page that it stood on.
+        '//media.example/a.m3u8',
+        jsonEncode({'streams': [{'streamUrl': a, 'title': ''}]}),
+      ]) {
+        expect(await read(says), [(a, '')], reason: '$says');
+      }
+    });
+
+    test('can be one of several', () async {
+      expect(
+        await read({
+          'streams': [
+            {'title': 'SUB &amp; 1080p', 'streamUrl': a},
+            {'quality': 720, 'url': b},
+            // The same once more.
+            {'title': 'Again', 'streamUrl': a},
+            {'title': 'Nothing', 'streamUrl': ''},
           ],
-        }))
-        ..close();
-      return asked.play(film, ModuleEpisode(film.values, number: 1));
-    }
+        }),
+        [(a, 'SUB & 1080p'), (b, '720')],
+      );
+      // Or the names and the addresses in turn.
+      expect(await read({'streams': ['1080p', a, '720p', b]}),
+          [(a, '1080p'), (b, '720p')]);
+      expect(await read({'streams': [a, b]}), [(a, ''), (b, '')]);
+    });
 
-    // The same computer, but not what was entered.
-    final elsewhere =
-        'http://localhost:${Uri.parse(jellyfin.address).port}/1.mp4?a=b%20c';
-    final stream = await play(elsewhere);
-    expect('${stream.address}', elsewhere);
-    expect(stream.headers, isEmpty);
-    expect(jellyfin.asked.last.path, '/1.mp4');
-    expect(jellyfin.headers, isNot(contains('authorization')));
-    // Addresses are often given without the server.
-    final own = await play('files/1.mp4');
-    expect('${own.address}', '${jellyfin.address}/files/1.mp4');
-    expect(own.headers, isNotEmpty);
-    await expectLater(play(''), fails(contains('where the video is')));
-    await expectLater(play('file:///etc/passwd'), fails(contains('https://')));
-  });
+    test('is only ever something in the web', () async {
+      for (final says in [
+        '', 'null', 'https://', 'file:///etc/passwd', //
+        'magnet:?xt=1', 'javascript:alert(1)',
+        {'streams': []}, {'stream': null}, {'streams': [{'title': 'a'}]},
+        {'error': 'gone'}, [], null, 5,
+      ]) {
+        await expectLater(
+            read(says), fails(contains('found no video'), isMissing: true),
+            reason: '$says');
+      }
+    });
 
-  test('says who doesn\'t let the app have a video', () async {
-    final account = await signIn();
-    const film = ModuleShow({'id': 'f1', 'title': 'Film'}, isFilm: true);
-    Future<ModuleStream> play(String address, int status) {
-      final json = jsonDecode(
-          File('docs/modules/jellyfin.json').readAsStringSync()) as Map;
-      json['requests']['play'] = {'address': address};
-      jellyfin.instead = (request) => request.response
-        ..statusCode = status
-        ..close();
-      return client(account: account, of: ModuleDefinition.read(json))
-          .play(film, ModuleEpisode(film.values, number: 1));
-    }
-
-    final elsewhere =
-        'http://localhost:${Uri.parse(jellyfin.address).port}/{episode.id}';
-    // Nobody has been signed out of the module's own server by this.
-    for (final status in [401, 403]) {
-      await expectLater(play(elsewhere, status),
-          fails(contains('on another server, localhost, which')));
-    }
-    await expectLater(play('/{episode.id}', 401),
-        fails('The server has signed you out', needsSignIn: true));
-    await expectLater(play('/{episode.id}', 403), fails(contains('allowed')));
-    await expectLater(play('/{episode.id}', 404),
-        fails('There is no video where the module says that it is'));
-  });
-
-  test('leaves out what has nothing in it', () async {
-    final json = jsonDecode(
-        File('docs/modules/jellyfin.json').readAsStringSync()) as Map;
-    json['headers'] = {'Authorization': 'Bearer {username}'};
-    (json['requests']['find']['query'] as Map)
-      ..['year'] = 'is {year}'
-      ..['kind'] = 'any';
-    final asked = client(
-      account: {...await signIn(), 'username': ''},
-      of: ModuleDefinition.read(json),
-    );
-    jellyfin.instead = (request) => request.response
-      ..write('{}')
-      ..close();
-    await asked.find('a');
-    expect(jellyfin.headers, isNot(contains('authorization')));
-    expect(jellyfin.asked.last.queryParameters, contains('kind'));
-    expect(jellyfin.asked.last.queryParameters, isNot(contains('year')));
-    await asked.find('a', year: 2023);
-    expect(jellyfin.asked.last.queryParameters['year'], 'is 2023');
-  });
-
-  test('plays from a folder that a computer shares', () async {
-    // What Caddy answers.
-    Map<String, dynamic> entry(String name) => {
-          'name': name,
-          'size': 2,
-          'url': './${Uri.encodeComponent(name)}',
-          'is_dir': name.endsWith('/'),
-        };
-    jellyfin.instead = (request) => request.response
-      ..write(jsonEncode([
-        for (final name in switch (request.uri.path) {
-          '/' => ['Mob Psycho 100/', 'notes.txt'],
-          _ => [
-              '[A] Mob Psycho 100 - 02 [1080p].mkv',
-              '[A] Mob Psycho 100 - 02 [1080p].ass',
-              '[A] Mob Psycho 100 - 01 [1080p].mkv',
-              '[A] Mob Psycho 100 - 01 [1080p].ass',
+    test('is asked for as its site wants it', () async {
+      Future<Map<String, String>> headersOf(Object? headers) async =>
+          (await saying('extractStreamUrl', {
+            'streams': [
+              {'streamUrl': a, 'headers': headers},
             ],
-        })
-          entry(name),
-      ]))
-      ..close();
-    final folder = example('folder');
-    final account = await client(of: folder).signIn(
-        {'server': jellyfin.address.replaceFirst('http://', '')});
-    expect(account, {'server': jellyfin.address});
-    final asked = client(of: folder, account: account);
-    final show = (await asked.find('Mob Psycho 100')).single;
-    expect(show.title, 'Mob Psycho 100');
-    final episodes = await asked.episodesOf(show);
-    expect(jellyfin.asked.last.path, '/Mob%20Psycho%20100/');
-    expect(episodes.map((episode) => episode.number), [2, 1]);
-    final stream = await asked.play(show, episodes.first);
-    expect(
-      Uri.decodeComponent(stream.address.path),
-      '/Mob Psycho 100/[A] Mob Psycho 100 - 02 [1080p].mkv',
-    );
-    expect(stream.headers, isEmpty);
-    // Only its own subtitles.
-    expect(Uri.decodeComponent(stream.subtitles.single.address.path),
-        '/Mob Psycho 100/[A] Mob Psycho 100 - 02 [1080p].ass');
-
-    // Somebody has given the file another name since.
-    jellyfin.instead = (request) => request.response
-      ..statusCode = HttpStatus.notFound
-      ..close();
-    await expectLater(
-      asked.play(show, episodes.first),
-      throwsA(isA<ModuleFailure>()
-          .having((failure) => failure.isMissing, 'isMissing', isTrue)),
-    );
-  });
-
-  group('a server that isn\'t safe to talk to', () {
-    Map<String, String> entered(String server) =>
-        {'server': server, 'username': 'kaito', 'password': 'pass word'};
-
-    Future<ModuleDoubt> doubtAbout(String server,
-        {ModuleTrust? trust,
-        ModuleAddresses addresses = const ModuleAddresses()}) async {
-      try {
-        await client(
-          account: trust?.entry ?? const {},
-          addresses: addresses,
-          isSigningIn: true,
-        ).signIn(entered(server));
-      } on ModuleDoubt catch (doubt) {
-        return doubt;
-      }
-      fail('Nobody was asked about $server');
-    }
-
-    test('without https is only told something when people agree', () async {
-      const away = _Away();
-      for (final typed in [
-        '127.0.0.1:${jellyfin.port}',
-        'http://127.0.0.1:${jellyfin.port}',
-        'https://127.0.0.1:${jellyfin.port}/web/index.html',
-      ]) {
-        final doubt = await doubtAbout(typed, addresses: away);
-        expect(doubt.message, '127.0.0.1 doesn\'t use https');
-        expect(doubt.trust.isPlain, isTrue);
-        // It was only asked whether it is there.
-        expect(jellyfin.asked.toSet(), {Uri.parse('/')});
-        expect(jellyfin.headers.keys, isNot(contains('authorization')));
-
-        final account = await client(
-          account: doubt.trust.entry,
-          addresses: away,
-          isSigningIn: true,
-        ).signIn(entered(typed));
-        expect(account['server'], jellyfin.address);
-        expect(account['token'], 'secret-token');
-
-        final signedIn = client(account: account, addresses: away);
-        final show = (await signedIn.find('Frieren')).first;
-        final episodes = await signedIn.episodesOf(show);
-        final stream = await signedIn.play(show, episodes.first);
-        expect('${stream.address}', startsWith(jellyfin.address));
-
-        // The same account without what was agreed to, and another server.
-        await expectLater(
-          client(account: {...account}..remove(doubt.trust.entry.keys.single),
-                  addresses: away)
-              .find('Frieren'),
-          fails(contains('Use https://')),
-        );
-        await expectLater(
-          client(account: {...account, 'server': 'http://127.0.0.1:1'},
-                  addresses: away)
-              .find('Frieren'),
-          fails(contains('Use https://')),
-        );
-        jellyfin.asked.clear();
-      }
+          }).streamsOf(episode))
+              .single
+              .headers;
+      const browser = {'User-Agent': ModuleSite.userAgent};
+      final usual = {
+        'Referer': 'https://site.example/',
+        'Origin': 'https://site.example',
+        ...browser,
+      };
+      expect(await headersOf(null), usual);
+      expect(await headersOf({}), usual);
+      expect(await headersOf({'Referer': 'https://a.example/'}),
+          {'Referer': 'https://a.example/', ...browser});
+      expect(await headersOf({'user-agent': 'Mine', 'X': 1, 'Y': null}),
+          {'user-agent': 'Mine', 'X': '1'});
+      // These would break the connection, or slip in a line.
+      expect(await headersOf({'Host': 'b', 'range': 'bytes=0-', 'X': 'a\r\nB: c'}),
+          {'X': 'aB: c', ...browser});
     });
 
-    test('is not taken for one that is off', () async {
-      final address = '127.0.0.1:${jellyfin.port}';
-      await jellyfin.stop();
-      await expectLater(
-        client(addresses: const _Away(), isSigningIn: true)
-            .signIn(entered(address)),
-        fails(contains('doesn\'t answer')),
-      );
-    });
-
-    test('shows its own certificate, and no other one will do', () async {
-      final own = await FakeJellyfin.start(certificate: ownCertificate());
-      final doubt = await doubtAbout(own.address);
-      expect(doubt.message, contains('certificate'));
-      expect(doubt.trust.isPlain, isFalse);
-      expect(own.asked, isEmpty);
-
-      final account =
-          await client(account: doubt.trust.entry, isSigningIn: true)
-              .signIn(entered(own.address));
-      expect(await client(account: account).find('Frieren'), isNotEmpty);
-      await own.stop();
-
-      // Somebody else in its place.
-      final other = await FakeJellyfin.start(
-          certificate: ownCertificate(another: true), port: own.port);
-      addTearDown(other.stop);
-      await expectLater(client(account: account).find('Frieren'),
-          fails(contains('another certificate')));
-      expect(other.asked, isEmpty);
-      final again = await doubtAbout(own.address, trust: doubt.trust);
-      expect(again.trust.certificate, isNot(doubt.trust.certificate));
-    });
-
-    test('is trusted for itself only', () async {
-      final own = await FakeJellyfin.start(certificate: ownCertificate());
-      final other = await FakeJellyfin.start(certificate: ownCertificate());
-      addTearDown(own.stop);
-      addTearDown(other.stop);
-      final trust = (await doubtAbout(own.address)).trust;
-      final about = await doubtAbout(other.address, trust: trust);
-      expect(about.trust.server, '127.0.0.1:${other.port}');
-      // What was agreed to for another server isn't kept.
+    test('can come with subtitles', () async {
+      const s = 'https://media.example/s.vtt', t = 'https://media.example/t.ass';
+      Future<List<List<(String, String, String)>>> subtitlesIn(
+              Object? says) async =>
+          [
+            for (final stream
+                in await saying('extractStreamUrl', says).streamsOf(episode))
+              [
+                for (final subtitles in stream.subtitles)
+                  ('${subtitles.address}', subtitles.label, subtitles.language),
+              ],
+          ];
+      expect(await subtitlesIn({'stream': a, 'subtitles': s}), [
+        [(s, '', '')],
+      ]);
+      expect(await subtitlesIn({'stream': a, 'subtitles': ''}), [isEmpty]);
       expect(
-        await client(account: trust.entry, isSigningIn: true)
-            .signIn(entered(jellyfin.address)),
-        isNot(contains(trust.entry.keys.single)),
-      );
-    });
-  });
-
-  group('an address', () {
-    ModuleAddresses with_(Map<String, String> hosts) => ModuleAddresses(
-          lookUp: (host) async => [
-            if (hosts[host] case final address?)
-              InternetAddress(address)
-            else
-              throw const SocketException('unknown'),
+        await subtitlesIn({
+          'stream': a,
+          'subtitles': [
+            {'url': s, 'label': 'English', 'lang': 'en'},
+            {'file': t, 'language': 'de'},
           ],
-        );
-    final addresses = with_({
-      'jellyfin.example.com': '203.0.113.5',
-      'home.example.com': '192.168.1.5',
-    });
-
-    test('is read the way people type it', () async {
-      Future<String?> read(String text) async =>
-          (await addresses.read(text, until: '/web'))?.toString();
-      expect(await read(' 192.168.1.5:8096 '), 'http://192.168.1.5:8096');
-      expect(await read('nas:8096/'), 'http://nas:8096');
-      expect(await read('home.example.com'), 'http://home.example.com');
-      expect(await read('jellyfin.example.com'),
-          'https://jellyfin.example.com');
-      expect(await read('http://jellyfin.example.com:8096'),
-          'https://jellyfin.example.com:8096');
-      expect(
-        await read('https://jellyfin.example.com/media/web/index.html?a#!/b'),
-        'https://jellyfin.example.com/media',
+        }),
+        [
+          [(s, 'English', 'en'), (t, 'de', 'de')],
+        ],
       );
-      expect(await read('ftp://nas'), isNull);
-      expect(await read('two words'), isNull);
-      expect(await read(''), isNull);
+      expect(await subtitlesIn({'stream': a, 'subtitles': ['English', s, 'Deutsch', t]}), [
+        [(s, 'English', ''), (t, 'Deutsch', '')],
+      ]);
+      // Its own come before those for all of them, each only once.
+      expect(
+        await subtitlesIn({
+          'streams': [
+            {'streamUrl': a, 'subtitle': t},
+            {'streamUrl': b},
+          ],
+          'subtitles': [s, t],
+        }),
+        [
+          [(t, '', ''), (s, '', '')],
+          [(s, '', ''), (t, '', '')],
+        ],
+      );
     });
 
-    test('without encryption has to be at home', () async {
-      Future<void> check(String address) =>
-          addresses.check(Uri.parse(address));
-      await check('https://jellyfin.example.com');
-      await check('http://192.168.1.5:8096');
-      await check('http://nas.local');
-      await check('http://home.example.com');
-      await check('http://[fd12::1]:8096');
-      await expectLater(check('http://jellyfin.example.com'),
-          fails(contains('Use https:// for jellyfin.example.com')));
-      await expectLater(check('http://unknown.example.com'),
-          fails(contains('Use https://')));
-      await expectLater(check('http://8.8.8.8'), fails(anything));
-      await expectLater(check('http://[2001:db8::1]'), fails(anything));
-      await expectLater(check('file:///etc/passwd'), fails(anything));
+    test('is there, or it isn\'t', () async {
+      final stream = ModuleStream(
+          address: Uri.parse(a), headers: const {'Referer': 'https://b.example/'});
+      final asked = saying('extractStreamUrl', a);
+      await asked.look(stream);
+      expect(web.asked.single.headers,
+          {'Referer': 'https://b.example/', 'Range': 'bytes=0-0'});
+      web.status = 403;
+      await expectLater(asked.look(stream),
+          fails('media.example doesn\'t hand out the video (403)'));
+    });
+  });
+
+  group('a script that fails', () {
+    test('says so itself', () async {
+      await expectLater(
+        saying('searchResults', const ModuleFailure('Site changed')).find('a'),
+        fails('Site changed'),
+      );
     });
 
-    test('belongs to a home network or not', () {
-      bool isPrivate(String address) =>
-          ModuleAddresses.isPrivate(InternetAddress(address));
-      for (final address in [
-        '10.0.0.1', '172.16.0.1', '172.31.255.1', '192.168.0.1', //
-        '169.254.1.1', '100.64.0.1', '127.0.0.1', '::1', 'fe80::1', 'fd00::1',
-        '::ffff:192.168.0.1',
-      ]) {
-        expect(isPrivate(address), isTrue, reason: address);
-      }
-      for (final address in [
-        '172.32.0.1', '192.169.0.1', '100.128.0.1', '1.1.1.1', //
-        '2606:4700::1111', '::ffff:1.1.1.1',
-      ]) {
-        expect(isPrivate(address), isFalse, reason: address);
-      }
+    test('because it wants to be in Sora is told apart', () async {
+      await expectLater(
+        saying('extractStreamUrl',
+                const ModuleFailure('Can\'t find variable: _0xB4F2'))
+            .streamsOf(episode),
+        fails('This module only runs in the app Sora'),
+      );
     });
+
+    test('for want of a hidden browser is told apart', () async {
+      final script = _Script({'extractStreamUrl': null});
+      script.lacks.add('networkFetch');
+      await expectLater(client(script).streamsOf(episode),
+          fails(contains('hidden browser'), isMissing: true));
+    });
+  });
+
+  test('what was found can be kept', () {
+    const kept = ModuleShow(id: '/1', title: 'Show', firstYear: 2019);
+    final again =
+        ModuleShow.fromJson(jsonDecode(jsonEncode(kept.toJson())))!;
+    expect((again.id, again.title, again.year), ('/1', 'Show', 2019));
+    const special =
+        ModuleEpisode(id: 'e', number: 3, season: 0, title: 'Beach');
+    final same =
+        ModuleEpisode.fromJson(jsonDecode(jsonEncode(special.toJson())))!;
+    expect((same.id, same.number, same.season, same.title),
+        ('e', 3, 0, 'Beach'));
+    for (final other in [null, 5, {}, {'id': 1}]) {
+      expect(ModuleShow.fromJson(other), isNull);
+      expect(ModuleEpisode.fromJson(other), isNull);
+    }
+  });
+
+  test('text from a page loses its signs', () {
+    expect(ModuleClient.readable('K&ouml;ln &#8211; &#x3042; &unknown; &'),
+        'K&ouml;ln – あ &unknown; &');
+    expect(ModuleClient.readable('A &lt;b&gt; &hellip;'), 'A <b> …');
   });
 }

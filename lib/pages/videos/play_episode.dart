@@ -6,7 +6,6 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
-import 'package:kazumi/pages/modules/add_module_sheet.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/modules/play_from_sheet.dart';
 import 'package:kazumi/pages/video/video_playback_args.dart';
@@ -95,19 +94,10 @@ Future<({bool goOn, String? problem})> _askModules(
   ModulesController modules,
 ) async {
   const stopped = (goOn: false, problem: null);
-  var search = const ShowSearch();
-  for (var tries = 0; tries < 2; tries++) {
-    if (modules.canPlay) {
-      final found = await _waitFor(context, modules, modules.search(show));
-      if (found == null || !context.mounted) return stopped;
-      search = found;
-      if (search.source != null) return (goOn: true, problem: null);
-    }
-    final module = modules.signedOut;
-    if (module == null) break;
-    await showModuleSignIn(context, modules, module);
-    if (!context.mounted || modules.signedOut != null) return stopped;
-  }
+  if (!modules.canPlay) return (goOn: true, problem: null);
+  final search = await _waitFor(context, modules, modules.search(show));
+  if (search == null || !context.mounted) return stopped;
+  if (search.source != null) return (goOn: true, problem: null);
   if (search.hasCandidates) {
     await showPlayFrom(context, show: show, modules: modules);
     if (!context.mounted || modules.sourceOf(show.id) == null) return stopped;
@@ -121,14 +111,14 @@ Future<({bool goOn, String? problem})> _askModules(
   );
 }
 
-/// Most servers answer before there is anything to see. Null when somebody
+/// Some answer before there is anything to see. Null when somebody
 /// didn't want to wait any longer.
 Future<ShowSearch?> _waitFor(
   BuildContext context,
   ModulesController modules,
   Future<ShowSearch> search,
 ) async {
-  final ready = modules.modules.where((module) => module.isReady);
+  final ready = modules.modules.where((module) => module.isOn);
   final message = ready.length == 1
       ? 'Looking in ${ready.first.name}…'
       : 'Looking in your modules…';

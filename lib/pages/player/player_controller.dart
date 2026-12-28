@@ -19,6 +19,7 @@ import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
 import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/utils/async_session.dart';
+import 'package:kazumi/utils/private_text.dart';
 
 export 'package:kazumi/pages/player/controller/player_models.dart';
 

@@ -3,12 +3,11 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
-import 'package:kazumi/modules/history/history_sync.dart'
-    show HistorySyncDevice;
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:kazumi/services/modules/module_accounts.dart';
 import 'package:kazumi/services/modules/module_client.dart';
 import 'package:kazumi/services/modules/module_definition.dart';
+import 'package:kazumi/services/modules/module_engine.dart';
+import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/services/modules/module_link.dart';
 import 'package:kazumi/services/modules/module_server.dart';
 import 'package:kazumi/services/modules/show_matcher.dart';
@@ -21,51 +20,32 @@ part 'modules_controller.g.dart';
 /// A module that somebody has added to the app.
 class AddedModule {
   const AddedModule(
-    this.definition, {
-    this.link,
+    this.definition,
+    this.script, {
     this.isOn = true,
-    this.account,
-    this.isExpired = false,
-    this.isKept = true,
+    this.stream = '',
   });
 
   final ModuleDefinition definition;
 
-  /// Where newer versions are. Null for a module from a file.
-  final Uri? link;
+  /// The script itself, so that the module works when its file has moved.
+  final String script;
   final bool isOn;
 
-  /// What came of signing in. Null when nobody is signed in.
-  final Map<String, String>? account;
-
-  /// Whether the server doesn't accept [account] any more.
-  final bool isExpired;
-
-  /// Whether [account] is still there the next time the app opens.
-  final bool isKept;
+  /// The name of the stream that was chosen last, where there were several.
+  final String stream;
 
   String get id => definition.id;
   String get name => definition.name;
 
-  bool get needsSignIn =>
-      definition.needsSignIn && (account == null || isExpired);
-  bool get isReady => isOn && !needsSignIn;
+  /// Where newer versions are. Null for a module from a file.
+  Uri? get link => definition.address;
 
-  AddedModule copyWith({
-    ModuleDefinition? definition,
-    Uri? link,
-    bool? isOn,
-    Map<String, String>? Function()? account,
-    bool? isExpired,
-    bool? isKept,
-  }) =>
-      AddedModule(
-        definition ?? this.definition,
-        link: link ?? this.link,
+  AddedModule copyWith({bool? isOn, String? stream}) => AddedModule(
+        definition,
+        script,
         isOn: isOn ?? this.isOn,
-        account: account == null ? this.account : account(),
-        isExpired: isExpired ?? this.isExpired,
-        isKept: isKept ?? this.isKept,
+        stream: stream ?? this.stream,
       );
 }
 
@@ -90,6 +70,24 @@ class ModuleSource {
   final ModuleListing listing;
 }
 
+/// The video of an episode.
+class ModuleVideo {
+  const ModuleVideo(this.module, this.streams, this.stream);
+
+  final AddedModule module;
+
+  /// More than one when a site has several servers, languages or qualities.
+  final List<ModuleStream> streams;
+
+  /// The one to play.
+  final ModuleStream stream;
+
+  /// What to call one of the [streams].
+  String nameOf(ModuleStream stream) => stream.name.isNotEmpty
+      ? stream.name
+      : 'Stream ${streams.indexOf(stream) + 1}';
+}
+
 /// What came of asking the modules for a show.
 class ShowSearch {
   const ShowSearch({
@@ -107,26 +105,36 @@ class ShowSearch {
 }
 
 /// Where the modules are kept, and what they had of the shows that were played.
+///
+/// Starumi 0.8.3 had modules of another kind, which are in the same place under
+/// `state` and `show …`. They stay there for whoever goes back.
 class ModuleStore {
   const ModuleStore();
 
-  static const _state = 'state';
+  static const _modules = 'modules';
+  static const _found = 'found ';
 
-  String? read() => GStorage.modules.get(_state);
-  Future<void> write(String state) => GStorage.modules.put(_state, state);
+  String? read() => GStorage.modules.get(_modules);
+  Future<void> write(String modules) =>
+      GStorage.modules.put(_modules, modules);
 
-  static String _keyOf(int showId) => 'show $showId';
+  String? readScript(String id) => GStorage.modules.get('script $id');
+  Future<void> writeScript(String id, String? text) => _put('script $id', text);
 
-  String? readShow(int showId) => GStorage.modules.get(_keyOf(showId));
-  Future<void> writeShow(int showId, String? text) => text == null
-      ? GStorage.modules.delete(_keyOf(showId))
-      : GStorage.modules.put(_keyOf(showId), text);
+  String? readShow(int showId) => GStorage.modules.get('$_found$showId');
+  Future<void> writeShow(int showId, String? text) =>
+      _put('$_found$showId', text);
 
   /// The ids of all of them.
   List<int> get shows => [
         for (final key in GStorage.modules.keys)
-          if ('$key'.split(' ') case ['show', final id]) int.parse(id),
+          if ('$key'.startsWith(_found))
+            ?int.tryParse('$key'.substring(_found.length)),
       ];
+
+  static Future<void> _put(String key, String? text) => text == null
+      ? GStorage.modules.delete(key)
+      : GStorage.modules.put(key, text);
 }
 
 class ModulesController = _ModulesController with _$ModulesController;
@@ -135,18 +143,23 @@ class ModulesController = _ModulesController with _$ModulesController;
 abstract class _ModulesController with Store {
   _ModulesController({
     ModuleStore store = const ModuleStore(),
-    ModuleAccounts accounts = const ModuleAccounts(),
     ModuleServer server = const ModuleServer(),
+    StartScript startScript = ScriptEngine.start,
+    Duration rest = const Duration(minutes: 3),
     Future<List<EpisodeInfo>> Function(int showId, {int? total}) detailsOf =
         ShowDetailsService.episodes,
   })  : _store = store,
-        _accounts = accounts,
         _server = server,
+        _startScript = startScript,
+        _rest = rest,
         _detailsOf = detailsOf;
 
   final ModuleStore _store;
-  final ModuleAccounts _accounts;
   final ModuleServer _server;
+  final StartScript _startScript;
+
+  /// How long a script stays ready after it was asked.
+  final Duration _rest;
   final Future<List<EpisodeInfo>> Function(int showId, {int? total})
       _detailsOf;
 
@@ -171,24 +184,18 @@ abstract class _ModulesController with Store {
   final _searches = <int, ({DateTime at, Future<ShowSearch> result})>{};
   static const _searchLasts = Duration(minutes: 10);
 
-  String _device = '';
+  /// The scripts that are ready, by the module.
+  final _running = <String, _Running>{};
+
   DateTime? _lookedForUpdates;
 
   /// Whether there is any point in asking.
-  bool get canPlay => modules.any((module) => module.isReady);
-
-  /// A module whose server doesn't accept the sign-in any more.
-  AddedModule? get signedOut => modules
-      .where((module) => module.isOn && module.isExpired)
-      .firstOrNull;
+  bool get canPlay => modules.any((module) => module.isOn);
 
   @action
   Future<void> init() async {
     final text = _store.read();
-    if (text == null) {
-      await _accounts.deleteAll();
-      return;
-    }
+    if (text == null) return;
     final Map state;
     try {
       state = jsonDecode(text) as Map;
@@ -199,18 +206,19 @@ abstract class _ModulesController with Store {
     }
     List<Map> all(String key) =>
         (state[key] as List? ?? const []).whereType<Map>().toList();
-    _device = '${state['device'] ?? ''}';
     final read = <AddedModule>[];
     for (final json in all('modules')) {
       try {
-        final definition = ModuleDefinition.read(json['file']);
+        final definition = ModuleDefinition.read(json['file'],
+            address: Uri.tryParse('${json['link'] ?? ''}')?.orNull,
+            hasScript: true);
+        final script = _store.readScript(definition.id);
+        if (script == null) continue;
         read.add(AddedModule(
           definition,
-          link: Uri.tryParse('${json['link'] ?? ''}')?.orNull,
+          script,
           isOn: json['on'] != false,
-          account: definition.needsSignIn
-              ? await _accounts.read(definition.id)
-              : null,
+          stream: '${json['stream'] ?? ''}',
         ));
       } on ModuleFormatException catch (e) {
         KazumiLogger().w('ModulesController: left out a module', error: e);
@@ -251,13 +259,13 @@ abstract class _ModulesController with Store {
   }
 
   Future<void> _save() => _store.write(jsonEncode({
-        'device': _device,
         'modules': [
           for (final module in modules)
             {
               'file': module.definition.json,
               'link': ?module.link?.toString(),
               if (!module.isOn) 'on': false,
+              if (module.stream.isNotEmpty) 'stream': module.stream,
             },
         ],
         'repositories': [
@@ -286,223 +294,221 @@ abstract class _ModulesController with Store {
   @action
   Future<void> _change(void Function() change) {
     change();
-    _forgetSearches();
+    _searches.clear();
+    sources.clear();
     return _save();
   }
 
-  @action
-  void _forgetSearches() {
-    _searches.clear();
-    sources.clear();
-  }
-
-  @action
-  void _replace(AddedModule module) {
-    final index = modules.indexWhere((other) => other.id == module.id);
-    if (index < 0) return;
-    modules[index] = module;
-    _forgetSearches();
-  }
-
-  ModuleClient _clientOf(ModuleDefinition module, Map<String, String>? account,
-      {bool isSigningIn = false}) {
-    if (_device.isEmpty) _device = HistorySyncDevice.generateDeviceId();
-    return ModuleClient(module,
-        server: _server,
-        device: _device,
-        account: account ?? const {},
-        isSigningIn: isSigningIn);
-  }
-
   /// Reads what is at [address]. With [isGuess] nobody has said whether it
-  /// starts with http:// or https://.
+  /// starts with http:// or https://. The script of a module is tried out, so
+  /// that one that can't work is noticed before it is added.
   Future<FoundFile> open(Uri address, {bool isGuess = false}) async {
-    final addresses = _server.addresses;
-    if (isGuess && !await addresses.isAtHome(address.host)) {
+    if (isGuess && !await _server.addresses.isAtHome(address.host)) {
       address = address.replace(scheme: 'https');
     }
-    await addresses.check(address);
-    return ModuleLink(_server).open(address);
+    final found = await ModuleLink(_server).open(address);
+    if (found is FoundModule) await _tryOut(found);
+    return found;
   }
 
-  /// Adds what [found] describes, with the [account] of a sign-in. It takes the
-  /// place of the same module when that is already there.
-  Future<void> add(FoundModule found, {Map<String, String>? account}) async {
-    final definition = found.module;
-    final isKept =
-        account == null || await _accounts.write(definition.id, account);
+  /// The same for [files], by their names.
+  Future<FoundModule> read(Map<String, List<int>> files) async {
+    final found = await ModuleLink(_server).read(files);
+    await _tryOut(found);
+    return found;
+  }
+
+  Future<void> _tryOut(FoundModule found) async =>
+      (await _start(found.module, found.script)).close();
+
+  /// Adds what [found] describes. It takes the place of the same module when
+  /// that is already there.
+  Future<void> add(FoundModule found) async {
+    final module = AddedModule(found.module, found.script);
+    await _store.writeScript(module.id, found.script);
+    _stop(module.id);
     await _change(() {
-      final known = moduleWith(definition.id);
-      final module = AddedModule(
-        definition,
-        link: found.address,
-        account: account,
-        isKept: isKept,
-      );
-      if (known == null) {
-        modules.add(module);
-      } else {
-        modules[modules.indexOf(known)] = module;
-      }
-      updates.remove(definition.id);
+      final index = modules.indexWhere((other) => other.id == module.id);
+      index < 0 ? modules.add(module) : modules[index] = module;
+      updates.remove(module.id);
     });
   }
 
   /// Adds what [list] has and the app doesn't, and returns why that didn't work
-  /// for some. People sign in to them afterwards, on the page of each.
+  /// for some.
   Future<Map<RepositoryEntry, ModuleFailure>> addAll(
       ModuleRepository list) async {
     final wanted = [
       for (final entry in list.modules)
         if (moduleWith(entry.id) == null) entry,
     ];
-    final files = <RepositoryEntry, FoundModule>{};
+    final found = <RepositoryEntry, FoundModule>{};
     final problems = <RepositoryEntry, ModuleFailure>{};
-    Future<void> read(RepositoryEntry entry) async {
-      try {
-        files[entry] = await openEntry(entry);
-      } on ModuleFailure catch (failure) {
-        problems[entry] = failure;
-      }
-    }
-
     // A few at a time, since a list can be long.
     for (final some in wanted.slices(4)) {
-      await Future.wait(some.map(read));
+      await Future.wait(some.map((entry) async {
+        try {
+          final module = found[entry] = await openEntry(entry);
+          await _store.writeScript(module.module.id, module.script);
+        } on ModuleFailure catch (failure) {
+          problems[entry] = failure;
+        }
+      }));
     }
     await _change(() {
       // In the order of the list, whichever came first.
       for (final entry in wanted) {
-        final file = files[entry];
-        if (file == null || moduleWith(entry.id) != null) continue;
-        modules.add(AddedModule(file.module, link: file.address));
+        final module = found[entry];
+        if (module == null || moduleWith(entry.id) != null) continue;
+        modules.add(AddedModule(module.module, module.script));
       }
     });
     return problems;
   }
 
-  /// Reads the file of a module that is in a list.
+  /// Reads the module that a list leads to.
   Future<FoundModule> openEntry(RepositoryEntry entry) async {
     final found = await open(entry.address);
     if (found is! FoundModule) {
-      throw const ModuleFailure('This isn\'t a module for Starumi');
-    }
-    if (found.module.id != entry.id) {
-      throw ModuleFailure('The list calls it “${entry.id}”, but it is '
-          '“${found.module.id}”');
+      throw const ModuleFailure('This is another list, and not a module');
     }
     return found;
   }
 
-  /// Takes the newer version of [module]. When it wants to sign in differently
-  /// or somewhere else, it doesn't get what was entered for the old one.
+  /// Takes the newer version of [module].
   Future<void> update(AddedModule module) async {
     final found = updates[module.id];
     if (found == null) return;
-    String accountOf(ModuleDefinition definition) => jsonEncode(
-        [definition.json['baseUrl'], definition.json['signIn']]);
-    final same =
-        accountOf(found.module) == accountOf(module.definition);
-    if (!same) await _accounts.delete(module.id);
+    await _store.writeScript(module.id, found.script);
+    _stop(module.id);
     await _change(() {
-      _replace(module.copyWith(
-        definition: found.module,
-        link: found.address,
-        account: same ? null : () => null,
-      ));
+      final index = modules.indexWhere((other) => other.id == module.id);
+      if (index >= 0) {
+        modules[index] = AddedModule(found.module, found.script,
+            isOn: module.isOn, stream: module.stream);
+      }
       updates.remove(module.id);
     });
   }
 
   Future<void> remove(AddedModule module) async {
-    await _accounts.delete(module.id);
+    _stop(module.id);
     await _change(() {
       modules.removeWhere((other) => other.id == module.id);
       updates.remove(module.id);
       _choices.removeWhere((_, choice) => choice?.module == module.id);
     });
+    await _store.writeScript(module.id, null);
     for (final show in _store.shows) {
       if (_recall(show)?.module == module.id) await _forget(show);
     }
   }
 
-  Future<void> setOn(AddedModule module, bool isOn) =>
-      _change(() => _replace(module.copyWith(isOn: isOn)));
+  Future<void> setOn(AddedModule module, bool isOn) {
+    if (!isOn) _stop(module.id);
+    return _change(() => _replace(module.copyWith(isOn: isOn)));
+  }
 
   /// Puts the module at [from] where the one at [to] is.
   Future<void> move(int from, int to) =>
       _change(() => modules.insert(to, modules.removeAt(from)));
 
-  /// Tries what was [entered] for a module that isn't added yet, or signs in
-  /// again. Returns the account. Fails with a [ModuleDoubt] when the server
-  /// needs [trust], unless it has got that before.
-  Future<Map<String, String>> trySignIn(
-      ModuleDefinition module, Map<String, String> entered,
-      {ModuleTrust? trust}) async {
-    trust ??= ModuleTrust.of(moduleWith(module.id)?.account ?? const {});
-    final account = await _clientOf(module, trust?.entry, isSigningIn: true)
-        .signIn(entered);
-    // A sign-in that asks nothing says nothing about whether it is right.
-    if (module.signIn == null) {
-      await _clientOf(module, account, isSigningIn: true)
-          .find(module.testTitle);
+  @action
+  void _replace(AddedModule module) {
+    final index = modules.indexWhere((other) => other.id == module.id);
+    if (index >= 0) modules[index] = module;
+  }
+
+  /// Hands the script of [module] to [ask], and starts it if need be.
+  Future<T> _asking<T>(AddedModule module,
+      Future<T> Function(ModuleClient client) ask) async {
+    var running = _running[module.id];
+    // One that has come to an end by itself is started again.
+    if (running == null || running.client?.isRunning == false) {
+      running = _running[module.id] =
+          _Running(_start(module.definition, module.script));
     }
-    return account;
-  }
-
-  Future<void> signIn(AddedModule module, Map<String, String> entered,
-      {ModuleTrust? trust}) async {
-    final account =
-        await trySignIn(module.definition, entered, trust: trust);
-    final isKept = await _accounts.write(module.id, account);
-    await _change(() => _replace(module.copyWith(
-        account: () => account, isExpired: false, isKept: isKept)));
-  }
-
-  Future<void> signOut(AddedModule module) async {
-    await _accounts.delete(module.id);
-    await _change(() =>
-        _replace(module.copyWith(account: () => null, isExpired: false)));
-  }
-
-  /// Goes the whole way to a video and says what came of it.
-  Future<String> test(AddedModule module) => _asking(module, (client) async {
-        final title = module.definition.testTitle;
-        final shows = await client.find(title);
-        if (shows.isEmpty) {
-          return title.isEmpty
-              ? 'The server answers, but it has no shows yet'
-              : 'The server answers, but has nothing called “$title” to try';
-        }
-        for (final show in shows.take(3)) {
-          final episodes = await client.episodesOf(show);
-          if (episodes.isEmpty) continue;
-          await client.play(show, episodes.first);
-          return switch (episodes.length) {
-            _ when show.isFilm => 'It works, and has “${show.title}”',
-            1 => 'It works, and has an episode of “${show.title}”',
-            final count =>
-              'It works, and has $count episodes of “${show.title}”',
-          };
-        }
-        return 'The server answers, but “${shows.first.title}” has no episodes';
-      });
-
-  /// Notices when a server has forgotten who is signed in.
-  Future<T> _asking<T>(
-      AddedModule module, Future<T> Function(ModuleClient client) ask) async {
+    running
+      ..users += 1
+      ..rest?.cancel();
     try {
-      return await ask(_clientOf(module.definition, module.account));
-    } on ModuleFailure catch (failure) {
-      if (failure.needsSignIn && !module.isExpired) {
-        final now = moduleWith(module.id);
-        if (now != null && now.account == module.account) {
-          _replace(now.copyWith(isExpired: true));
+      final client = running.client ??= await running.starting;
+      return await ask(client);
+    } finally {
+      running.users--;
+      if (running.client == null) {
+        // It couldn't be started.
+        if (_running[module.id] == running) _running.remove(module.id);
+      } else if (running.users == 0) {
+        final idle = running;
+        void end() {
+          if (_running[module.id] == idle) _stop(module.id);
         }
+
+        _rest == Duration.zero ? end() : idle.rest = Timer(_rest, end);
       }
+    }
+  }
+
+  Future<ModuleClient> _start(ModuleDefinition module, String script) async {
+    final site = await _server.siteOf(module);
+    ModuleClient? client;
+    try {
+      final engine =
+          await _startScript(script, ask: site.ask, name: module.name);
+      client = ModuleClient(module, engine, site)..check();
+      return client;
+    } catch (_) {
+      client == null ? site.close() : client.close();
       rethrow;
     }
   }
+
+  void _stop(String id) {
+    final running = _running.remove(id);
+    if (running == null) return;
+    running.rest?.cancel();
+    unawaited(running.starting.then((client) => client.close(),
+        onError: (_) {}));
+  }
+
+  /// What to look for in a test. Most sites have one of them, and the last one
+  /// is in the names of many shows.
+  static const _wellKnown = ['One Piece', 'Naruto', 'Frieren', 'a'];
+
+  /// Goes the whole way to a video and says what came of it.
+  Future<String> test(AddedModule module) => _asking(module, (client) async {
+        ModuleFailure? failure;
+        var found = 'It finds no shows';
+        for (final title in _wellKnown) {
+          try {
+            for (final show in (await client.find(title)).take(3)) {
+              if (failure == null) found = 'It finds shows, but no episodes';
+              final episodes = await client.episodesOf(show);
+              if (episodes.isEmpty) continue;
+              // The first in the list may be a special that is only announced.
+              final episode = episodes.firstWhere(
+                  (episode) => episode.number == 1,
+                  orElse: () => episodes.first);
+              found = 'It finds episodes, but no video';
+              final streams = await client.streamsOf(episode);
+              await client.look(streams.first);
+              return episodes.length == 1
+                  ? 'It works, and has “${show.title}”'
+                  : 'It works, and has ${episodes.length} episodes of '
+                      '“${show.title}”';
+            }
+          } on ModuleFailure catch (e) {
+            failure = e;
+          }
+        }
+        throw ModuleFailure(
+            failure == null ? found : '$found. ${failure.message}');
+      }).timeout(
+        const Duration(seconds: 90),
+        onTimeout: () => throw const ModuleFailure('It takes too long to '
+            'answer'),
+      );
 
   /// Looks for newer versions, at most once an hour.
   Future<void> lookForUpdates() async {
@@ -513,19 +519,19 @@ abstract class _ModulesController with Store {
     }
     _lookedForUpdates = now;
     await Future.wait([
-      for (final module in modules)
+      for (final module in modules.toList())
         if (module.link case final link?) _lookForUpdate(module, link),
     ]);
   }
 
   Future<void> _lookForUpdate(AddedModule module, Uri link) async {
     try {
-      final found = await open(link);
-      if (found is! FoundModule ||
-          found.module.id != module.id ||
-          !isNewerVersion(found.module.version, module.definition.version)) {
-        return;
-      }
+      final found = await ModuleLink(_server).openIf(
+          link,
+          (now) =>
+              isNewerVersion(now.version, module.definition.version));
+      if (found is! FoundModule) return;
+      await _tryOut(found);
       runInAction(() => updates[module.id] = found);
     } on ModuleFailure {
       // There is always another time.
@@ -557,7 +563,7 @@ abstract class _ModulesController with Store {
     unawaited(result.then((found) {
       // Something changed in the meantime.
       if (_searches[show.id] != search) return;
-      // A server that didn't answer may do so the next time.
+      // A site that didn't answer may do so the next time.
       if (found.problems.isNotEmpty) _searches.remove(show.id);
       runInAction(() {
         if (found.source case final source?) {
@@ -572,30 +578,65 @@ abstract class _ModulesController with Store {
     return result;
   }
 
-  Future<ShowSearch> _search(BangumiItem show) async {
+  /// Leaves out the modules [without] which it has to go.
+  Future<ShowSearch> _search(BangumiItem show,
+      {Set<String> without = const {}}) async {
     final asked = [
       for (final module in modules)
-        if (module.isReady) module,
+        if (module.isOn && !without.contains(module.id)) module,
     ];
     if (asked.isEmpty || isNowhere(show.id)) return const ShowSearch();
     final wanted = WantedShow(show, episodes: await _knownOf(show));
     if (await _chosen(show.id, asked, wanted) case final source?) {
       return ShowSearch(source: source);
     }
-    // All at once, but the first in the list that has it is the one.
-    final answers = [for (final module in asked) _askFor(module, wanted)];
     final problems = <(AddedModule, ModuleFailure)>[];
     var hasCandidates = false;
-    for (final (i, module) in asked.indexed) {
-      final answer = await answers[i];
-      if (answer.listing case final listing?) {
-        return ShowSearch(
-            source: ModuleSource(module, listing), problems: problems);
+    // A few at a time, so that a long list doesn't set all of its sites going.
+    for (final some in asked.slices(3)) {
+      final answers = await _firstToHave(
+          [for (final module in some) _askFor(module, wanted)]);
+      for (final (i, module) in some.indexed) {
+        final answer = answers[i];
+        if (answer == null) continue;
+        if (answer.failure case final failure?) {
+          problems.add((module, failure));
+        }
+        if (answer.listing case final listing?) {
+          return ShowSearch(
+              source: ModuleSource(module, listing), problems: problems);
+        }
+        hasCandidates |= answer.hasCandidates;
       }
-      hasCandidates |= answer.hasCandidates;
-      if (answer.failure case final failure?) problems.add((module, failure));
     }
     return ShowSearch(hasCandidates: hasCandidates, problems: problems);
+  }
+
+  static const _patienceForOthers = Duration(seconds: 4);
+
+  /// Waits until it is known which of [asked] is the first in the list to have
+  /// the show. Once one has it, those before it only get a little more time.
+  /// Null for one that nobody waited for.
+  static Future<List<_Answer?>> _firstToHave(List<Future<_Answer>> asked) {
+    final answers = List<_Answer?>.filled(asked.length, null);
+    final done = Completer<List<_Answer?>>();
+    Timer? patience;
+    void end() {
+      patience?.cancel();
+      if (!done.isCompleted) done.complete(List.of(answers));
+    }
+
+    for (final (i, answer) in asked.indexed) {
+      unawaited(answer.then((answer) {
+        answers[i] = answer;
+        final first =
+            answers.indexWhere((answer) => answer?.listing != null);
+        final before = first < 0 ? answers : answers.take(first);
+        if (!before.contains(null)) return end();
+        if (first >= 0) patience ??= Timer(_patienceForOthers, end);
+      }));
+    }
+    return done.future;
   }
 
   Future<List<EpisodeInfo>> _knownOf(BangumiItem show) =>
@@ -623,64 +664,85 @@ abstract class _ModulesController with Store {
     }
   }
 
-  Future<
-      ({
-        ModuleListing? listing,
-        bool hasCandidates,
-        ModuleFailure? failure,
-      })> _askFor(AddedModule module, WantedShow wanted) async {
+  Future<_Answer> _askFor(AddedModule module, WantedShow wanted) async {
     final found = <String, ModuleShow>{};
     ModuleListing? listing;
-    ModuleFailure? failure;
+    final failures = <ModuleFailure>[];
     try {
       await _asking(module, (client) async {
         for (final title in wanted.searches) {
-          final shows = await client.find(title, year: wanted.year);
-          final fresh = [
-            for (final show in shows)
-              if (!found.containsKey(show.id)) show,
-          ];
-          for (final show in fresh) {
-            found[show.id] = show;
-          }
-          // Some servers have one list and don't look for anything in it.
-          if (fresh.isEmpty && shows.isNotEmpty) break;
-          for (final show in _bestOf(fresh, wanted).take(3)) {
-            if (wanted.fitOf(show) == Fit.other) break;
-            final tried = wanted.listing(show, await client.episodesOf(show));
-            if (tried.isSure) {
-              listing = tried;
-              return;
+          // Some scripts fail when a site has nothing by a name. Twice in a row
+          // it is the site itself.
+          if (failures.length > 1) return;
+          try {
+            final fresh = [
+              for (final show in await client.find(title))
+                if (!found.containsKey(show.id)) show,
+            ];
+            for (final show in fresh) {
+              found[show.id] = show;
             }
+            for (final show in (await _ranked(client, fresh, wanted)).take(3)) {
+              if (wanted.fitOf(show) == Fit.other) break;
+              final tried =
+                  wanted.listing(show, await client.episodesOf(show));
+              if (tried.isSure) {
+                listing = tried;
+                return;
+              }
+            }
+          } on ModuleFailure catch (failure) {
+            failures.add(failure);
           }
         }
-      });
-    } on ModuleFailure catch (e) {
-      failure = e;
+      }).timeout(const Duration(seconds: 40),
+          onTimeout: () => throw const ModuleFailure('It takes too long to '
+              'answer. Try again'));
+    } on ModuleFailure catch (failure) {
+      failures.add(failure);
     } catch (e, stackTrace) {
       // One module that misbehaves must not stop the others.
-      KazumiLogger().e('ModulesController: ${module.id} failed',
+      KazumiLogger().e('ModulesController: ${module.name} failed',
           error: e, stackTrace: stackTrace);
-      failure = const ModuleFailure('The module doesn\'t work with this '
-          'server');
+      failures.add(const ModuleFailure('The module doesn\'t work'));
     }
     return (
       listing: listing,
       hasCandidates:
           found.values.any((show) => wanted.fitOf(show) != Fit.other),
-      failure: failure,
+      failure: listing == null && found.isEmpty ? failures.firstOrNull : null,
     );
   }
 
-  static List<ModuleShow> _bestOf(
-      Iterable<ModuleShow> shows, WantedShow wanted) {
-    final byFit = {for (final show in shows) show: wanted.fitOf(show).index};
-    // Those that fit the same stay in the order of the server.
-    return [
-      for (final fit in Fit.values)
-        for (final show in shows)
-          if (byFit[show] == fit.index) show,
+  /// The likeliest first, and otherwise in the order of the site. Two of the
+  /// same name, such as a series and its remake, are told apart by the year,
+  /// for which the module has to be asked.
+  static Future<List<ModuleShow>> _ranked(ModuleClient client,
+      List<ModuleShow> shows, WantedShow wanted) async {
+    var ranked = List.of(shows);
+    void sort() => mergeSort(ranked,
+        compare: (a, b) => wanted.rankOf(a).compareTo(wanted.rankOf(b)));
+    sort();
+    if (wanted.year == null || ranked.isEmpty) return ranked;
+    final best = wanted.rankOf(ranked.first);
+    final alike = ranked
+        .takeWhile((show) =>
+            wanted.fitOf(show) == Fit.same && wanted.rankOf(show) == best)
+        .take(4)
+        .toList();
+    if (alike.length < 2) return ranked;
+    final years = await Future.wait([
+      for (final show in alike)
+        show.year != null
+            ? Future.value(show.year)
+            : client.yearOf(show).catchError((_) => null),
+    ]);
+    ranked = [
+      for (final (i, show) in alike.indexed) show.from(years[i]),
+      ...ranked.skip(alike.length),
     ];
+    sort();
+    return ranked;
   }
 
   /// What could be [show] in a module, the best first. With a [title] somebody
@@ -690,25 +752,21 @@ abstract class _ModulesController with Store {
       _asking(module, (client) async {
         final wanted = WantedShow(show);
         final found = <String, ModuleShow>{};
+        ModuleFailure? failure;
         for (final name in title == null ? wanted.searches : [title]) {
-          final before = found.length;
-          final shows =
-              await client.find(name, year: title == null ? wanted.year : null);
-          for (final show in shows) {
-            found.putIfAbsent(show.id, () => show);
+          try {
+            for (final show in await client.find(name)) {
+              found.putIfAbsent(show.id, () => show);
+            }
+          } on ModuleFailure catch (e) {
+            // See [_askFor].
+            if (failure != null) break;
+            failure = e;
           }
-          // See [_askFor].
-          if (found.length == before && shows.isNotEmpty) break;
         }
-        if (title == null) return _bestOf(found.values, wanted);
-        // A server that has one list for everything doesn't look for it.
-        final typed = ShowName(title).whole;
-        bool hasIt(ModuleShow show) => [show.title, show.originalTitle]
-            .any((name) => ShowName(name).whole.contains(typed));
-        return [
-          ...found.values.where(hasIt),
-          ...found.values.whereNot(hasIt),
-        ];
+        if (found.isEmpty && failure != null) throw failure;
+        final shows = found.values.toList();
+        return title == null ? _ranked(client, shows, wanted) : shows;
       });
 
   /// The seasons of [found] with the number of their episodes. Empty when it is
@@ -761,7 +819,7 @@ abstract class _ModulesController with Store {
     final last = _remembered.putIfAbsent(showId, () => _recall(showId));
     if (last == null) return null;
     final module = moduleWith(last.module);
-    return module == null || !module.isReady
+    return module == null || !module.isOn
         ? null
         : ModuleSource(module, last.listing);
   }
@@ -796,51 +854,104 @@ abstract class _ModulesController with Store {
     if (_store.readShow(showId) != null) await _store.writeShow(showId, null);
   }
 
-  /// Asks for the address of an episode. It is only good for a while, so it is
-  /// never kept.
-  Future<ModuleStream> play(BangumiItem show, int episode) async {
-    final known = sourceOf(show.id);
+  /// Asks for the video of an episode. Its address is only good for a while, so
+  /// it is never kept.
+  ///
+  /// A site that has the show may still not hand out the video, so the next
+  /// module that has it is asked as well.
+  Future<ModuleVideo> play(BangumiItem show, int episode) async {
     ModuleFailure? failure;
-    if (known?.listing.episodes[episode] != null) {
+    final tried = <(String, String)>{};
+    Future<ModuleVideo?> from(ModuleSource? source) async {
+      final found = source?.listing.episodes[episode];
+      if (found == null || !tried.add((source!.module.id, found.id))) {
+        return null;
+      }
       try {
-        return await _play(show.id, known!, episode);
+        return await _play(show.id, source, found);
       } on ModuleFailure catch (e) {
-        if (!e.isMissing) rethrow;
-        // The library has changed since somebody looked.
-        failure = e;
-        _searches.remove(show.id);
+        failure ??= e;
+        return null;
       }
     }
-    final search = await this.search(show);
-    final source = search.source;
-    final found = source?.listing.episodes[episode];
-    if (source == null ||
-        found == null ||
-        failure != null &&
-            found.id == known?.listing.episodes[episode]?.id) {
-      throw search.problems.firstOrNull?.$2 ??
-          failure ??
-          ModuleFailure('Episode $episode has no video yet');
+
+    if (await from(sourceOf(show.id)) case final video?) return video;
+    // The site may have changed since somebody looked.
+    var search = await this.search(show);
+    if (await from(search.source) case final video?) return video;
+    final without = <String>{};
+    while (search.source != null && _choices[show.id] == null) {
+      without.add(search.source!.module.id);
+      search = await _search(show, without: without);
+      if (await from(search.source) case final video?) {
+        final found = search;
+        _searches[show.id] = (at: DateTime.now(), result: Future.value(found));
+        runInAction(() => sources[show.id] = found.source!);
+        return video;
+      }
     }
-    return _play(show.id, source, episode);
+    throw failure ??
+        search.problems.firstOrNull?.$2 ??
+        ModuleFailure('Episode $episode has no video yet');
   }
 
-  Future<ModuleStream> _play(
-      int showId, ModuleSource source, int episode) async {
-    final ModuleSource(:module, :listing) = source;
-    final ModuleStream stream;
-    try {
-      stream = await _asking(moduleWith(module.id) ?? module,
-          (client) => client.play(listing.show, listing.episodes[episode]!));
-    } on ModuleFailure catch (failure) {
-      if (!failure.isMissing) rethrow;
-      throw ModuleFailure(
-          '${module.name} doesn\'t have episode $episode any more',
-          isMissing: true);
-    }
+  Future<ModuleVideo> _play(
+      int showId, ModuleSource source, ModuleEpisode episode) async {
+    final module = moduleWith(source.module.id) ?? source.module;
+    final streams =
+        await _asking(module, (client) => client.streamsOf(episode));
     unawaited(_remember(showId, source));
-    return stream;
+    return ModuleVideo(module, streams, _best(streams, module.stream));
   }
+
+  static final _resolution = RegExp(r'\b(\d{3,4})\s*p\b', caseSensitive: false);
+
+  /// The one called [wanted], which was chosen the last time. Otherwise it is
+  /// the first, in the best quality that there is of it.
+  static ModuleStream _best(List<ModuleStream> streams, String wanted) {
+    if (wanted.isNotEmpty) {
+      for (final stream in streams) {
+        if (stream.name == wanted) return stream;
+      }
+    }
+    String kind(ModuleStream stream) =>
+        stream.name.replaceAll(_resolution, '').trim();
+    int height(ModuleStream stream) =>
+        int.parse(_resolution.firstMatch(stream.name)?.group(1) ?? '0');
+    return streams
+        .where((stream) => kind(stream) == kind(streams.first))
+        .reduce((best, other) => height(other) > height(best) ? other : best);
+  }
+
+  /// Plays the streams called like [stream] from now on, for all episodes of
+  /// [module].
+  Future<void> prefer(AddedModule module, ModuleStream stream) {
+    _replace((moduleWith(module.id) ?? module).copyWith(stream: stream.name));
+    return _save();
+  }
+}
+
+/// What came of asking one module.
+typedef _Answer = ({
+  ModuleListing? listing,
+  bool hasCandidates,
+  ModuleFailure? failure,
+});
+
+/// A script that is ready, or about to be.
+class _Running {
+  _Running(this.starting);
+
+  final Future<ModuleClient> starting;
+
+  /// Null until it has started.
+  ModuleClient? client;
+
+  /// How many are waiting for it.
+  int users = 0;
+
+  /// Ends it when nobody has asked for a while.
+  Timer? rest;
 }
 
 extension on Uri {
