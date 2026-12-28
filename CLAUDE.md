@@ -10,7 +10,7 @@ There is no Mac here, so the app is tested on Linux and built on GitHub.
 
 ```sh
 flutter pub get                 # Flutter 3.50.4, the version the workflows use
-flutter test                    # about 490 tests, no device needed
+flutter test                    # about 500 tests, no device needed
 dart analyze                    # no errors; the warning in lib/bbcode and the infos are old
 ```
 
