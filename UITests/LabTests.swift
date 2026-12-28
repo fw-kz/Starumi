@@ -702,6 +702,29 @@ final class LabTests: XCTestCase {
         app.launch(); sleep(6); bar("Settings", at: 0.6); drag(0.75, 0.35); sleep(1); tap("About Starumi"); sleep(2); shot("about")
     }
 
+    /// Changes looks and levels over and over, for a film that shows whether the
+    /// picture ever goes black.
+    func test23Flash() {
+        n = 1900; guard openShow() else { return }
+        addThree(); intoFullScreen(); sleep(2); shot("wide")
+        control("Colour"); shot("looks")
+        for round in 1...4 {
+            for look in ["Natural", "Crisp", "Vivid", "Original"] {
+                print("NOTE \(Date().timeIntervalSince1970) look \(look) \(round)")
+                tap(look, wait: 2, exact: true); usleep(900_000)
+            }
+        }
+        shot("after-looks"); beside()
+        control("Upscaling"); shot("levels")
+        for round in 1...3 {
+            for level in ["Quality", "Efficient", "Off"] {
+                print("NOTE \(Date().timeIntervalSince1970) level \(level) \(round)")
+                tap(level, wait: 2); sleep(2)
+            }
+        }
+        shot("after-levels"); beside()
+    }
+
     /// With videos of one's own, so without any module.
     func test17Own() {
         n = 1200; guard openShow() else { return }
