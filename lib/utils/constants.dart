@@ -77,6 +77,8 @@ const Map<String, String> hardwareDecodersList = {
 /// The shaders of each upscaling level, in the order they run. Every level first
 /// cleans up what compression left behind, then lets the Anime4K models redraw
 /// the lines, and at the end sharpens the outlines at the size of the screen.
+/// Quality has a step of its own for that, which can be told from the others at
+/// a glance.
 ///
 /// The models that double the picture skip a video that is nearly large enough
 /// already, such as one in 1080p.
@@ -100,7 +102,7 @@ const List<String> mpvShadersQuality = [
   'Anime4K_Clamp_Highlights.glsl',
   'Anime4K_Restore_CNN_VL.glsl',
   'Anime4K_Upscale_CNN_x2_L.glsl',
-  'Starumi_Outlines.glsl',
+  'Starumi_Finish.glsl',
 ];
 
 /// 可选播放倍速

@@ -40,7 +40,11 @@ void main() {
         continue;
       }
       expect(mode.shaders.first, 'Starumi_Clean.glsl');
-      expect(mode.shaders.last, 'Starumi_Outlines.glsl');
+      expect(
+          mode.shaders.last,
+          mode == SuperResolutionMode.quality
+              ? 'Starumi_Finish.glsl'
+              : 'Starumi_Outlines.glsl');
       for (final shader in mode.shaders) {
         expect(File('assets/shaders/$shader').existsSync(), isTrue,
             reason: shader);

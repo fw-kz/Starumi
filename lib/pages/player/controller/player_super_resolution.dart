@@ -22,7 +22,7 @@ enum SuperResolutionMode {
   quality(
     storageValue: 3,
     label: 'Quality',
-    description: 'Best picture',
+    description: 'Deepest lines and most depth',
     shaders: mpvShadersQuality,
   );
 
