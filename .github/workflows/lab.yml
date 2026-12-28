@@ -2,6 +2,7 @@ name: Lab
 on:
   push:
     branches: [lab-0.9]
+    paths: [Site/**, UITests/**, .github/workflows/lab.yml]
 permissions:
   contents: read
 jobs:
