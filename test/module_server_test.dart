@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/services/modules/module_server.dart';
 import 'package:kazumi/services/modules/module_web.dart';
+import 'package:kazumi/services/modules/phone_web.dart';
 
 import 'support/own_certificates.dart';
 
@@ -336,4 +338,102 @@ void main() {
     await expectLater(
         web().ask(at('/')), fails(contains('127.0.0.1 doesn\'t answer')));
   });
+
+  test('remembers what went wrong, for those who aren\'t told', () async {
+    final asking = web();
+    await asking.ask(at('/'));
+    expect(asking.trouble, isNull);
+    await asking.ask(at('/nothing'));
+    expect(asking.trouble, '127.0.0.1 refused to answer (404)');
+    pages['/guarded'] = (response) => response
+      ..statusCode = 403
+      ..headers.set('cf-mitigated', 'challenge');
+    await asking.ask(at('/guarded'));
+    expect(asking.trouble, contains('a check that a person is there'));
+  });
+
+  group('with the network of the phone', () {
+    late _Phone phone;
+    setUp(() => phone = _Phone());
+
+    ModuleSite web() => ModuleSite(
+        ModuleServer(
+          addresses: const _Away(),
+          usesProxy: () => false,
+          phone: () => phone,
+        ),
+        isAtHome: false);
+
+    test('cookies are kept and redirects are followed here', () async {
+      phone.says = [
+        (302, {'Location': '/b'}, [Cookie('a', '1')]),
+        (200, {'content-type': 'text/plain; charset=utf-8'}, const []),
+      ];
+      final answer = await web().ask(ModuleRequest(
+          Uri.parse('https://site.example/a'),
+          method: 'POST',
+          headers: {'referer': 'https://x.example', 'Host': 'y', 'X-B': 'ä€'},
+          body: 'q=1'));
+      expect(answer.text(), 'POST /a, GET /b');
+      expect(answer.address.path, '/b');
+      expect(answer.headers, {'Content-Type': 'text/plain; charset=utf-8'});
+      final [first, second] = phone.sent;
+      expect(first['Content-Type'], 'application/x-www-form-urlencoded');
+      expect(first['referer'], 'https://x.example');
+      expect(first['User-Agent'], startsWith('Mozilla/5.0'));
+      expect(first.keys, isNot(contains('Host')));
+      expect(first.keys, isNot(contains('X-B')));
+      expect(second['Cookie'], 'a=1');
+    });
+
+    test('an answer from home isn\'t handed over', () async {
+      phone
+        ..says = [(200, const {}, const [])]
+        ..from = InternetAddress('::1');
+      // Told apart by the address that really answered.
+      final asking = ModuleSite(
+          ModuleServer(
+            addresses: ModuleAddresses(
+                lookUp: (_) async => [InternetAddress('93.184.216.34')]),
+            usesProxy: () => false,
+            phone: () => phone,
+          ),
+          isAtHome: false);
+      await expectLater(
+          asking.ask(ModuleRequest(Uri.parse('https://site.example/a'))),
+          fails(contains('home network')));
+    });
+  });
+}
+
+/// Answers in place of iOS, with everything that it was asked for so far.
+class _Phone extends PhoneWeb {
+  _Phone();
+
+  late List<(int, Map<String, String>, List<Cookie>)> says;
+  InternetAddress? from;
+  final sent = <Map<String, String>>[];
+  final _asked = <String>[];
+
+  @override
+  Future<PhoneAnswer> ask(
+    Uri address, {
+    required String method,
+    required Map<String, String> headers,
+    required Uint8List? body,
+    required bool reads,
+    required int most,
+    required Duration timeout,
+  }) async {
+    _asked.add('$method ${address.path}');
+    sent.add(headers);
+    final (status, said, cookies) = says[sent.length - 1];
+    return (
+      status: status,
+      headers: said,
+      cookies: cookies,
+      body: utf8.encode(_asked.join(', ')),
+      from: from,
+    );
+  }
 }

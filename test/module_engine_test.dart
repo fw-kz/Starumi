@@ -223,6 +223,38 @@ void main() {
       expect(asked.single.headers, {'X-A': '1'});
     });
 
+    test('with fetch gives what Sora gives, down to its kind', () async {
+      site = (request) =>
+          answer(request.address.path == '/empty' ? '' : 'page', status: 403);
+      expect(
+        await run('''
+          const page = await fetch('https://site.example/a');
+          const empty = await fetch('https://site.example/empty');
+          return [typeof page, empty ? 'full' : 'empty', page.status,
+              'other'.status ?? null, typeof 'other'.text];
+        '''),
+        ['string', 'empty', 403, null, 'undefined'],
+      );
+    });
+
+    test('can be done with what Sora makes the others of', () async {
+      site = (_) => answer('page', status: 202, headers: {'X-Id': '5'});
+      expect(
+        await run('''
+          const page = await new Promise((resolve, reject) =>
+              fetchNative('https://site.example', {}, resolve, reject));
+          const answer = await new Promise((resolve, reject) =>
+              fetchV2Native('https://site.example', {}, 'POST', 'a=1', true,
+                  'utf-8', resolve, reject));
+          const own = await fetchv2('https://site.example');
+          own._data = 'changed';
+          return [page, answer.status, answer.body, answer.headers['X-Id'],
+              await own.text()];
+        '''),
+        ['page', 202, 'page', '5', 'changed'],
+      );
+    });
+
     test('with fetch can be used the way browsers do it, too', () async {
       site = (_) => answer('{"a": [1, 2]}', status: 201);
       expect(
@@ -363,6 +395,23 @@ void main() {
         '''),
         ['Wm/DqyDinJM=', 'Zoë ✓', 'abc', 'a', 'abc', null],
       );
+    });
+
+    test('whoever looks for Sora doesn\'t find it, and that is said', () async {
+      final engine = await start('async function searchResults() { '
+          'return typeof _0xB4F2 === "function" ? "yes" : "no"; }');
+      expect(engine.lacks, isEmpty);
+      expect(await engine.call('searchResults', []), 'no');
+      expect(engine.lacks, {'_0xB4F2'});
+    });
+
+    test('the last mistake that it writes down is kept', () async {
+      final engine = await start('async function searchResults() { '
+          'console.log("Request failed at https://a.example/x?key=1"); '
+          'console.log("done"); }');
+      await engine.call('searchResults', []);
+      expect(engine.complaint, startsWith('Request failed'));
+      expect(engine.complaint, isNot(contains('key=1')));
     });
 
     test('there is a clock', () async {

@@ -9,6 +9,7 @@ final class StarumiNative: NSObject {
     static let shared = StarumiNative()
     private var tabBar: AnyObject?
     private var channels: [FlutterMethodChannel] = []
+    private let phoneWeb = PhoneWeb()
 
     /// How the phone was last held, apart from lying flat.
     private var held = UIDeviceOrientation.unknown
@@ -59,7 +60,10 @@ final class StarumiNative: NSObject {
             }
         }
 
-        channels = [symbols, bar, system]
+        let web = FlutterMethodChannel(name: "starumi/web", binaryMessenger: messenger)
+        web.setMethodCallHandler { [phoneWeb] call, result in phoneWeb.handle(call, result: result) }
+
+        channels = [symbols, bar, system, web]
         followPhone()
     }
 

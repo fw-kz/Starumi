@@ -26,8 +26,14 @@ class _Script implements ModuleEngine {
   @override
   final lacks = <String>{};
 
+  @override
+  String? complaint;
+
   /// What it asks for and doesn't get while it is called.
   String? misses;
+
+  /// What it writes down while it is called.
+  String? complains;
 
   @override
   bool get isRunning => true;
@@ -36,6 +42,7 @@ class _Script implements ModuleEngine {
   Future<String> call(String function, List<Object?> words) async {
     asked.add('${words.single}');
     if (misses case final name?) lacks.add(name);
+    complaint = complains;
     return switch (says[function]) {
       final Exception problem => throw problem,
       final String text => text,
@@ -281,6 +288,7 @@ void main() {
         [a],
         // It was meant for the page that it stood on.
         '//media.example/a.m3u8',
+        r'https:\/\/media.example\/a.m3u8',
         jsonEncode({'streams': [{'streamUrl': a, 'title': ''}]}),
       ]) {
         expect(await read(says), [(a, '')], reason: '$says');
@@ -304,6 +312,45 @@ void main() {
       expect(await read({'streams': ['1080p', a, '720p', b]}),
           [(a, '1080p'), (b, '720p')]);
       expect(await read({'streams': [a, b]}), [(a, ''), (b, '')]);
+    });
+
+    test('is found in what is put together in another way', () async {
+      expect(
+        await read({
+          'sources': [{'file': a, 'label': '1080p'}],
+          'subtitles': 'https://media.example/a.vtt',
+          'poster': 'https://media.example/a.jpg',
+        }),
+        [(a, '1080p')],
+      );
+      expect(await read({'streams': {'sub': {'url': a}, 'dub': {'url': b}}}),
+          [(a, 'sub'), (b, 'dub')]);
+      expect(await read({'data': {'1080p': a, '720p': b}}),
+          [(a, '1080p'), (b, '720p')]);
+      final streams = await saying('extractStreamUrl', {
+        'headers': {'Referer': 'https://page.example/'},
+        'hls': a,
+      }).streamsOf(episode);
+      expect(streams.single.headers['Referer'], 'https://page.example/');
+      // A sign that isn't written as it should be.
+      expect(await read('https://media.example/100%.mp4?a=1&amp;b=2'),
+          [('https://media.example/100%25.mp4?a=1&b=2', '')]);
+    });
+
+    test('that isn\'t there has a reason, if anybody knows it', () async {
+      final script = _Script({'extractStreamUrl': '{"streams": []}'})
+        ..complains = 'Error:  no player\n on the page';
+      final module = client(script);
+      await expectLater(module.streamsOf(episode), fails(
+          'The module has found no video. It says: Error: no player on the page',
+          isMissing: true));
+      script.complains = null;
+      await expectLater(module.streamsOf(episode),
+          fails('The module has found no video for this episode'));
+      // It wants to see that it is in Sora, and just finds nothing elsewhere.
+      script.misses = '_0xB4F2';
+      await expectLater(module.streamsOf(episode),
+          fails('This module only runs in the app Sora'));
     });
 
     test('is only ever something in the web', () async {

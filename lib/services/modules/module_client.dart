@@ -255,13 +255,18 @@ class ModuleClient {
   Future<List<ModuleStream>> streamsOf(ModuleEpisode episode) async {
     final json = _json(await _ask('extractStreamUrl',
         _fetchesItself ? episode.id : await _page(episode.id)));
-    final streams = _orBrowser(json is! Map
+    var streams = json is! Map
         ? _streamsIn(json)
         : const ['streams', 'stream', 'streamUrl', 'url']
             .map((key) => _streamsIn(json[key]))
-            .firstWhere((found) => found.isNotEmpty, orElse: () => const []));
-    if (streams.isEmpty) {
-      throw const ModuleFailure('The module has found no video for this episode',
+            .firstWhere((found) => found.isNotEmpty, orElse: () => const []);
+    if (streams.isEmpty) streams = _streamsWithin(json);
+    if (_orBrowser(streams).isEmpty) {
+      throw ModuleFailure(
+          switch (_reason) {
+            null => 'The module has found no video for this episode',
+            final reason => 'The module has found no video. $reason',
+          },
           isMissing: true);
     }
     final shared = [
@@ -325,6 +330,43 @@ class ModuleClient {
         ),
       );
 
+  /// The videos in a [json] that is put together in a way of its own, such as
+  /// by quality or by language.
+  static List<ModuleStream> _streamsWithin(Object? json, [int depth = 0]) {
+    if (depth == 4) return const [];
+    if (json is List) {
+      return [for (final item in json) ..._streamsWithin(item, depth + 1)];
+    }
+    if (json is! Map) return const [];
+    final shared = _headersIn(json['headers']);
+    final streams = <ModuleStream>[];
+    for (final MapEntry(:key, :value) in json.entries) {
+      if (_notVideo.hasMatch('$key')) continue;
+      var found = _streamsIn(value);
+      if (found.isEmpty) found = _streamsWithin(value, depth + 1);
+      for (final stream in found) {
+        if (_notVideoFile.hasMatch(stream.address.path)) continue;
+        streams.add(ModuleStream(
+          address: stream.address,
+          name: stream.name.isEmpty ? '$key' : stream.name,
+          headers: stream.headers.isEmpty ? shared : stream.headers,
+          subtitles: stream.subtitles,
+        ));
+      }
+    }
+    return streams;
+  }
+
+  static final _notVideo = RegExp(
+      r'subtitle|caption|track|header|referer|origin|image|poster|thumb|cover|page|'
+      r'intro|outro|error',
+      caseSensitive: false);
+
+  /// "sub" can be the original with subtitles, or only those.
+  static final _notVideoFile = RegExp(
+      r'\.(vtt|srt|ass|jpe?g|png|webp|gif|html?|js|css)$',
+      caseSensitive: false);
+
   static List<ModuleSubtitles> _subtitlesIn(Object? json) => _named(
         json,
         addresses: const ['url', 'file', 'src', 'address'],
@@ -376,7 +418,14 @@ class ModuleClient {
   /// business.
   static Uri? _addressIn(Object? json) {
     if (json is! String) return null;
-    final text = json.trim();
+    // Cut out of a page, it can still be written as it was there.
+    var text = readable(json.trim().replaceAll(r'\/', '/'))
+        .replaceAll(_lonePercent, '%25');
+    if (text.length > 1 &&
+        const {'"', '\''}.contains(text[0]) &&
+        text.endsWith(text[0])) {
+      text = text.substring(1, text.length - 1);
+    }
     final address =
         Uri.tryParse(text.startsWith('//') ? 'https:$text' : text);
     return address != null &&
@@ -385,6 +434,8 @@ class ModuleClient {
         ? address
         : null;
   }
+
+  static final _lonePercent = RegExp(r'%(?![0-9a-fA-F]{2})');
 
   static Map<String, String> _headersIn(Object? json) => {
         if (json is Map)
@@ -406,22 +457,45 @@ class ModuleClient {
       _json(await _ask(function, word));
 
   Future<String> _ask(String function, String word) async {
-    _engine.lacks.clear();
+    _engine
+      ..lacks.clear()
+      ..complaint = null;
+    _site.trouble = null;
     try {
       return await _engine.call(function, [word]);
     } on ModuleFailure catch (failure) {
       if (failure.message.contains('_0xB4F2')) {
-        throw const ModuleFailure('This module only runs in the app Sora');
+        throw _needsSora;
       }
       // What it stumbled over came after that.
-      if (_engine.lacks.isNotEmpty) throw _needsBrowser;
+      if (_missing case final failure?) throw failure;
       rethrow;
     }
   }
 
   /// Some scripts just find nothing when they can't open their site.
-  List<T> _orBrowser<T>(List<T> found) =>
-      found.isEmpty && _engine.lacks.isNotEmpty ? throw _needsBrowser : found;
+  List<T> _orBrowser<T>(List<T> found) => switch (_missing) {
+        final failure? when found.isEmpty => throw failure,
+        _ => found,
+      };
+
+  ModuleFailure? get _missing => _engine.lacks.isEmpty
+      ? null
+      : _engine.lacks.contains('_0xB4F2')
+          ? _needsSora
+          : _needsBrowser;
+
+  /// Why a script has found nothing, if anybody knows. A site that didn't
+  /// answer says more than what the script made of it.
+  String? get _reason {
+    if (_site.trouble case final trouble?) return trouble;
+    final complaint = _engine.complaint?.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (complaint == null || complaint.isEmpty) return null;
+    return 'It says: ${complaint.length > 160 ? '${complaint.substring(0, 160)}…' : complaint}';
+  }
+
+  static const _needsSora =
+      ModuleFailure('This module only runs in the app Sora');
 
   static const _needsBrowser = ModuleFailure('This module opens its site in a '
       'hidden browser, which Starumi doesn\'t have');

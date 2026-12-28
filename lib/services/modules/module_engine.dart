@@ -27,6 +27,10 @@ abstract interface class ModuleEngine {
   /// may empty this first.
   Set<String> get lacks;
 
+  /// The last mistake that the script has written down, without addresses.
+  /// Whoever calls it may empty this first.
+  String? complaint;
+
   /// Whether it can still be called.
   bool get isRunning;
 
@@ -50,7 +54,7 @@ class ScriptEngine implements ModuleEngine {
     String name = 'module',
     List<String> engines = JavaScript.onPhone,
     Duration timeLimit = const Duration(seconds: 10),
-    Duration patience = const Duration(seconds: 45),
+    Duration patience = const Duration(seconds: 60),
   }) async {
     final engine = ScriptEngine._(name, ask, patience);
     engine._fromRoom.listen(engine._hear);
@@ -81,6 +85,9 @@ class ScriptEngine implements ModuleEngine {
 
   @override
   final lacks = <String>{};
+
+  @override
+  String? complaint;
 
   @override
   bool get isRunning => _toRoom != null;
@@ -167,10 +174,14 @@ class ScriptEngine implements ModuleEngine {
   /// Some scripts write down whole pages.
   static const _longest = 400;
 
+  /// Many scripts write their mistakes down like everything else.
+  static final _mistake = RegExp(r'\b(error|failed)\b', caseSensitive: false);
+
   void _log(String level, String text) {
     final shown = withoutAddresses(
         text.length > _longest ? '${text.substring(0, _longest)}…' : text);
     if (shown == null) return;
+    if (level == 'error' || _mistake.hasMatch(shown)) complaint = shown;
     final line = '$name: $shown';
     switch (level) {
       case 'error':

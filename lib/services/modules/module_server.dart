@@ -9,6 +9,7 @@ import 'package:kazumi/request/core/network_config.dart';
 import 'package:kazumi/services/modules/module_definition.dart';
 import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/services/modules/module_web.dart';
+import 'package:kazumi/services/modules/phone_web.dart';
 
 /// Tells the devices at home from the rest of the world.
 class ModuleAddresses {
@@ -62,10 +63,11 @@ class ModuleAddresses {
 class ModuleServer {
   const ModuleServer({
     this.addresses = const ModuleAddresses(),
-    this.timeout = const Duration(seconds: 15),
+    this.timeout = const Duration(seconds: 25),
     this.maxBytes = 10 * 1024 * 1024,
     this.createClient = _createClient,
     this.usesProxy = _usesProxy,
+    this.phone = _phone,
   });
 
   final ModuleAddresses addresses;
@@ -77,6 +79,11 @@ class ModuleServer {
 
   /// Whether somebody else asks the sites for the app.
   final bool Function() usesProxy;
+
+  /// The network of the phone, or null where there is none to use.
+  final PhoneWeb? Function() phone;
+
+  static PhoneWeb? _phone() => Platform.isIOS ? const PhoneWeb() : null;
 
   static bool _usesProxy() => NetworkConfig.fromSettings().hasProxy;
 
@@ -112,6 +119,13 @@ class ModuleServer {
   }
 }
 
+typedef _Said = ({
+  int status,
+  Map<String, String> headers,
+  Uint8List body,
+  String? leadsTo,
+});
+
 /// The web as one module sees it, with cookies of its own.
 class ModuleSite {
   /// Only a module whose own site is at home gets to anything else there. No
@@ -126,6 +140,9 @@ class ModuleSite {
 
   HttpClient? _client;
   bool _isClosed = false;
+
+  /// What went wrong last, for whoever only hears that nothing was found.
+  String? trouble;
   final _cookies = CookieJar();
   final _known = <String, Future<bool>>{};
 
@@ -160,18 +177,31 @@ class ModuleSite {
   /// only the beginning of it, as a video can be very long.
   Future<ModuleAnswer> ask(ModuleRequest request, {bool reads = true}) async {
     try {
-      return await _ask(request, reads: reads);
-    } on TimeoutException {
-      throw ModuleFailure('${request.address.host} takes too long to answer');
-    } on TlsException {
-      throw ModuleFailure('${request.address.host} has a certificate that '
-          'can\'t be trusted');
-    } on SocketException {
-      throw ModuleFailure('${request.address.host} doesn\'t answer. Check that '
-          'you are connected');
-    } on HttpException {
-      throw ModuleFailure(
-          'The connection to ${request.address.host} was lost');
+      final answer = await _ask(request, reads: reads);
+      if (answer.status >= 400) {
+        final host = answer.address.host;
+        // This is how the largest of those who guard sites says it.
+        trouble = answer.headers['Cf-Mitigated'] == 'challenge'
+            ? '$host only answers after a check that a person is there, which '
+                'a module can\'t pass'
+            : '$host refused to answer (${answer.status})';
+      }
+      return answer;
+    } on Exception catch (e) {
+      final host = request.address.host;
+      final failure = switch (e) {
+        ModuleFailure() => e,
+        TimeoutException() => ModuleFailure('$host takes too long to answer'),
+        TlsException() =>
+          ModuleFailure('$host has a certificate that can\'t be trusted'),
+        SocketException() => ModuleFailure(
+            '$host doesn\'t answer. Check that you are connected'),
+        HttpException() => ModuleFailure('The connection to $host was lost'),
+        _ => null,
+      };
+      if (failure == null) rethrow;
+      trouble = failure.message;
+      throw failure;
     }
   }
 
@@ -183,37 +213,25 @@ class ModuleSite {
     for (var hop = 0; hop <= _maxRedirects; hop++) {
       await _check(address);
       if (_isClosed) throw const ModuleFailure('The module has stopped');
-      final client = _client ??= _server.createClient()
-        ..connectionTimeout = _server.timeout
-        ..maxConnectionsPerHost = 6
-        ..userAgent = userAgent;
-      final request =
-          await client.openUrl(method, address).timeout(_server.timeout);
-      // A name can lead elsewhere the second time that it is looked up. Nothing
-      // has been sent so far.
-      final to = request.connectionInfo?.remoteAddress.address;
-      if (!isAtHome &&
-          to != null &&
-          await _server.addresses.isAtHome(to) &&
-          !_server.usesProxy()) {
-        request.abort();
-        throw _atHome(address);
-      }
-      // Each new address has to pass the same check.
-      request.followRedirects = false;
-      await _write(request, address, headers, body, isJson: asked.isJson);
-      final response = await request.close().timeout(_server.timeout);
-      await _keep(address, response);
-
-      final leadsTo = response.headers.value(HttpHeaders.locationHeader);
-      if (!asked.follows ||
-          leadsTo == null ||
-          !_leadsOn.contains(response.statusCode)) {
+      final sent = await _headersFor(address, headers, body,
+          isJson: asked.isJson);
+      final bytes = body == null ? null : utf8.encode(body);
+      final phone = switch (_server.phone()) {
+        final phone? when !_server.usesProxy() => phone,
+        _ => null,
+      };
+      final (:status, headers: said, body: received, :leadsTo) =
+          phone == null
+              ? await _byItself(address, method, sent, bytes,
+                  reads: reads, follows: asked.follows)
+              : await _byPhone(phone, address, method, sent, bytes,
+                  reads: reads);
+      if (!asked.follows || leadsTo == null || !_leadsOn.contains(status)) {
         return ModuleAnswer(
-          status: response.statusCode,
+          status: status,
           address: address,
-          headers: _headersOf(response),
-          bytes: reads ? await _receive(response) : await _leave(response),
+          headers: said,
+          bytes: received,
         );
       }
       final next = address.resolve(leadsTo);
@@ -224,7 +242,7 @@ class ModuleSite {
         };
       }
       // Browsers only send something once, except after the last two.
-      if (switch (response.statusCode) {
+      if (switch (status) {
         303 => method != 'HEAD',
         301 || 302 => method == 'POST',
         _ => false,
@@ -232,62 +250,139 @@ class ModuleSite {
         method = 'GET';
         body = null;
       }
-      // Leaves the connection ready for the next one.
-      unawaited(response.drain<void>().catchError((_) {}));
       address = next;
     }
     throw ModuleFailure('${asked.address.host} leads round in circles');
   }
 
-  Future<void> _write(
-    HttpClientRequest request,
+  Future<_Said> _byPhone(PhoneWeb phone, Uri address, String method,
+      Map<String, String> headers, Uint8List? body,
+      {required bool reads}) async {
+    final answer = await phone.ask(
+      address,
+      method: method,
+      headers: headers,
+      body: body,
+      reads: reads,
+      most: _server.maxBytes,
+      timeout: _server.timeout,
+    );
+    // A name can lead elsewhere the second time that it is looked up.
+    if (answer.from case final from?
+        when !isAtHome && await _server.addresses.isAtHome(from.address)) {
+      throw _atHome(address);
+    }
+    await _keep(address, answer.cookies);
+    String? leadsTo;
+    for (final MapEntry(:key, :value) in answer.headers.entries) {
+      if (key.toLowerCase() == HttpHeaders.locationHeader) leadsTo = value;
+    }
+    return (
+      status: answer.status,
+      headers: {
+        for (final MapEntry(:key, :value) in answer.headers.entries)
+          _usualName(key): value,
+      },
+      body: answer.body,
+      leadsTo: leadsTo,
+    );
+  }
+
+  /// Without the phone: in tests, and through a proxy.
+  Future<_Said> _byItself(Uri address, String method,
+      Map<String, String> headers, Uint8List? body,
+      {required bool reads, required bool follows}) async {
+    final client = _client ??= _server.createClient()
+      ..connectionTimeout = _server.timeout
+      ..maxConnectionsPerHost = 6
+      ..userAgent = userAgent;
+    final request =
+        await client.openUrl(method, address).timeout(_server.timeout);
+    // A name can lead elsewhere the second time that it is looked up. Nothing
+    // has been sent so far.
+    final to = request.connectionInfo?.remoteAddress;
+    if (!isAtHome &&
+        to != null &&
+        await _server.addresses.isAtHome(to.address) &&
+        !_server.usesProxy()) {
+      request.abort();
+      throw _atHome(address);
+    }
+    // Each new address has to pass the same check.
+    request.followRedirects = false;
+    headers.forEach((name, value) =>
+        request.headers.set(name, value, preserveHeaderCase: true));
+    if (body != null) {
+      request
+        ..contentLength = body.length
+        ..add(body);
+    }
+    final response = await request.close().timeout(_server.timeout);
+    try {
+      await _keep(address, response.cookies);
+    } on Exception {
+      // One that breaks the rules isn't kept.
+    }
+    final leadsTo = response.headers.value(HttpHeaders.locationHeader);
+    final Uint8List received;
+    if (follows && leadsTo != null && _leadsOn.contains(response.statusCode)) {
+      // Leaves the connection ready for the next one.
+      unawaited(response.drain<void>().catchError((_) {}));
+      received = Uint8List(0);
+    } else {
+      received = reads ? await _receive(response) : await _leave(response);
+    }
+    return (
+      status: response.statusCode,
+      headers: _headersOf(response),
+      body: received,
+      leadsTo: leadsTo,
+    );
+  }
+
+  /// What is sent along, with the cookies of the module.
+  Future<Map<String, String>> _headersFor(
     Uri address,
     Map<String, String> headers,
     String? body, {
     required bool isJson,
   }) async {
-    request.headers
-      ..set(HttpHeaders.acceptHeader, '*/*')
-      ..set(HttpHeaders.acceptLanguageHeader, 'en-GB,en;q=0.9');
+    // By the small letters of their names, so that none is there twice.
+    final sent = <String, (String, String)>{
+      'accept': ('Accept', '*/*'),
+      'accept-language': ('Accept-Language', 'en-GB,en;q=0.9'),
+      'user-agent': ('User-Agent', userAgent),
+      if (body != null)
+        'content-type': (
+          'Content-Type',
+          isJson ? 'application/json' : 'application/x-www-form-urlencoded',
+        ),
+    };
     final cookies = [
       for (final cookie in await _cookies.loadForRequest(address))
         '${cookie.name}=${cookie.value}',
     ];
-    var hasType = false;
     for (final MapEntry(:key, :value) in headers.entries) {
       final name = key.toLowerCase();
       if (_reserved.contains(name)) continue;
       if (name == 'cookie') {
         cookies.add(value);
-        continue;
-      }
-      hasType |= name == 'content-type';
-      try {
-        request.headers
-            .set(key, value.trim(), preserveHeaderCase: true);
-      } on FormatException {
-        // It has signs in it that no site could read either.
+      } else if (_name.hasMatch(key) && !_unreadable.hasMatch(value.trim())) {
+        sent[name] = (key, value.trim());
       }
     }
-    if (cookies.isNotEmpty) {
-      request.headers.set(HttpHeaders.cookieHeader, cookies.join('; '));
-    }
-    if (body == null) return;
-    if (!hasType) {
-      request.headers.set(
-        HttpHeaders.contentTypeHeader,
-        isJson ? 'application/json' : 'application/x-www-form-urlencoded',
-      );
-    }
-    final bytes = utf8.encode(body);
-    request
-      ..contentLength = bytes.length
-      ..add(bytes);
+    if (cookies.isNotEmpty) sent['cookie'] = ('Cookie', cookies.join('; '));
+    return {for (final (name, value) in sent.values) name: value};
   }
 
-  Future<void> _keep(Uri address, HttpClientResponse response) async {
+  static final _name = RegExp(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$");
+
+  /// What HTTP has no way to send.
+  static final _unreadable = RegExp(r'[^\t\x20-\x7e\x80-\xff]');
+
+  Future<void> _keep(Uri address, List<Cookie> cookies) async {
     try {
-      await _cookies.saveFromResponse(address, response.cookies);
+      await _cookies.saveFromResponse(address, cookies);
     } on Exception {
       // One that breaks the rules isn't kept.
     }
@@ -311,18 +406,18 @@ class ModuleSite {
       ModuleFailure('A module can\'t ask ${address.host}, which is in your '
           'home network');
 
+  /// As they are usually written, and as iOS hands most of them out.
+  static String _usualName(String name) => name
+      .split('-')
+      .map((part) => part.isEmpty
+          ? part
+          : '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}')
+      .join('-');
+
   static Map<String, String> _headersOf(HttpClientResponse response) {
     final all = <String, String>{};
-    response.headers.forEach((name, values) {
-      // As they are usually written, and as iOS hands them out.
-      final usual = name
-          .split('-')
-          .map((part) => part.isEmpty
-              ? part
-              : '${part[0].toUpperCase()}${part.substring(1)}')
-          .join('-');
-      all[usual] = values.join(', ');
-    });
+    response.headers.forEach(
+        (name, values) => all[_usualName(name)] = values.join(', '));
     return all;
   }
 

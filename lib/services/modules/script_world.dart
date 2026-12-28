@@ -97,15 +97,37 @@ const scriptWorld = r'''
         url,
         headers: headersFrom(headers),
         _data: body,
-        text: async () => body,
-        json: async () => JSON.parse(body),
+        // Some scripts put something else there before they read it.
+        text: async () => target._data,
+        json: async () => JSON.parse(target._data),
         bytes: async () => bytesOf(id, body),
         arrayBuffer: async () => bytesOf(id, body).buffer,
       });
   const asAnswer = (answer) => describe({}, answer);
-  // For Sora this is the text itself, and for browsers an answer. It can be
-  // used as either.
-  const asText = (answer) => describe(new String(answer.body), answer);
+  // For Sora this is the text itself, and for browsers an answer. It is a text
+  // here too, since scripts look at what kind of thing they got, and the last
+  // few of them can also say what an answer says.
+  const texts = new Map();
+  const asText = (answer) => {
+    const { body } = answer;
+    texts.delete(body);
+    texts.set(body, asAnswer(answer));
+    if (texts.size > 12) texts.delete(texts.keys().next().value);
+    return body;
+  };
+  for (const name of ['status', 'ok', 'url', 'headers', 'text', 'json', 'bytes',
+      'arrayBuffer']) {
+    Object.defineProperty(String.prototype, name, {
+      configurable: true,
+      get() { return texts.get(String(this))?.[name]; },
+      set(value) {
+        if (!isObject(this)) return;
+        Object.defineProperty(this, name, {
+          value, writable: true, configurable: true, enumerable: true,
+        });
+      },
+    });
+  }
 
   const bodyOf = (body) => {
     if (body === undefined || body === null) return { body: null };
@@ -149,6 +171,28 @@ const scriptWorld = r'''
   offer('fetch', (address, options) =>
       ask(address, isAllAtOnce(options) ? options : { headers: options },
           asText));
+
+  // What the two above are made of in Sora. Some scripts go straight there.
+  offer('fetchNative', (address, headers, resolve, reject) => {
+    ask(address, { headers }, asText)
+        .then(resolve, (error) => reject(error.message));
+  });
+  offer('fetchV2Native',
+      (address, headers, method, body, redirect, encoding, resolve, reject) => {
+        ask(address, { headers, method, body, redirect, encoding }, asAnswer)
+            .then(({ status, headers, _data }) =>
+                resolve({ status, headers, body: _data }),
+              (error) => reject(error.message));
+      });
+
+  // Some scripts look for this to see whether Sora runs them, and quietly find
+  // nothing elsewhere. That is up to them, but whoever uses the module is told.
+  Object.defineProperty(globalThis, '_0xB4F2', {
+    configurable: true,
+    enumerable: false,
+    get: () => { tell('lacks', '_0xB4F2'); },
+    set: (value) => offer('_0xB4F2', value),
+  });
 
   // Other apps open the site in a hidden browser for these. Whoever asks for
   // one of them is told, and so are the people who use the module.

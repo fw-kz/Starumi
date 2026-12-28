@@ -140,6 +140,9 @@ class FakeEngine implements ModuleEngine {
   final lacks = <String>{};
 
   @override
+  String? complaint;
+
+  @override
   bool isRunning = true;
 
   @override
