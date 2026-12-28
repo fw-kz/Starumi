@@ -494,6 +494,57 @@ final class LabTests: XCTestCase {
         tap("Delete", wait: 3, exact: true, last: true); sleep(3); shot("deleted"); tree("tree-deleted")
     }
 
+    /// A module made for Sora, whose script runs in the JavaScript engine of the
+    /// phone: from its link to the video and to another stream of it.
+    func test16Scripts() {
+        n = 1100; open()
+        toModules(); shot("modules-empty"); tree("tree-modules-empty")
+        tap("Add a module"); sleep(2); shot("add")
+        fill("https://", "127.0.0.1:8765/modules/jellyfin.json"); shot("link-typed")
+        // On a busy Mac the server beside the phone may take too long at first.
+        for _ in 0..<6 where !starts("Plays from", within: 1) {
+            tap("Continue", wait: 3, exact: true, last: true); _ = starts("Plays from", within: 15)
+            shot("continued")
+        }
+        shot("preview"); tree("tree-preview")
+        for _ in 0..<3 where !holding("Jellyfin", "On") {
+            tap("Add module", wait: 3, exact: true, last: true); sleep(4)
+        }
+        shot("added"); tree("tree-added")
+        tapHolding("Jellyfin", "On"); sleep(2); shot("module"); tree("tree-module")
+        for _ in 0..<3 where !starts("It works", within: 1) {
+            tap("Test it"); _ = starts("It works", within: 20); shot("tested")
+        }
+        tree("tree-tested")
+        XCTAssert(starts("It works", within: 1), "The script doesn't work")
+        // This starts the app again, so the module comes from the phone now.
+        guard openShow() else { return }
+        sleep(4); shot("show"); drag(0.75, 0.35); sleep(2); shot("episodes"); tree("tree-episodes")
+        XCTAssert(holding("Episode 1.", "Play"), "The show has no episodes")
+        tapHolding("Episode 1."); sleep(10); shot("plays"); tree("tree-plays")
+        for _ in 0..<3 where starts("Can't play", within: 1) || starts("Can’t play", within: 1) {
+            shot("cant-play"); tap("Try again", exact: true); sleep(12); shot("tried-again")
+        }
+        hold(); shot("held")
+        control("More options"); shot("options"); tree("tree-options")
+        tap("Stream", wait: 3); sleep(2); shot("streams"); tree("tree-streams")
+        tapHolding("720p"); sleep(8); shot("other-stream"); tree("tree-other-stream")
+        hold(); shot("other-held")
+        control("More options"); shot("options-again"); tree("tree-options-again")
+        XCTAssert(holding("Stream", "720p"), "It is still the first stream")
+        tap("Audio and subtitles", last: true); sleep(2); shot("tracks"); tree("tree-tracks")
+        tap("Close", exact: true, last: true); sleep(2)
+        intoFullScreen(); shot("wide")
+        control("More options"); shot("wide-options"); tree("tree-wide-options"); beside()
+        wake(); tap("Next episode", wait: 3, exact: true); sleep(9); shot("second"); tree("tree-second")
+        // Without the server there is no video, and something has to be said.
+        toShow(); shot("show-again")
+        signal("off"); sleep(3)
+        for _ in 0..<4 where !holding("Episode 3.") { drag(0.7, 0.45); sleep(2) }
+        tapHolding("Episode 3."); sleep(12); shot("server-off"); tree("tree-server-off")
+        signal("on")
+    }
+
     private func toModules() {
         bar("Settings", at: 0.6); tap("Modules"); sleep(2)
     }

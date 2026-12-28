@@ -9,8 +9,10 @@ with open(os.path.join(HERE, 'v.mp4'), 'rb') as f:
     VIDEO = f.read()
 MODULES = {}
 for name in os.listdir(os.path.join(HERE, '..', 'starumi', 'docs', 'modules')):
-    with open(os.path.join(HERE, '..', 'starumi', 'docs', 'modules', name), 'rb') as f:
-        MODULES[name] = f.read()
+    with open(os.path.join(HERE, '..', 'starumi', 'docs', 'modules', name), encoding='utf-8') as f:
+        # Filled in, as the guide asks people to do it.
+        MODULES[name] = (f.read().replace('http://192.168.1.20:8096', 'http://127.0.0.1:8765')
+                         .replace("const key = ''", "const key = '0123456789abcdef'").encode())
 TOKEN = '0123456789abcdef'
 SUBTITLES = '1\n00:00:00,500 --> 00:09:00,000\nThese subtitles come from the server ({})\n'
 SHOWS = [{'Id': 's1', 'Name': "Frieren: Beyond Journey's End", 'ProductionYear': 2023, 'Type': 'Series'}]
@@ -68,6 +70,9 @@ class Site(http.server.BaseHTTPRequestHandler):
 
     def library(self, path, query):
         """What Jellyfin says, or None for everything else here."""
+        # The tour asks for a server that has had enough.
+        if os.path.exists('/tmp/lab-signals/off') and not os.path.exists('/tmp/lab-signals/on'):
+            return self.answer(503, {}) or True
         parts = [unquote(p) for p in path.strip('/').split('/')]
         if parts[0] == 'modules':
             file = MODULES.get(parts[-1])
@@ -76,8 +81,14 @@ class Site(http.server.BaseHTTPRequestHandler):
             return None
         if TOKEN not in (self.headers.get('Authorization') or ''):
             return self.answer(401, {}) or True
+        query = {name.lower(): value for name, value in query.items()}
+        if parts == ['Items'] and 'ids' in query:
+            one = query['ids'][0]
+            tracks = [{'Index': 2, 'Codec': 'h264', 'Type': 'Video'}, subtitle(0, 'deu', 'German'), subtitle(1, 'eng', 'English')]
+            return self.answer(200, {'Items': [{'Id': one, 'ProductionYear': 2023, 'MediaSources': [
+                {'Id': f'{size}-{one}', 'Name': size, 'MediaStreams': tracks} for size in ('1080p', '720p')]}]}) or True
         if parts == ['Items']:
-            wanted = query.get('searchTerm', [''])[0].lower()
+            wanted = query.get('searchterm', [''])[0].lower()
             return self.answer(200, {'Items': [s for s in SHOWS if wanted in s['Name'].lower()]}) or True
         if parts[0] == 'Shows':
             return self.answer(200, {'Items': EPISODES}) or True
