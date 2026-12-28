@@ -10,9 +10,18 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-26, macos-15]
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     steps:
+      - name: Newest Xcode for iOS 26
+        run: |
+          ls -d /Applications/Xcode_26*.app | sort -V
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version
       - uses: actions/checkout@v4
         with: { ref: v1.0.1 }
       - run: ls /Applications | grep Xcode; xcodebuild -version
@@ -33,7 +42,7 @@ jobs:
           zip -q -r Starumi.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Starumi-iPhone
+          name: Starumi-iPhone-${{ matrix.on }}
           path: Starumi.ipa
           if-no-files-found: error
 
