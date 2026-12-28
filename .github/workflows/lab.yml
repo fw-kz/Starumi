@@ -15,6 +15,7 @@ jobs:
         include:
           # There are far more Macs with the Xcode before ("on: macos-26"), but
           # there the picture of the simulated iPhone stood still.
+          - { ref: v1.0.1, test: test23Flash }
           - { ref: v1.0.0, test: test23Flash }
     steps:
       - uses: actions/checkout@v4

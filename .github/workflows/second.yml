@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with: { ref: v1.0.0 }
+        with: { ref: v1.0.1 }
       - run: ls /Applications | grep Xcode; xcodebuild -version
       - uses: subosito/flutter-action@v2.16.0
         with:
@@ -37,4 +37,4 @@ jobs:
           path: Starumi.ipa
           if-no-files-found: error
 
-# Built again for the About page of 1.0.0.
+# Version 1.0.1.
