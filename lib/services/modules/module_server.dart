@@ -223,8 +223,12 @@ class ModuleSite {
             if (!_personal.contains(key.toLowerCase())) key: value,
         };
       }
-      // Browsers ask in the usual way after this, except for the last two.
-      if (body != null && response.statusCode < 307) {
+      // Browsers only send something once, except after the last two.
+      if (switch (response.statusCode) {
+        303 => method != 'HEAD',
+        301 || 302 => method == 'POST',
+        _ => false,
+      }) {
         method = 'GET';
         body = null;
       }

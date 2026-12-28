@@ -128,7 +128,8 @@ class ScriptEngine implements ModuleEngine {
       // It has come to an end, with or without a mistake.
       case final end:
         if (end != null) {
-          KazumiLogger().e('ScriptEngine: $name has stopped', error: end);
+          KazumiLogger().e('ScriptEngine: $name has stopped',
+              error: withoutAddresses('$end'));
         }
         _toRoom = null;
         if (!_ready.isCompleted) _ready.completeError(_gone);

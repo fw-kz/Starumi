@@ -160,14 +160,17 @@ void main() {
       final answer = await browser.ask(at('/old'));
       expect((answer.text(), '${answer.address}'), ('fine', '$address/'));
 
-      Future<(String, String)> post(String path) async {
+      Future<(String, String)> send(String path,
+          {String method = 'POST', String? body = 'x'}) async {
         await browser.ask(ModuleRequest(Uri.parse('$address$path'),
-            method: 'POST', body: 'x'));
+            method: method, body: body));
         return (asked.last.method, asked.last.body);
       }
 
-      expect(await post('/old'), ('GET', ''));
-      expect(await post('/kept'), ('POST', 'x'));
+      expect(await send('/old'), ('GET', ''));
+      expect(await send('/old', body: null), ('GET', ''));
+      expect(await send('/old', method: 'HEAD', body: null), ('HEAD', ''));
+      expect(await send('/kept'), ('POST', 'x'));
     });
 
     test('isn\'t followed when the script wants to see where', () async {
