@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// The window of the app on a computer: its size, and whether it fills the
@@ -37,10 +39,15 @@ class AppWindow with WindowListener {
       final stored = GStorage.getSetting(SettingsKeys.windowSize).split('x');
       final width = double.tryParse(stored.first);
       final height = double.tryParse(stored.last);
-      final size = width == null || height == null
-          ? _usual
-          : Size(width.clamp(_smallest.width, 7680),
-              height.clamp(_smallest.height, 4320));
+      // It may have been left on a larger screen.
+      final screen = await screenRetriever.getPrimaryDisplay();
+      final room = screen.visibleSize ?? screen.size;
+      double fit(double wanted, double least, double most) =>
+          math.max(math.min(wanted, most), least);
+      final size = Size(
+        fit(width ?? _usual.width, _smallest.width, room.width),
+        fit(height ?? _usual.height, _smallest.height, room.height),
+      );
       await windowManager.waitUntilReadyToShow(
         WindowOptions(
           title: 'Starumi',

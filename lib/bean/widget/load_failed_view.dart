@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/request/clients/anilist_client.dart';
 import 'package:kazumi/services/network/metered_network_service.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// In place of what AniList didn't send. It says whether that is down to the
 /// phone or to AniList, and asks again by itself: as soon as the phone is back
@@ -73,7 +74,7 @@ class _LoadFailedViewState extends State<LoadFailedView> {
     return GeneralErrorWidget(
       title: offline ? 'You\'re offline' : widget.title,
       errMsg: offline
-          ? 'Starumi carries on as soon as this iPhone is connected again.'
+          ? 'Starumi carries on as soon as $thisDevice is connected again.'
           : AniListClient.instance.isBusy
               ? 'AniList, which Starumi gets its shows from, is busy. '
                   'Starumi tries again in a moment.'

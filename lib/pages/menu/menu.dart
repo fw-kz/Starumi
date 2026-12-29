@@ -64,7 +64,10 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     if (isDesktop && _isCovered) {
       rootNavigatorKey.currentState?.popUntil((route) => route == _route);
     }
-    context.pushNamed<void>('/search/');
+    final model = TabBarModel.instance..isSearching = true;
+    unawaited(context
+        .pushNamed<void>('/search/')
+        .whenComplete(() => model.isSearching = false));
   }
 
   @override
@@ -122,6 +125,8 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   }
 
   void _handleSystemBack(BuildContext context) {
+    // Closing a window has a button of its own.
+    if (isDesktop) return;
     if (_selectedIndex != 0) {
       _selectDestination(0);
       return;

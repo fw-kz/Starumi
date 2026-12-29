@@ -7,7 +7,8 @@ import 'package:kazumi/bean/dialog/dialog.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/services/logging/logger.dart';
-import 'package:saver_gallery/saver_gallery.dart';
+import 'package:kazumi/services/platform/picture_saver.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
@@ -69,15 +70,9 @@ class _InfoActionsMenuState extends State<InfoActionsMenu> {
       final bytes = await _loadCoverPng(imageUrl);
       if (!mounted) return;
 
-      final result = await SaverGallery.saveImage(
-        bytes,
-        fileName: fileName,
-        skipIfExists: false,
-      );
-      if (!result.isSuccess) {
-        throw StateError(result.errorMessage ?? 'Gallery save failed');
-      }
-      _notify('Saved to Photos');
+      final failure = await savePicture(bytes, name: fileName);
+      if (failure != null) throw StateError(failure);
+      _notify(isDesktop ? 'Saved in Pictures, Starumi' : 'Saved to Photos');
     } catch (error) {
       KazumiLogger().w('InfoActionsMenu: failed to save cover', error: error);
       _notify('Couldn\'t save the cover. Try again');
@@ -121,7 +116,7 @@ String _coverFileName(String title, int subjectId) {
         .runes
         .take(60),
   );
-  return '${safeTitle.isEmpty ? 'cover' : safeTitle}-$subjectId.png';
+  return '${safeTitle.isEmpty ? 'cover' : safeTitle}-$subjectId';
 }
 
 Future<Uint8List> _loadCoverPng(String imageUrl) async {

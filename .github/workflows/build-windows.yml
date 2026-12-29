@@ -46,9 +46,7 @@ jobs:
         with:
           name: Starumi-Windows
       - run: Expand-Archive Starumi-Windows.zip app
-      - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
-        continue-on-error: true
-      - run: pip install pyautogui pillow
+      - run: pip install pyautogui pillow imageio-ffmpeg
       - run: python tool/windows_tour.py app pictures
       - if: always()
         run: |

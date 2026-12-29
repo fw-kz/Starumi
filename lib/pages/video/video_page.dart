@@ -38,6 +38,7 @@ import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/video_files.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class VideoPage extends StatefulWidget {
   const VideoPage({
@@ -122,9 +123,11 @@ class _VideoPageState extends State<VideoPage>
   void dispose() {
     _failureListener();
     clearExternalNavigationMark(_route);
-    try {
-      ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-    } catch (_) {}
+    if (!isDesktop) {
+      try {
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
+      } catch (_) {}
+    }
     unawaited(videoPageController.fullscreen.close());
     keyboardFocus.dispose();
     tabController.dispose();

@@ -196,9 +196,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   if (mounted) setState(() {});
                 },
                 title: Text('Hardware decoder'),
-                value: Text(hardwareDecodersList[
-                        GStorage.getSetting(SettingsKeys.hardwareDecoder)] ??
-                    ''),
+                value: Text(hardwareDecodersList[chosenDecoder()]!),
                 trailing: const SettingsChevron(),
               ),
               const LowMemoryModeSettingsTile(),

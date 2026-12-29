@@ -17,6 +17,7 @@ import 'package:kazumi/pages/videos/play_episode.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/utils/format.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// The videos of one show: to play, to download and to delete.
 class ShowVideosPage extends StatefulWidget {
@@ -86,9 +87,11 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
   Future<void> _delete(ShowVideo video) async {
     final sure = await _confirm(
       'Delete episode ${video.number}?',
-      video.episode.status == DownloadStatus.completed
-          ? 'The video is deleted from this iPhone.'
-          : 'The link is removed from the app.',
+      video.episode.status != DownloadStatus.completed
+          ? 'The link is removed from the app.'
+          : isDesktop && !_controller.isLink(video)
+              ? 'The app forgets about it. The file itself stays where it is.'
+              : 'The video is deleted from $thisDevice.',
     );
     if (sure) await _run(() => _controller.delete(video));
   }
@@ -96,7 +99,10 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
   Future<void> _deleteAll() async {
     final sure = await _confirm(
       'Delete all videos?',
-      'Every video of ${widget.show.title} is deleted from this iPhone.',
+      isDesktop
+          ? 'The app forgets every video of ${widget.show.title}, and deletes '
+              'those it has downloaded. Your own files stay where they are.'
+          : 'Every video of ${widget.show.title} is deleted from this iPhone.',
     );
     if (sure) await _run(() => _controller.deleteAll(widget.show.id));
   }

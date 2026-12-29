@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// Fullscreen fills the available window; rotation belongs to the OS.
 class VideoPageLayout extends StatelessWidget {
@@ -22,7 +23,10 @@ class VideoPageLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final fillsWindow =
-          fullscreen || constraints.maxWidth > constraints.maxHeight;
+          // A window can be narrow, but has a player with a list all the same.
+          fullscreen ||
+              isDesktop ||
+              constraints.maxWidth > constraints.maxHeight;
       final page = SafeArea(
         top: !fillsWindow,
         bottom: !fillsWindow,

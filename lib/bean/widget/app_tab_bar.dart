@@ -78,6 +78,16 @@ class TabBarModel extends ChangeNotifier {
     refresh();
   }
 
+  bool _isSearching = false;
+
+  /// Whether the page for searching is open.
+  bool get isSearching => _isSearching;
+  set isSearching(bool value) {
+    if (_isSearching == value) return;
+    _isSearching = value;
+    refresh();
+  }
+
   /// Whether the bar sits on dark pages.
   bool get dark => _dark;
   set dark(bool value) {

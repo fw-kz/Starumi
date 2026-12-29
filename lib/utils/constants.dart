@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
+import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class StyleString {
   static const double cardSpace = 8;
@@ -67,12 +69,27 @@ Map<String, String> bangumiHTTPHeader = {
 };
 
 /// The hardware decoders to choose from, by mpv's name for each.
-const Map<String, String> hardwareDecodersList = {
+final Map<String, String> hardwareDecodersList = isDesktop
+    ? const {
+        'auto-safe': 'Automatic',
+        'd3d11va': 'Direct3D 11',
+        'd3d11va-copy': 'Direct3D 11 with copy',
+        'auto-copy': 'Automatic with copy',
+      }
+    : const {
   'videotoolbox': 'VideoToolbox',
   'videotoolbox-copy': 'VideoToolbox with copy',
   'auto-safe': 'Automatic',
   'auto-copy': 'Automatic with copy',
 };
+
+/// The one in use. The usual one of an iPhone isn't there on a computer.
+String chosenDecoder() {
+  final stored = GStorage.getSetting(SettingsKeys.hardwareDecoder);
+  return hardwareDecodersList.containsKey(stored)
+      ? stored
+      : hardwareDecodersList.keys.first;
+}
 
 /// The shaders of each upscaling level, in the order they run. Every level first
 /// cleans up what compression left behind, then lets the Anime4K models redraw
@@ -170,7 +187,7 @@ final Map<String, List<String>> defaultShortcuts = const {
   'volumeup': ['Arrow Up'],
   'volumedown': ['Arrow Down'],
   'togglemute': ['M'],
-  'fullscreen': ['F'],
+  'fullscreen': ['F', 'F11'],
   'exitfullscreen': ['Escape'],
   'screenshot': ['S'],
   'skip': ['K'],

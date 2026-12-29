@@ -2,6 +2,7 @@
 
     python tool/windows_tour.py <folder of Starumi.exe> <folder for pictures>
 """
+import ctypes
 import pathlib
 import subprocess
 import sys
@@ -28,6 +29,25 @@ def click(x, y, wait=1.0):
     time.sleep(wait)
 
 
+def screen(width, height):
+    """Asks Windows for a larger screen than these machines start with."""
+    class Mode(ctypes.Structure):
+        _fields_ = [("name", ctypes.c_wchar * 32), ("versions", ctypes.c_ushort * 2),
+                    ("size", ctypes.c_ushort), ("extra", ctypes.c_ushort),
+                    ("fields", ctypes.c_ulong), ("place", ctypes.c_byte * 16),
+                    ("colour", ctypes.c_short * 5), ("form", ctypes.c_wchar * 32),
+                    ("pixels", ctypes.c_ushort), ("bits", ctypes.c_ulong),
+                    ("width", ctypes.c_ulong), ("height", ctypes.c_ulong),
+                    ("rest", ctypes.c_ulong * 10)]
+    mode = Mode()
+    mode.size = ctypes.sizeof(Mode)
+    mode.width, mode.height, mode.fields = width, height, 0x80000 | 0x100000
+    result = ctypes.windll.user32.ChangeDisplaySettingsW(ctypes.byref(mode), 0)
+    print("screen", result, pyautogui.size())
+
+
+screen(1600, 1200) if len(sys.argv) < 4 else None
+time.sleep(2)
 log = open(out / "log.txt", "w")
 run = subprocess.Popen([str(app / "Starumi.exe")], cwd=app, stdout=log, stderr=log)
 shot("start", 6)
@@ -50,6 +70,18 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
         pyautogui.write(rest, 0.03)
     elif what == "wait":
         time.sleep(float(rest))
+    elif what == "video":
+        # A test picture with sound, and subtitles beside it.
+        import imageio_ffmpeg
+        place = pathlib.Path.home() / "Videos"
+        place.mkdir(exist_ok=True)
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y",
+                        "-f", "lavfi", "-i", "testsrc2=s=640x360:r=24:d=40",
+                        "-f", "lavfi", "-i", "sine=f=440:d=40", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac",
+                        str(place / "Test 01.mkv")], check=True)
+        (place / "Test 01.srt").write_text(
+            "1\n00:00:01,000 --> 00:00:39,000\nSubtitles from the file beside it\n")
     elif what == "shot":
         shot(rest)
 print("still running" if run.poll() is None else f"ended with {run.returncode}")

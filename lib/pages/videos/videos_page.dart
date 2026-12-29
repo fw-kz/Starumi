@@ -10,6 +10,7 @@ import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/utils/format.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// The shows that have videos, and how much room these take up.
 class VideosPage extends StatelessWidget {
@@ -52,8 +53,8 @@ class VideosPage extends StatelessWidget {
                   ],
                   bottomInfo: total == 0
                       ? null
-                      : Text('They take up ${formatBytes(total)} on this '
-                          'iPhone.'),
+                      : Text('They take up ${formatBytes(total)} on '
+                          '$thisDevice.'),
                 ),
               ],
             );

@@ -89,7 +89,8 @@ class _DesktopFrameState extends State<DesktopFrame> {
     final fullscreen = _window.fullscreen.value;
     final immersive = _isImmersive;
     final bar = fullscreen ? 0.0 : DesktopFrame.titleBar;
-    final side = immersive
+    // On the pages before the tabs there is nowhere to go yet.
+    final side = immersive || TabBarModel.instance.onSelected == null
         ? 0.0
         : window.maxWidth < 1080
             ? DesktopFrame._narrow
@@ -360,7 +361,7 @@ class _Sidebar extends StatelessWidget {
                 label: 'Search',
                 icon: SF.search,
                 isWide: isWide,
-                isSelected: false,
+                isSelected: model.isSearching,
                 onPressed: () => model.onSearch?.call(),
               ),
               const SizedBox(height: 10),
@@ -369,7 +370,7 @@ class _Sidebar extends StatelessWidget {
                   label: tab.label,
                   icon: tab.icon,
                   isWide: isWide,
-                  isSelected: index == model.index,
+                  isSelected: index == model.index && !model.isSearching,
                   onPressed: () => model.onSelected?.call(index),
                 ),
             ],

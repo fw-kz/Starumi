@@ -24,6 +24,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/utils/media.dart';
+import 'package:kazumi/utils/platform.dart';
 
 part 'player_playback_controller.g.dart';
 
@@ -274,7 +275,7 @@ abstract class _PlayerPlaybackController with Store {
       GStorage.getSetting(SettingsKeys.defaultSuperResolutionMode),
     );
     hAenable = GStorage.getSetting(SettingsKeys.hAenable);
-    hardwareDecoder = GStorage.getSetting(SettingsKeys.hardwareDecoder);
+    hardwareDecoder = chosenDecoder();
     autoPlay = GStorage.getSetting(SettingsKeys.autoPlay);
     playerDebugMode = GStorage.getSetting(SettingsKeys.playerDebugMode);
 
@@ -666,6 +667,12 @@ abstract class _PlayerPlaybackController with Store {
 
   Future<void> syncVolumeToDevice([double? value]) async {
     final vol = (value ?? volume).clamp(0.0, 100.0);
+    if (isDesktop) {
+      // Other programs play too, so the volume of the computer stays as it is.
+      await mediaPlayer?.setVolume(vol);
+      if (vol > 0) await GStorage.putSetting(SettingsKeys.playerVolume, vol);
+      return;
+    }
     try {
       await FlutterVolumeController.setVolume(vol / 100);
     } catch (_) {}

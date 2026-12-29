@@ -43,6 +43,7 @@ dependencies:
   url_launcher: ^6.3.0
   # The size, title bar and full screen of the window on Windows.
   window_manager: ^0.5.1
+  screen_retriever: ^0.2.0
 
   webdav_client: ^1.2.2
   dlna_dart: ^0.1.1

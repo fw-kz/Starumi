@@ -16,6 +16,7 @@ import 'package:kazumi/services/storage/history_storage_coordinator.dart';
 import 'package:kazumi/services/download/download_path_migration.dart';
 
 import 'package:kazumi/services/storage/settings_keys.dart';
+import 'package:kazumi/utils/platform.dart';
 export 'package:kazumi/services/storage/settings_keys.dart';
 
 class GStorage {
@@ -166,7 +167,8 @@ class GStorage {
       await _openBoxSafe<Map>('bangumiInterests'),
       enabled: () => getSetting(SettingsKeys.bangumiSyncEnable),
     );
-    await rebaseIosDownloadPaths(downloads);
+    // On a computer the videos can be anywhere, and stay there.
+    if (!isDesktop) await rebaseIosDownloadPaths(downloads);
   }
 
   /// Open a Hive box with automatic recovery on corruption.

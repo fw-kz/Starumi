@@ -6,6 +6,7 @@ import 'package:kazumi/repositories/download_repository.dart';
 import 'package:kazumi/services/download/download_manager.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/utils/file_system.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:mobx/mobx.dart';
 import 'package:path/path.dart' as path;
 
@@ -183,7 +184,9 @@ abstract class _VideosController with Store {
     return (
       address: file ?? video.episode.networkM3u8Url,
       isFile: file != null,
-      subtitleFolder: file != null || folder.isEmpty ? null : folder,
+      subtitleFolder: folder.isEmpty || file != null && path.isWithin(folder, file)
+          ? null
+          : folder,
     );
   }
 
@@ -193,7 +196,8 @@ abstract class _VideosController with Store {
           DownloadRecord.own, {}, DateTime.now());
 
   /// Moves [file] into the app as an episode of [show], in the place of a
-  /// video that was added for the episode before.
+  /// video that was added for the episode before. On a computer it stays where
+  /// it is, as it belongs to a collection there.
   Future<void> addFile(
     BangumiItem show,
     int episode,
@@ -204,14 +208,15 @@ abstract class _VideosController with Store {
     final record = _ownRecordOf(show);
     await _clear(record, episode);
     final directory = await _manager.createEpisodeDirectory(record, episode);
-    final video = await moveFile(
-      file,
-      path.join(
-          directory.path, 'video${path.extension(file.path).toLowerCase()}'),
-    );
+    final video = isDesktop
+        ? file
+        : await moveFile(
+            file,
+            path.join(directory.path,
+                'video${path.extension(file.path).toLowerCase()}'),
+          );
     for (final subtitle in subtitles) {
-      await moveFile(
-          subtitle, path.join(directory.path, path.basename(subtitle.path)));
+      await _takeSubtitles(subtitle, video: video, into: directory);
     }
     record.episodes[episode] = DownloadEpisode(
       episode,
@@ -271,14 +276,34 @@ abstract class _VideosController with Store {
     }
     final directory =
         await _manager.createEpisodeDirectory(record, video.number);
-    final moved = await moveFile(
-        file, path.join(directory.path, path.basename(file.path)));
+    final taken = await _takeSubtitles(file,
+        video: File(episode.localM3u8Path), into: directory);
     if (episode.downloadDirectory != directory.path) {
       episode.downloadDirectory = directory.path;
       await _repository.updateEpisode(record.key, video.number, episode);
       _refreshRecord(record.key);
     }
-    return moved.path;
+    return taken.path;
+  }
+
+  /// Puts subtitles into the folder of a video. On a computer the player only
+  /// looks for those with the name of the video, since others beside it can
+  /// belong to other episodes.
+  Future<File> _takeSubtitles(
+    File file, {
+    required File video,
+    required Directory into,
+  }) async {
+    final name = path.basename(file.path);
+    if (!isDesktop) return moveFile(file, path.join(into.path, name));
+    final stem = path.basenameWithoutExtension(video.path);
+    // The player finds these by itself.
+    if (path.equals(file.parent.path, video.parent.path) &&
+        name.startsWith(stem)) {
+      return file;
+    }
+    return file.copy(path.join(
+        into.path, name.startsWith(stem) || stem.isEmpty ? name : '$stem.$name'));
   }
 
   /// Makes room for another video of the episode.

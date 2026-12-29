@@ -4,6 +4,7 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/mouse_help.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
@@ -227,7 +228,9 @@ class _GlassPressState extends State<GlassPress> {
     label: widget.label,
     excludeSemantics: true,
     onTap: widget.onPressed,
-    child: GestureDetector(
+    child: MouseHelp(
+      label: widget.label,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _set(widget.onPressed != null),
       onTapCancel: () => _set(false),
@@ -239,6 +242,7 @@ class _GlassPressState extends State<GlassPress> {
         curve: Curves.easeOutBack,
         child: widget.child,
       ),
+    ),
     ),
   );
 }
