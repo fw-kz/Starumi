@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -20,8 +21,11 @@ class DesktopFrame extends StatefulWidget {
   final Widget child;
 
   static const titleBar = 38.0;
-  static const _wide = 212.0;
-  static const _narrow = 76.0;
+
+  /// Room at the left of the pages for the sidebar, which floats over what
+  /// scrolls past.
+  static const _side = 82.0;
+  static const _sideInset = 16.0;
 
   /// Pages that want the window to themselves, such as the player.
   static final _immersive = ValueNotifier<Set<Object>>(const {});
@@ -90,16 +94,15 @@ class _DesktopFrameState extends State<DesktopFrame> {
     final immersive = _isImmersive;
     final bar = fullscreen ? 0.0 : DesktopFrame.titleBar;
     // On the pages before the tabs there is nowhere to go yet.
-    final side = immersive || TabBarModel.instance.onSelected == null
-        ? 0.0
-        : window.maxWidth < 1080
-        ? DesktopFrame._narrow
-        : DesktopFrame._wide;
+    final hasSide = !immersive && TabBarModel.instance.onSelected != null;
     // A page scrolls under the title bar, as it does under the clock of a
     // phone. The player starts below it, since its picture shouldn't.
     final above = immersive ? bar : 0.0;
-    final inside = EdgeInsets.only(top: immersive ? 0 : bar);
-    final size = Size(window.maxWidth - side, window.maxHeight - above);
+    final inside = EdgeInsets.only(
+      top: immersive ? 0 : bar,
+      left: hasSide ? DesktopFrame._side : 0,
+    );
+    final size = Size(window.maxWidth, window.maxHeight - above);
     return ColoredBox(
       color: immersive
           ? Colors.black
@@ -107,7 +110,7 @@ class _DesktopFrameState extends State<DesktopFrame> {
       child: Stack(
         children: [
           Positioned(
-            left: side,
+            left: 0,
             top: above,
             width: size.width,
             height: size.height,
@@ -121,17 +124,25 @@ class _DesktopFrameState extends State<DesktopFrame> {
               child: ClipRect(child: widget.child),
             ),
           ),
-          if (side > 0)
+          if (hasSide) ...[
             Positioned(
-              left: 0,
-              top: 0,
+              left: DesktopFrame._sideInset,
+              width: _Sidebar.width,
+              top: 14,
+              child: const Center(child: _Brand()),
+            ),
+            Positioned(
+              left: DesktopFrame._sideInset,
+              top: bar,
               bottom: 0,
-              width: side,
-              child: Material(
-                type: MaterialType.transparency,
-                child: _Sidebar(isWide: side == DesktopFrame._wide, top: bar),
+              child: const Center(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: _Sidebar(),
+                ),
               ),
             ),
+          ],
           if (!fullscreen)
             Positioned(
               left: 0,
@@ -342,169 +353,350 @@ class _SignPainter extends CustomPainter {
       old.sign != sign || old.color != color;
 }
 
-class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.isWide, required this.top});
-
-  final bool isWide;
-  final double top;
+/// The star of the app, on a dark tile in light mode, as it is white.
+class _Brand extends StatelessWidget {
+  const _Brand();
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget build(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const StarLogo(size: 34)
+      : Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFF1C1C1E),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: const StarLogo(size: 27),
+        );
+}
+
+/// A pill of dark glass that floats over the pages, with one round light that
+/// moves to where you are.
+class _Sidebar extends StatefulWidget {
+  const _Sidebar();
+
+  static const width = 60.0;
+  static const _inset = 6.0;
+  static const _button = width - 2 * _inset;
+  static const _gap = 6.0;
+  static const _line = 17.0;
+
+  @override
+  State<_Sidebar> createState() => _SidebarState();
+}
+
+class _SidebarState extends State<_Sidebar> {
+  static const _inset = _Sidebar._inset;
+  static const _button = _Sidebar._button;
+  static const _gap = _Sidebar._gap;
+  static const _line = _Sidebar._line;
+
+  /// The button under the mouse.
+  int? _over;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: TabBarModel.instance,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final model = TabBarModel.instance;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        border: Border(
-          right: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-            width: 0.7,
+    void tab(int index) => model.onSelected?.call(index);
+    void page(String path) => model.onPage?.call(path);
+    final here = model.page;
+    final entries =
+        <({String label, IconData icon, bool here, VoidCallback go})>[
+          (
+            label: 'Discover',
+            icon: SF.homeFill,
+            here: here == null && model.index == 0,
+            go: () => tab(0),
           ),
-        ),
-      ),
-      child: IgnorePointer(
-        // A dialog is open.
-        ignoring: model.hasPopup,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(12, top + 4, 12, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(left: isWide ? 6 : 0, bottom: 18),
-                child: Row(
-                  mainAxisAlignment: isWide
-                      ? MainAxisAlignment.start
-                      : MainAxisAlignment.center,
-                  children: [
-                    // The star is white.
-                    if (theme.brightness == Brightness.dark)
-                      const StarLogo(size: 34)
-                    else
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
-                          borderRadius: BorderRadius.circular(9),
+          (
+            label: 'Search',
+            icon: SF.search,
+            here: here == TabBarModel.searchPage,
+            go: () => model.onSearch?.call(),
+          ),
+          (
+            label: 'Library',
+            icon: SF.bookmarkFill,
+            here: here == null && model.index == 1,
+            go: () => tab(1),
+          ),
+          (
+            label: 'My videos',
+            icon: SF.download,
+            here: here == TabBarModel.videosPage,
+            go: () => page(TabBarModel.videosPage),
+          ),
+          (
+            label: 'Modules',
+            icon: SF.modulesFill,
+            here: here == TabBarModel.modulesPage,
+            go: () => page(TabBarModel.modulesPage),
+          ),
+          (
+            label: 'Settings',
+            icon: SF.tabSettings,
+            here: here == null && model.index == 2,
+            go: () => tab(2),
+          ),
+        ];
+    // The line is above these.
+    const second = 4;
+    double topOf(int index) =>
+        _inset +
+        index * (_button + _gap) +
+        (index >= second ? _line - _gap : 0);
+    final chosen = entries.indexWhere((entry) => entry.here);
+    final height = topOf(entries.length - 1) + _button + _inset;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return IgnorePointer(
+      // A dialog is open.
+      ignoring: model.hasPopup,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          _SideGlass(
+            child: SizedBox(
+              width: _Sidebar.width,
+              height: height,
+              child: Stack(
+                children: [
+                  if (chosen >= 0)
+                    AnimatedPositioned(
+                      duration: Duration(milliseconds: still ? 0 : 380),
+                      curve: Curves.easeOutBack,
+                      left: _inset,
+                      top: topOf(chosen),
+                      width: _button,
+                      height: _button,
+                      child: const _Light(),
+                    ),
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    top: topOf(second) - _line / 2 - 0.5,
+                    height: 1,
+                    child: const ColoredBox(color: Color(0x1FFFFFFF)),
+                  ),
+                  for (final (index, entry) in entries.indexed)
+                    Positioned(
+                      left: _inset,
+                      top: topOf(index),
+                      width: _button,
+                      height: _button,
+                      child: _SideButton(
+                        label: entry.label,
+                        icon: entry.icon,
+                        isSelected: entry.here,
+                        isOver: _over == index,
+                        onOver: (isOver) => setState(
+                          () => _over = isOver
+                              ? index
+                              : _over == index
+                              ? null
+                              : _over,
                         ),
-                        child: const StarLogo(size: 27),
+                        onPressed: entry.go,
                       ),
-                    if (isWide) ...[
-                      const SizedBox(width: 8),
-                      Text('Starumi', style: theme.textTheme.titleLarge),
-                    ],
-                  ],
-                ),
+                    ),
+                ],
               ),
-              _SideButton(
-                label: 'Search',
-                icon: SF.search,
-                isWide: isWide,
-                isSelected: model.isSearching,
-                onPressed: () => model.onSearch?.call(),
-              ),
-              const SizedBox(height: 10),
-              for (final (index, tab) in appTabs.indexed)
-                _SideButton(
-                  label: tab.label,
-                  icon: tab.icon,
-                  isWide: isWide,
-                  isSelected: index == model.index && !model.isSearching,
-                  onPressed: () => model.onSelected?.call(index),
-                ),
-            ],
+            ),
           ),
-        ),
+          if (_over case final over?)
+            Positioned(
+              left: _Sidebar.width + 10,
+              top: topOf(over),
+              height: _button,
+              child: Center(child: _Name(entries[over].label)),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _SideButton extends StatefulWidget {
+/// Dark glass in light mode as well, like the buttons on a picture.
+class _SideGlass extends StatelessWidget {
+  const _SideGlass({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const ShapeDecoration(
+      shape: StadiumBorder(),
+      shadows: [
+        BoxShadow(
+          color: Color(0x73000000),
+          blurRadius: 30,
+          offset: Offset(0, 10),
+        ),
+      ],
+    ),
+    child: ClipPath(
+      clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.compose(
+          outer: const ColorFilter.matrix(_vivid),
+          inner: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        ),
+        child: CustomPaint(
+          foregroundPainter: const _Rim(),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x8C1E1E21), Color(0x9E121214)],
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// What is behind glass looks richer through it.
+  static const _vivid = <double>[
+    1.55, -0.43, -0.12, 0, 0, //
+    -0.18, 1.30, -0.12, 0, 0, //
+    -0.18, -0.43, 1.61, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+}
+
+/// The light that catches the edge of the glass, at the top and the bottom.
+class _Rim extends CustomPainter {
+  const _Rim();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edge = Offset.zero & size;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        edge.deflate(0.5),
+        Radius.circular(size.width / 2),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x4DFFFFFF), Color(0x17FFFFFF), Color(0x33FFFFFF)],
+        ).createShader(edge),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Rim old) => false;
+}
+
+/// Behind the button of the page that is open.
+class _Light extends StatelessWidget {
+  const _Light();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.fromBorderSide(
+        BorderSide(color: Color(0x3DFFFFFF), width: 0.8),
+      ),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0x40FFFFFF), Color(0x1FFFFFFF)],
+      ),
+    ),
+  );
+}
+
+/// What a button leads to, beside it while the mouse is there.
+class _Name extends StatelessWidget {
+  const _Name(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: const ShapeDecoration(
+          color: Color(0xF02A2A2C),
+          shape: StadiumBorder(
+            side: BorderSide(color: Color(0x26FFFFFF), width: 0.7),
+          ),
+          shadows: [BoxShadow(color: Color(0x66000000), blurRadius: 14)],
+        ),
+        child: Text(
+          name,
+          softWrap: false,
+          style: const TextStyle(
+            fontFamily: AppleFont.text,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SideButton extends StatelessWidget {
   const _SideButton({
     required this.label,
     required this.icon,
-    required this.isWide,
     required this.isSelected,
+    required this.isOver,
+    required this.onOver,
     required this.onPressed,
   });
 
   final String label;
   final IconData icon;
-  final bool isWide;
   final bool isSelected;
+  final bool isOver;
+  final ValueChanged<bool> onOver;
   final VoidCallback onPressed;
 
   @override
-  State<_SideButton> createState() => _SideButtonState();
-}
-
-class _SideButtonState extends State<_SideButton> {
-  bool _isOver = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = widget.isSelected
-        ? scheme.primary
-        : scheme.onSurface.withValues(alpha: 0.82);
-    final icon = SFIcon(widget.icon, size: 21, color: color);
-    final button = Semantics(
-      button: true,
-      selected: widget.isSelected,
-      label: widget.label,
-      excludeSemantics: true,
-      onTap: widget.onPressed,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _isOver = true),
-        onExit: (_) => setState(() => _isOver = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onPressed,
-          child: Container(
-            height: 42,
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: EdgeInsets.symmetric(horizontal: widget.isWide ? 12 : 0),
-            decoration: BoxDecoration(
-              color: scheme.onSurface.withValues(
-                alpha: widget.isSelected
-                    ? 0.12
-                    : _isOver
-                    ? 0.06
-                    : 0,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: widget.isWide
-                ? Row(
-                    children: [
-                      SizedBox(width: 26, child: Center(child: icon)),
-                      const SizedBox(width: 11),
-                      Text(
-                        widget.label,
-                        style: TextStyle(
-                          fontFamily: AppleFont.text,
-                          fontSize: 15,
-                          color: color,
-                          fontWeight: widget.isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  )
-                : Center(child: icon),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: isSelected,
+    label: label,
+    excludeSemantics: true,
+    onTap: onPressed,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => onOver(true),
+      onExit: (_) => onOver(false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Center(
+          child: SFIcon(
+            icon,
+            size: 22,
+            color: isSelected
+                ? chosenAccent() ?? Colors.white
+                : Colors.white.withValues(alpha: isOver ? 0.95 : 0.62),
           ),
         ),
       ),
-    );
-    return widget.isWide
-        ? button
-        : Tooltip(message: widget.label, child: button);
-  }
+    ),
+  );
 }
 
 /// Adds arrows to what scrolls sideways, which a mouse can't pull.

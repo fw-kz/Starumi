@@ -15,7 +15,7 @@ shot choose
 key enter
 wait 4
 shot added
-click 296 476
+click 202 480
 wait 7
 move 600 500
 move 640 480
@@ -58,11 +58,15 @@ shot screenshot
 key esc
 wait 3
 shot back
-click 90 215
+click 46 415
 shot library
-click 90 262
+click 46 531
+wait 2
+shot modules
+click 46 585
+wait 2
 shot settings
-click 90 115
+click 46 361
 wait 3
 type frieren
 key enter

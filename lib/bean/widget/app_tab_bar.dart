@@ -78,13 +78,20 @@ class TabBarModel extends ChangeNotifier {
     refresh();
   }
 
-  bool _isSearching = false;
+  // The pages the sidebar of a computer leads to, besides the tabs.
+  static const searchPage = '/search/';
+  static const videosPage = '/settings/videos/';
+  static const modulesPage = '/settings/modules/';
 
-  /// Whether the page for searching is open.
-  bool get isSearching => _isSearching;
-  set isSearching(bool value) {
-    if (_isSearching == value) return;
-    _isSearching = value;
+  /// Opens one of those.
+  ValueChanged<String>? onPage;
+  String? _page;
+
+  /// The one of those that is open.
+  String? get page => _page;
+  set page(String? value) {
+    if (_page == value) return;
+    _page = value;
     refresh();
   }
 

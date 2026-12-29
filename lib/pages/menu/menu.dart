@@ -44,6 +44,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     TabBarModel.instance
       ..onSelected = _selectFromBar
       ..onSearch = _openSearch
+      ..onPage = _openPage
       ..index = _selectedIndex
       ..want(this, true);
   }
@@ -57,17 +58,22 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     _selectDestination(index);
   }
 
-  void _openSearch() {
-    final top = rootNavigatorKey.currentContext;
-    if (top == null) return;
-    // The sidebar stays there, so it could be opened again and again.
-    if (isDesktop && _isCovered) {
-      rootNavigatorKey.currentState?.popUntil((route) => route == _route);
+  void _openSearch() => _openPage(TabBarModel.searchPage);
+
+  void _openPage(String path) {
+    if (rootNavigatorKey.currentContext == null) return;
+    final model = TabBarModel.instance;
+    if (isDesktop) {
+      if (model.page == path) return;
+      // The sidebar stays there, so pages would pile up.
+      if (_isCovered) {
+        rootNavigatorKey.currentState?.popUntil((route) => route == _route);
+      }
+      model.page = path;
     }
-    final model = TabBarModel.instance..isSearching = true;
-    unawaited(context
-        .pushNamed<void>('/search/')
-        .whenComplete(() => model.isSearching = false));
+    unawaited(context.pushNamed<void>(path).whenComplete(() {
+      if (model.page == path) model.page = null;
+    }));
   }
 
   @override

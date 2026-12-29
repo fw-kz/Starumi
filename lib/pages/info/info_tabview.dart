@@ -13,6 +13,7 @@ import 'package:kazumi/modules/bangumi/bangumi_relation.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/characters/character_item.dart';
 import 'package:kazumi/modules/staff/staff_item.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
@@ -79,6 +80,15 @@ class InfoTabView extends StatefulWidget {
 class _InfoTabViewState extends State<InfoTabView> {
   final maxWidth = 950.0;
   bool fullIntro = false;
+
+  double _widthOf(BuildContext context) {
+    // Clear of the sidebar, and as far from the other edge.
+    final side = isDesktop ? 2 * MediaQuery.paddingOf(context).left : 32;
+    final room = MediaQuery.sizeOf(context).width;
+    return room - side > maxWidth || !isDesktop && room > maxWidth
+        ? maxWidth
+        : room - side;
+  }
 
   double _insetFor(double width) => AppDesign.textInset(width, most: maxWidth);
 
@@ -239,9 +249,7 @@ class _InfoTabViewState extends State<InfoTabView> {
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: SizedBox(
-          width: MediaQuery.sizeOf(context).width > maxWidth
-              ? maxWidth
-              : MediaQuery.sizeOf(context).width - 32,
+          width: _widthOf(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -288,9 +296,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: SizedBox(
-                          width: MediaQuery.sizeOf(context).width > maxWidth
-                              ? maxWidth
-                              : MediaQuery.sizeOf(context).width - 32,
+                          width: _widthOf(context),
                           child: StaffCard(
                             staffFullItem: widget.staffList[index],
                           ),
@@ -323,9 +329,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                   return Align(
                     alignment: Alignment.topCenter,
                     child: SizedBox(
-                      width: MediaQuery.sizeOf(context).width > maxWidth
-                          ? maxWidth
-                          : MediaQuery.sizeOf(context).width - 32,
+                      width: _widthOf(context),
                       child: Skeletonizer.zone(
                         child: ListTile(
                           leading: Bone.circle(size: 36),
@@ -365,9 +369,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: SizedBox(
-                          width: MediaQuery.sizeOf(context).width > maxWidth
-                              ? maxWidth
-                              : MediaQuery.sizeOf(context).width - 32,
+                          width: _widthOf(context),
                           child: CharacterCard(
                             characterItem: widget.characterList[index],
                           ),
@@ -400,9 +402,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                   return Align(
                     alignment: Alignment.topCenter,
                     child: SizedBox(
-                      width: MediaQuery.sizeOf(context).width > maxWidth
-                          ? maxWidth
-                          : MediaQuery.sizeOf(context).width - 32,
+                      width: _widthOf(context),
                       child: Skeletonizer.zone(
                         child: ListTile(
                           leading: Bone.circle(size: 36),

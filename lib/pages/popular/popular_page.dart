@@ -131,7 +131,8 @@ class _PopularPageState extends State<PopularPage> {
         builder: (context, _) {
           final rows = _controller.rows;
           final featured = _controller.featured;
-          final cardWidth = AppDesign.featuredWidth(media.size.width);
+          final cardWidth = AppDesign.featuredWidth(
+              media.size.width - (isDesktop ? media.padding.left : 0));
           final cardHeight = isDesktop
               ? (media.size.height * 0.5).clamp(320.0, 480.0)
               : math.min(
@@ -180,7 +181,10 @@ class _PopularPageState extends State<PopularPage> {
                 )
               else
                 SliverToBoxAdapter(
-                  child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                        left: isDesktop ? media.padding.left : 0),
+                    child: Center(
                     child: SizedBox(
                       width: cardWidth,
                       height: cardHeight,
@@ -196,6 +200,7 @@ class _PopularPageState extends State<PopularPage> {
                               onColour: (color) => _glow.value = color,
                               onPlay: _play,
                             ),
+                    ),
                     ),
                   ),
                 ),
@@ -346,11 +351,14 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: AppDesign.rowInsets(context).copyWith(right: 10),
+        padding: AppDesign.rowInsets(context)
+            .copyWith(left: isDesktop ? 0 : null, right: 10),
         child: Row(
           mainAxisSize: isDesktop ? MainAxisSize.min : MainAxisSize.max,
           children: [
             if (!isDesktop) ...[const StarLogo(size: 42), const Spacer()],
+            // The sidebar has it.
+            if (!isDesktop)
             IconButton(
               tooltip: 'My videos',
               onPressed: () => context.pushNamed('/settings/videos/'),

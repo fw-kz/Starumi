@@ -500,7 +500,10 @@ class _InfoPageState extends State<InfoPage>
             relationsHasLoaded: infoController.relationsHasLoaded,
             loadRelations: loadRelations,
             isLoading: showBangumiInfoSkeleton,
-            episodeList: SliverLayoutBuilder(
+            episodeList: SliverPadding(
+              padding: EdgeInsets.only(
+                  left: isDesktop ? MediaQuery.paddingOf(context).left : 0),
+              sliver: SliverLayoutBuilder(
               builder: (_, constraints) => Observer(
                 builder: (context) {
                   final playable = {...playableNumbers(_showId)};
@@ -518,6 +521,7 @@ class _InfoPageState extends State<InfoPage>
                   );
                 },
               ),
+            ),
             ),
           );
         }),

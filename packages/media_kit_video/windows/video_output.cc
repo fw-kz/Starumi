@@ -161,33 +161,6 @@ VideoOutput::~VideoOutput() {
   }).wait();
 }
 
-// TEMPORARY
-static void LookAt(const char* name, D3D11Renderer* renderer) {
-  ID3D11Texture2D* texture = renderer->render_target();
-  D3D11_TEXTURE2D_DESC desc;
-  texture->GetDesc(&desc);
-  desc.Usage = D3D11_USAGE_STAGING;
-  desc.BindFlags = 0;
-  desc.MiscFlags = 0;
-  desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-  Microsoft::WRL::ComPtr<ID3D11Texture2D> copy;
-  Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
-  if (FAILED(renderer->device()->CreateTexture2D(&desc, nullptr, &copy))) return;
-  renderer->device()->GetImmediateContext(&context);
-  context->CopyResource(copy.Get(), texture);
-  D3D11_MAPPED_SUBRESOURCE map;
-  if (FAILED(context->Map(copy.Get(), 0, D3D11_MAP_READ, 0, &map))) return;
-  uint64_t sum = 0;
-  for (UINT y = 0; y < desc.Height; y += 8) {
-    for (UINT x = 0; x < desc.Width * 4; x += 32) {
-      sum += static_cast<uint8_t*>(map.pData)[y * map.RowPitch + x];
-    }
-  }
-  context->Unmap(copy.Get(), 0);
-  std::cout << "LOOK " << name << " " << desc.Width << "x" << desc.Height
-            << " " << sum << std::endl;
-}
-
 void VideoOutput::NotifyRender() {
   if (destroyed_) {
     return;
@@ -208,18 +181,12 @@ void VideoOutput::Render() {
           {MPV_RENDER_PARAM_INVALID, nullptr},
       };
       // Publish the slot only if mpv actually rendered into it.
-      auto result = mpv_render_context_render(render_context_, params);
-      if (is_new_texture_) {
-        // The first frame of another size comes out black, and the video may
-        // be paused, with no other to follow.
-        LookAt("first", d3d11_renderer_.get());
-        result = mpv_render_context_render(render_context_, params);
-        LookAt("second", d3d11_renderer_.get());
-      }
-      if (result >= 0) {
+      if (mpv_render_context_render(render_context_, params) >= 0) {
         mpv_render_context_report_swap(render_context_);
         d3d11_renderer_->ProducerCommit();
-        d3d11_renderer_->ProducerSettle(100);
+        // The first frame of a size takes longer, and nothing else may follow
+        // it, as the video can be paused.
+        d3d11_renderer_->ProducerSettle(is_new_texture_ ? 2000 : 250);
       }
     }
     // S/W

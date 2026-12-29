@@ -115,7 +115,9 @@ class WideShow extends StatelessWidget {
                 ),
               ),
             Positioned(
-              left: fades ? AppDesign.pageInset : inset,
+              left: fades
+                  ? AppDesign.pageInset + MediaQuery.paddingOf(context).left
+                  : inset,
               bottom: fades ? 22 : inset,
               top: top,
               width:
