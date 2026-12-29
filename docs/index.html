@@ -2,11 +2,11 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Starumi for iPhone</title>
+<title>Starumi for iPhone and Windows</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A free, open-source iPhone app for browsing anime, keeping track of what you watch and playing your own videos with live upscaling.">
+<meta name="description" content="A free, open-source app for iPhone and Windows for browsing anime, keeping track of what you watch and playing your own videos with live upscaling.">
 <meta name="theme-color" content="#06151f">
-<meta property="og:title" content="Starumi for iPhone">
+<meta property="og:title" content="Starumi for iPhone and Windows">
 <meta property="og:description" content="Browse anime, keep track of what you watch, and play your own videos with live upscaling.">
 <meta property="og:image" content="https://fw-kz.github.io/Starumi/site/banner.webp">
 <meta property="og:url" content="https://fw-kz.github.io/Starumi/">
@@ -114,6 +114,9 @@ p{margin:0;text-wrap:pretty}
 .get{background:var(--deep) url(site/sea.webp) 50% 100%/cover;text-align:left}
 .get::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--sea),#06151f99 60%,#04101ae6)}
 .get .in{position:relative}
+.get .in>h3{margin-top:26px;font-size:24px}
+.get .in>h3+.lead{margin-top:10px}
+.get .in>.other{margin-top:72px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:40px 0 0;padding:0;list-style:none;counter-reset:s}
 .steps li{counter-increment:s;padding-top:18px;border-top:2px solid var(--star)}
 .steps h3::before{content:counter(s) ". "}
@@ -178,9 +181,9 @@ footer p+p{margin-top:12px}
 <section class="band hero" id="hero"><canvas id="sky" aria-hidden="true"></canvas><div class="in">
   <div class="words">
     <h1><i>Your</i> <i>anime,</i> <span><i>beautifully</i> <i>played</i></span></h1>
-    <p class="lead">Starumi is an iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.</p>
-    <div class="actions"><a class="button" href="add/?to=altstore">Add to AltStore</a><a class="button glass" href="add/?to=sidestore">Add to SideStore</a></div>
-    <p class="fine">Free and open source. Needs iOS 15 or later. You can also <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app file</a>.</p>
+    <p class="lead">Starumi is an app for iPhone and Windows, for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.</p>
+    <div class="actions"><a class="button" href="add/?to=altstore">Add to AltStore</a><a class="button glass" href="add/?to=sidestore">Add to SideStore</a><a class="button glass" href="https://github.com/fw-kz/Starumi/releases/latest/download/Starumi-Setup.exe">Get it for Windows</a></div>
+    <p class="fine">Free and open source. Needs iOS 15 or Windows 10, or later. You can also <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app files</a>.</p>
   </div>
   <div class="pair">
     <div class="phone"><img src="site/app-show.webp" width="884" height="1923" alt="The page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
@@ -243,6 +246,7 @@ footer p+p{margin-top:12px}
 
 <section class="band get" id="install"><div class="in">
   <h2>Get Starumi</h2>
+  <h3>On your iPhone</h3>
   <p class="lead">The app isn't in the App Store. AltStore and SideStore put it on your iPhone instead, and tell you when there is a new version.</p>
   <ol class="steps">
     <li><h3>Get AltStore or SideStore</h3><p><a href="https://altstore.io">AltStore</a> and <a href="https://sidestore.io">SideStore</a> are both free. You need a computer to set them up.</p></li>
@@ -251,6 +255,10 @@ footer p+p{margin-top:12px}
   </ol>
   <div class="actions"><a class="button" href="add/?to=altstore">Add to AltStore</a><a class="button glass" href="add/?to=sidestore">Add to SideStore</a></div>
   <p class="fine">For Sideloadly and other tools, <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app file</a>.</p>
+  <h3 class="other">On Windows</h3>
+  <p class="lead">Download the installer and open it. Windows may say that it protected your PC, because the installer isn't signed. Choose More info, then Run anyway.</p>
+  <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest/download/Starumi-Setup.exe">Get it for Windows</a></div>
+  <p class="fine">Needs Windows 10 or later, on a 64-bit PC.</p>
 </div></section>
 </main>
 

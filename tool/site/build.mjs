@@ -4,7 +4,7 @@
 //   node tool/site/build.mjs
 //
 // The pictures in docs/site/look-*.webp and upscale-*.webp aren't drawn here.
-// They went through the app's own shaders, see CLAUDE.md.
+// They went through the app's own shaders, see STARUMI.md.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -81,7 +81,7 @@ if (process.argv[2] !== 'art') {
   await sharp(join(here, '../../ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png')).resize(512).png().toFile(join(out, 'store-icon.png'));
   await sharp(join(out, 'sea.webp')).resize(1200, 800, { fit: 'cover', position: 'right' }).jpeg({ quality: 86 }).toFile(join(out, 'store-header.jpg'));
   // GitHub shows no buttons in a README, only pictures that are links.
-  for (const [name, text, look] of [['altstore', 'Add to AltStore', 'background:#ffd08a;color:#1d1206'], ['sidestore', 'Add to SideStore', 'background:#0e3a44;color:#fff']]) {
+  for (const [name, text, look] of [['altstore', 'Add to AltStore', 'background:#ffd08a;color:#1d1206'], ['sidestore', 'Add to SideStore', 'background:#0e3a44;color:#fff'], ['windows', 'Get it for Windows', 'background:#0e3a44;color:#fff']]) {
     await draw(`button-${name}`, `<div style="width:200px;height:52px;border-radius:26px;display:grid;place-items:center;font:650 18px/1 Inter,sans-serif;${look}">${text}</div>`, 200, 52, 3, 92);
   }
 }

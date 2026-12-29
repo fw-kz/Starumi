@@ -13,6 +13,7 @@ An app for iPhone and Windows for browsing anime, keeping track of what you watc
 
 <a href="https://fw-kz.github.io/Starumi/add/?to=altstore"><img src="docs/site/button-altstore.webp" width="168" alt="Add to AltStore"></a>
 <a href="https://fw-kz.github.io/Starumi/add/?to=sidestore"><img src="docs/site/button-sidestore.webp" width="168" alt="Add to SideStore"></a>
+<a href="https://github.com/fw-kz/Starumi/releases/latest/download/Starumi-Setup.exe"><img src="docs/site/button-windows.webp" width="168" alt="Get it for Windows"></a>
 
 <img src="docs/site/banner.webp" alt="Your anime, beautifully played. Discover and the page of a show on two iPhones, in front of a sea at night">
 
