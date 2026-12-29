@@ -8,7 +8,7 @@ An app for iPhone and Windows for browsing anime, keeping track of what you watc
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
 ![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
-![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-0e3a44)
+![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 [![Join the Discord](https://img.shields.io/badge/Discord-join-0e3a44?logo=discord&logoColor=white)](https://discord.gg/FgkKSFG7dV)
 
