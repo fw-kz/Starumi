@@ -56,19 +56,26 @@ p{margin:0;text-wrap:pretty}
 .button:hover{background:#ffe0ae}
 .button.glass{background:#ffffff1f;color:#fff;box-shadow:inset 0 0 0 1px #ffffff3d}
 .button.glass:hover{background:#ffffff33}
+.button.chat{background:linear-gradient(135deg,#7a7bff,#5257e0);color:#fff;box-shadow:0 10px 26px -10px #5b5ff0}
+.button.chat:hover{background:linear-gradient(135deg,#8e8fff,#6468ee)}
+.nav .talk{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:21px;background:#5b5fea;font-weight:600}
+.nav .talk:hover{background:#7074f5;color:#fff}
+.talk svg{width:18px;height:18px}
 .fine{margin-top:18px;color:#bdd0ce;font-size:15px}
 
 .phone{container-type:inline-size;position:relative}
 .phone img{width:100%;border-radius:13.4cqw;box-shadow:0 0 0 1.2cqw #0b0d0f,0 0 0 1.7cqw #59666a,0 0 0 2cqw #1c2224,0 14cqw 24cqw -8cqw #000a}
 .phone.side img{border-radius:6.2cqw;box-shadow:0 0 0 .55cqw #0b0d0f,0 0 0 .8cqw #59666a,0 0 0 .95cqw #1c2224,0 6cqw 12cqw -4cqw #000c}
+.window{container-type:inline-size;position:relative}
+.window img{width:100%;border-radius:1.4cqw;box-shadow:0 0 0 1px #ffffff38,0 4cqw 8cqw -2cqw #000b}
 .pair{position:relative;align-self:end;height:clamp(500px,52vw,720px)}
-.pair .phone{position:absolute;width:56%}
-.pair .phone:first-child{right:0;top:9%}
-.pair .phone:last-child{left:0;top:0}
+.pair .window{position:absolute;left:4%;top:5%;width:calc(96% + max(5vw,20px) - 14px)}
+.pair .phone{position:absolute;left:0;top:35%;width:35%}
+.duo{position:relative;max-width:1080px;margin:clamp(40px,5vw,68px) auto 0;padding:0 0 9% 14%}
+.duo .phone{position:absolute;left:0;bottom:0;width:48%}
 
 .player{background:linear-gradient(var(--deep),var(--sea));text-align:center}
 .player .lead{margin-inline:auto}
-.player .phone{max-width:980px;margin:clamp(40px,5vw,68px) auto 0}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(48px,6vw,76px);text-align:left}
 .facts p,.grid p{margin-top:6px;color:var(--soft);font-size:16px}
 
@@ -105,6 +112,10 @@ p{margin:0;text-wrap:pretty}
 .phones .phone img{box-shadow:0 0 0 1.2cqw #0b0d0f,0 0 0 1.7cqw #8b9699,0 0 0 2cqw #30383a,0 12cqw 20cqw -10cqw #3b241066}
 .phones p{margin-top:6px;font-size:16px}
 
+.pc{background:var(--shore)}
+.pc .window{max-width:1080px;margin:clamp(40px,5vw,64px) auto 0}
+.pc .facts{margin-top:clamp(40px,5vw,60px)}
+
 .ways{background:var(--sea)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:44px}
 .guide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:center;margin-top:clamp(40px,5vw,64px);padding:clamp(26px,3.4vw,44px);border-radius:28px;background:var(--shore)}
@@ -136,7 +147,11 @@ footer p+p{margin-top:12px}
   .hero{min-height:0;background-position:22% 100%}
   .hero .in,.steps,footer .in,.guide{grid-template-columns:minmax(0,1fr)}
   .hero .words{padding-bottom:20px}
-  .pair{height:auto;aspect-ratio:1/1.12;width:min(100%,460px);margin-inline:auto}
+  .pair{height:auto;aspect-ratio:1/1.08;width:min(100%,520px);margin-inline:auto}
+  .pair .window{left:0;top:0;width:calc(100% + 20px)}
+  .pair .phone{left:4%;top:31%;width:35%}
+  .duo{padding:0 0 22%}
+  .duo .phone{width:78%}
   .phones{display:flex;gap:28px;margin-inline:calc(-1*max(5vw,20px));padding:12px max(5vw,20px) 20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
   .phones>div{flex:0 0 min(74%,300px);scroll-snap-align:center}
   .frame{aspect-ratio:4/3}
@@ -153,10 +168,10 @@ footer p+p{margin-top:12px}
   .hero .lead,.hero .actions,.hero .fine{animation:lift .7s cubic-bezier(.2,.8,.2,1) both .9s}
   .hero .actions{animation-delay:1.05s}
   .hero .fine{animation-delay:1.2s}
-  .pair .phone{animation:rise 1.5s cubic-bezier(.16,1.02,.3,1) both .5s}
-  .pair .phone:last-child{animation-delay:.25s}
+  .pair>div{animation:rise 1.5s cubic-bezier(.16,1.02,.3,1) both .25s}
+  .pair .phone{animation-delay:.6s}
   .pair img{animation:float 7s ease-in-out infinite alternate 2s}
-  .pair .phone:last-child img{animation-duration:5.6s}
+  .pair .phone img{animation-duration:5.6s}
 }
 @media(prefers-reduced-motion:no-preference){
   .come{opacity:0;translate:0 34px;transition:opacity .8s cubic-bezier(.2,.8,.2,1) var(--late),translate .9s cubic-bezier(.2,.9,.25,1.05) var(--late)}
@@ -173,7 +188,7 @@ footer p+p{margin-top:12px}
 <body>
 <header class="nav"><div class="in">
   <a class="brand" href="#top"><svg viewBox="96 112 880 880" aria-hidden="true"><circle cx="654" cy="648" r="262" fill="#fff"/><path d="M394.900 217.600C407.210 192.320 431.670 175.170 459.630 172.230 487.590 169.280 515.090 180.950 532.400 203.100L600.600 290.400C610.490 303.050 624.900 311.360 640.800 313.600L750.500 329C778.330 332.920 802.180 350.890 813.610 376.570 825.030 402.250 822.420 432 806.700 455.300L744.800 547.100C735.780 560.430 732.300 576.750 735.100 592.600L754.400 701.600C759.290 729.290 749.560 757.550 728.660 776.360 707.750 795.170 678.630 801.880 651.600 794.100L545.200 763.600C529.750 759.180 513.180 760.940 499 768.500L401.200 820.500C376.370 833.690 346.500 833.160 322.160 819.090 297.820 805.020 282.450 779.400 281.500 751.300L277.600 640.700C277.050 624.620 270.280 609.380 258.700 598.200L179 521.300C158.790 501.770 150.070 473.200 155.930 445.720 161.780 418.230 181.390 395.700 207.800 386.100L311.900 348.200C327 342.700 339.360 331.550 346.400 317.100Z" fill="#9db7b8" fill-opacity=".75" stroke="#fff" stroke-width="22"/></svg>Starumi</a>
-  <a class="far" href="#player">Player</a><a class="far" href="#upscaling">Upscaling</a><a class="far" href="#colour">Colour</a><a class="far" href="#modules">Modules</a><a href="https://github.com/fw-kz/Starumi">GitHub</a>
+  <a class="far" href="#player">Player</a><a class="far" href="#upscaling">Upscaling</a><a class="far" href="#colour">Colour</a><a class="far" href="#windows">Windows</a><a class="far" href="#modules">Modules</a><a href="https://github.com/fw-kz/Starumi">GitHub</a><a class="talk" href="https://discord.gg/FgkKSFG7dV"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.900 20A9 9 0 1 0 4 16.100L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>Discord</a>
 </div></header>
 
 <canvas id="drift" aria-hidden="true"></canvas>
@@ -186,20 +201,23 @@ footer p+p{margin-top:12px}
     <p class="fine">Free and open source. Needs iOS 15 or Windows 10, or later. You can also <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app files</a>.</p>
   </div>
   <div class="pair">
-    <div class="phone"><img src="site/app-show.webp" width="884" height="1923" alt="The page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
-    <div class="phone"><img src="site/app-discover.webp" width="884" height="1923" alt="Discover, with a large card for a trending show and the top 10 below it"></div>
+    <div class="window"><img src="site/app-win-discover.webp" width="2048" height="1280" alt="Starumi on Windows: Discover, with a wide card for a trending show, the top 10 below it, and a sidebar of glass at the left"></div>
+    <div class="phone"><img src="site/app-show.webp" width="884" height="1923" alt="Starumi on an iPhone: the page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
   </div>
 </div></section>
 
 <section class="band player" id="player"><div class="in">
   <h2>A player made for anime</h2>
-  <p class="lead">Everything is one tap away, and stays out of the picture when you don't need it.</p>
-  <div class="phone side"><img src="site/app-player.webp" width="1923" height="884" loading="lazy" alt="The player in full screen, with buttons for upscaling, colour, speed, subtitles and episodes, and a Skip opening button"></div>
+  <p class="lead">Everything is one tap or click away, and stays out of the picture when you don't need it.</p>
+  <div class="duo">
+    <div class="window"><img src="site/app-win-player.webp" width="2048" height="1280" loading="lazy" alt="The player on Windows, with volume, upscaling, colour, speed, subtitles, episodes and full screen at the bottom"></div>
+    <div class="phone side"><img src="site/app-player.webp" width="1923" height="884" loading="lazy" alt="The player on an iPhone, with a Skip opening button"></div>
+  </div>
   <div class="facts">
-    <div><h3>Skip openings and endings</h3><p>Tap the button, or let Starumi skip them by itself. The times come from the video's chapters or from AniSkip.</p></div>
+    <div><h3>Skip openings and endings</h3><p>Press the button, or let Starumi skip them by itself. The times come from the video's chapters or from AniSkip.</p></div>
     <div><h3>Every track you need</h3><p>MKV, MP4 and WebM with several sound tracks, and SRT, ASS or VTT subtitles from the video or a file beside it.</p></div>
     <div><h3>Watch together</h3><p>Open a room with Syncplay, stay in step with your friends and chat over the video.</p></div>
-    <div><h3>On your TV</h3><p>Hand a video over to Apple's player for AirPlay, or cast it to a TV with DLNA.</p></div>
+    <div><h3>On your TV</h3><p>Cast a video to a TV with DLNA. On an iPhone, AirPlay works through Apple's player too.</p></div>
   </div>
 </div></section>
 
@@ -224,11 +242,23 @@ footer p+p{margin-top:12px}
 
 <section class="band track"><div class="in">
   <h2>Find it, follow it, pick up where you left off</h2>
-  <p class="lead">Show pages take on the colours of their cover. Your library and your place in every episode stay on your iPhone, and sync through your own WebDAV server if you want.</p>
+  <p class="lead">Show pages take on the colours of their cover. Your library and your place in every episode stay on your device. With your own WebDAV server they stay in sync, so you can start on your PC and go on with your iPhone.</p>
   <div class="phones">
     <div><div class="phone"><img src="site/app-library.webp" width="884" height="1923" loading="lazy" alt="The library as a grid of covers in the light theme"></div><h3>A library in your order</h3><p>Watching, planned, on hold or watched, as a grid or a list, in true black or true white.</p></div>
     <div><div class="phone"><img src="site/app-show.webp" width="884" height="1923" loading="lazy" alt="The page of a show with its episodes"></div><h3>Every episode at hand</h3><p>Names, what you've seen, and a search for the one you mean.</p></div>
-    <div><div class="phone"><img src="site/app-below.webp" width="884" height="1923" loading="lazy" alt="What plays now, what is next, and the episodes with pictures"></div><h3>What's on, and what's next</h3><p>Hold the phone upright, and the rest of the season is right below the video.</p></div>
+    <div><div class="phone"><img src="site/app-below.webp" width="884" height="1923" loading="lazy" alt="What plays now, what is next, and the episodes with pictures"></div><h3>What's on, and what's next</h3><p>Hold your iPhone upright, and the rest of the season is right below the video.</p></div>
+  </div>
+</div></section>
+
+<section class="band pc" id="windows"><div class="in">
+  <h2>At home on your PC</h2>
+  <p class="lead">The Windows app isn't a phone in a window. Pages use the whole width, and a sidebar of glass floats over them.</p>
+  <div class="window"><img src="site/app-win-show.webp" width="2048" height="1280" loading="lazy" alt="The page of a show on Windows, with a wide picture across the top, its poster and the list of episodes"></div>
+  <div class="facts">
+    <div><h3>Mouse and keyboard</h3><p>Click to pause, scroll for the volume, double click for full screen. Most of the rest has a key, too.</p></div>
+    <div><h3>Your files stay put</h3><p>Videos play from the folders they are in. Starumi never copies, moves or deletes them.</p></div>
+    <div><h3>Upscaled to your monitor</h3><p>The same levels as on the iPhone, drawn by your graphics card at the size of your window.</p></div>
+    <div><h3>Everything else, too</h3><p>All 19 looks, modules, subtitles and skipping work as they do on the iPhone.</p></div>
   </div>
 </div></section>
 
@@ -236,8 +266,8 @@ footer p+p{margin-top:12px}
   <h2>Bring your own videos</h2>
   <p class="lead">Starumi comes with none. Add the ones you have the right to watch, from wherever you keep them.</p>
   <div class="grid">
-    <div><h3>Files and Photos</h3><p>Choose one episode or a whole season. The file names say which is which.</p></div>
-    <div><h3>Your computer</h3><p>Copy large files over a cable with Finder or Apple Devices.</p></div>
+    <div><h3>Files</h3><p>Choose one episode or a whole season, on an iPhone from Photos too. The file names say which is which.</p></div>
+    <div><h3>From PC to iPhone</h3><p>Copy large files to your iPhone over a cable, with Apple Devices or Finder.</p></div>
     <div><h3>A link</h3><p>Play a video from its own address, or download it for later.</p></div>
     <div><h3>Your own server</h3><p>Connect Jellyfin or Emby, or a shared folder, with a module.</p></div>
   </div>
@@ -259,12 +289,15 @@ footer p+p{margin-top:12px}
   <p class="lead">Download the installer and open it. Windows may say that it protected your PC, because the installer isn't signed. Choose More info, then Run anyway.</p>
   <div class="actions"><a class="button" href="https://github.com/fw-kz/Starumi/releases/latest/download/Starumi-Setup.exe">Get it for Windows</a></div>
   <p class="fine">Needs Windows 10 or later, on a 64-bit PC.</p>
+  <h3 class="other">Join the community</h3>
+  <p class="lead">Ask for help, share your ideas, and talk about what you're watching.</p>
+  <div class="actions"><a class="button chat" href="https://discord.gg/FgkKSFG7dV"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.900 20A9 9 0 1 0 4 16.100L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>Join the Discord</a></div>
 </div></section>
 </main>
 
 <footer><div class="in">
-  <div><p>Made by <a href="https://github.com/fw-kz">fw-kz</a>.</p><p>Starumi hosts and provides no videos, and suggests no modules. You are responsible for what you add.</p><p>Based on <a href="https://github.com/Predidit/Kazumi">Kazumi</a> and released under the <a href="https://github.com/fw-kz/Starumi/blob/main/LICENSE">GPL-3.0</a>. Not affiliated with AniList, AniSkip, Jellyfin or Sora.</p><p>The app pictures are mock-ups, and the shows in them are made up.</p></div>
-  <nav aria-label="More"><a href="https://github.com/fw-kz/Starumi">Source code</a><a href="https://github.com/fw-kz/Starumi/releases">Releases</a><a href="https://github.com/fw-kz/Starumi/issues">Report a problem</a></nav>
+  <div><p>Made by <a href="https://github.com/fw-kz">fw-kz</a>.</p><p>Starumi hosts and provides no videos, and suggests no modules. You are responsible for what you add.</p><p>Based on <a href="https://github.com/Predidit/Kazumi">Kazumi</a> and released under the <a href="https://github.com/fw-kz/Starumi/blob/main/LICENSE">GPL-3.0</a>. Not affiliated with AniList, AniSkip, Jellyfin or Sora.</p><p>The app pictures are mock-ups, and the shows in them are made up. Windows is a trademark of Microsoft, and iPhone of Apple.</p></div>
+  <nav aria-label="More"><a href="https://discord.gg/FgkKSFG7dV">Discord</a><a href="https://github.com/fw-kz/Starumi">Source code</a><a href="https://github.com/fw-kz/Starumi/releases">Releases</a><a href="https://github.com/fw-kz/Starumi/issues">Report a problem</a></nav>
 </div></footer>
 
 <script>
@@ -511,7 +544,7 @@ footer p+p{margin-top:12px}
 
   // What is on the page comes in once, when it is reached.
   const moving = !still.matches;
-  const stage = document.querySelector('.player .phone');
+  const stage = document.querySelector('.player .duo');
   if (moving) {
     const groups = [['main .band:not(.hero) :is(h2,.in>.lead,.two>div>.lead,.levels,.frame,.strip,.guide,.actions,.compare,.note)', 0], ['.facts>div', .09], ['.phones>div', .13], ['.grid>div', .09], ['.steps>li', .12]];
     const watch = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('here'); watch.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });

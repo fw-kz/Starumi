@@ -116,6 +116,16 @@ export const scene = (w = 1600, h = 900) => {
 </g>`, 'preserveAspectRatio="xMidYMid slice"');
 };
 
+// The wide picture of the same show. Its name goes at the left.
+export const wide = (w = 2000, h = 900) => {
+  const [d, lamp] = glow('#ffcf7d', 0.85);
+  const lights = [[1000, 150, 26, 12], [1700, 130, 34, -10], [1880, 420, 28, 20], [820, 420, 22, 30], [1560, 60, 18, 4], [420, 110, 20, 24], [180, 330, 24, -6], [640, 60, 14, 10], [1030, 610, 22, 0]];
+  return svg(w, h, `${sea(2000, 900, { horizon: 0.66, moon: [0.38, 0.24, 0.05], count: 260 })}<defs>${d}</defs>
+  ${cloud(1590, 440, 1.6, '#e99a83', 0.5)}${cloud(700, 480, 1.1, '#e99a83', 0.4)}${island(1720, 598, 1.4, '#123540')}
+  ${lights.map(([x, y, r, t]) => `<circle cx="${x}" cy="${y}" r="${r * 4}" fill="${lamp}"/>${paperStar(x, y, r, t)}`).join('')}
+  <circle cx="1330" cy="650" r="300" fill="${lamp}" opacity=".6"/>${nagi(1090, 150, 1.22)}<circle cx="1337" cy="690" r="150" fill="${lamp}" opacity=".9"/>${paperStar(1337, 684, 66, 6, '#fff2c9', '#ffb765', '#1c1426')}`, 'preserveAspectRatio="xMidYMid slice"');
+};
+
 const poster = (body) => svg(300, 450, body, 'preserveAspectRatio="xMidYMid slice"');
 
 export const posters = {
