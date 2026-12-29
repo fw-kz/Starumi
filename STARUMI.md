@@ -63,7 +63,7 @@ The workflow **Build Windows app** runs on a push to `main`, or by hand on any b
 | `shaders/` | What Flutter runs: glass, soft edges, colour looks. |
 | `docs/index.html`, `docs/site/` | The website, on GitHub Pages, and its pictures, which the README shows too. The moving stars are drawn by the script at the end of the page. They stand still with Reduce Motion, so keep the page whole without them. |
 | `docs/altstore.json`, `docs/add/` | The source from which AltStore and SideStore install the app, and the page behind their buttons. The page is needed because GitHub takes `altstore://` links out of a README. AltStore's own web links (`altstore.io/source/…`) only open AltStore PAL, which can't install an app that Apple hasn't notarised. |
-| `tool/site/` | Draws those pictures: `art.mjs` the made-up shows, `screens.mjs` and `screens.css` the mock-ups of the app on both devices. `build.mjs` says how to run it. |
+| `tool/site/` | Draws those pictures: `art.mjs` the made-up shows, `screens.mjs` and `screens.css` the mock-ups of the app on both devices. `build.mjs` says how to run it. `small.mjs` makes the smaller copies and the blurred stand-ins that the page shows while a picture loads, so run it after changing one. |
 
 The shared pieces used most: `PageMotion`, `ZoomCard` and `PullToClose` (movement), `Glass`, `GlassIconButton` and `GlassMenuButton`, `PanePage` with `PaneRow` and `PaneSlider`, `LargeTitlePage`, `SettingsList`, `EdgeBlur`, `SF` with `SFIcon`, `PosterTile`, `KazumiDialog`.
 
