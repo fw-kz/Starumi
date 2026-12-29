@@ -4,11 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:kazumi/bean/widget/desktop_frame.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 class AppTab {
@@ -52,7 +54,7 @@ class TabBarModel extends ChangeNotifier {
   static const channel = MethodChannel('starumi/tabbar');
 
   /// Height the bar takes above the home indicator's area.
-  static const inset = 58.0;
+  static double get inset => isDesktop ? 0 : 58;
 
   ValueChanged<int>? onSelected;
   VoidCallback? onSearch;
@@ -65,6 +67,9 @@ class TabBarModel extends ChangeNotifier {
 
   int get index => _index;
   bool get visible => _pages.isNotEmpty && _popups == 0;
+
+  /// Whether a sheet or a dialog is open.
+  bool get hasPopup => _popups > 0;
   bool get showLabels => GStorage.getSetting(SettingsKeys.showTabLabels);
 
   set index(int value) {
@@ -157,6 +162,7 @@ class TabBarHost extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = TabBarModel.instance
       ..dark = Theme.of(context).brightness == Brightness.dark;
+    if (isDesktop) return DesktopFrame(child: child);
     if (GlassSupport.native) {
       return Stack(
         children: [
@@ -223,7 +229,7 @@ class TabBarInset extends StatelessWidget {
     );
     // Always wrapped, so the page keeps its state when the keyboard opens.
     return EdgeBlur(
-      bottom: blur && !typing ? bottom + 34 : 0,
+      bottom: blur && !typing && !isDesktop ? bottom + 34 : 0,
       child: content,
     );
   }

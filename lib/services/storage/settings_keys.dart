@@ -150,6 +150,17 @@ class SettingsKeys {
     true,
     group: SettingGroup.theme,
   );
+  /// The window on a computer, as width x height, and whether it was maximised.
+  static const windowSize = SettingKey<String>(
+    'windowSize',
+    '',
+    group: SettingGroup.misc,
+  );
+  static const windowMaximised = SettingKey<bool>(
+    'windowMaximised',
+    false,
+    group: SettingGroup.misc,
+  );
   static const episodeAlerts = SettingKey<bool>(
     'episodeAlerts',
     false,
@@ -404,6 +415,8 @@ class SettingsKeys {
     bangumiAcceleration,
     enableSystemProxy,
     showTabLabels,
+    windowSize,
+    windowMaximised,
     episodeAlerts,
     seenEpisodeNews,
     titleLogos,

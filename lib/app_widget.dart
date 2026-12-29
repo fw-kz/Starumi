@@ -7,6 +7,8 @@ import 'package:kazumi/services/network/metered_network_service.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/desktop_frame.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 class AppWidget extends StatefulWidget {
@@ -100,6 +102,7 @@ class _AppWidgetState extends State<AppWidget>
       themeMode: themeProvider.themeMode,
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       builder: (_, child) => TabBarHost(child: child!),
+      scrollBehavior: isDesktop ? const DesktopScrollBehavior() : null,
       routerConfig: ModularApp.routerConfigOf(context),
     );
   }

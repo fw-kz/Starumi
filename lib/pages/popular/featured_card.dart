@@ -10,8 +10,10 @@ import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/title_block.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
+import 'package:kazumi/bean/widget/wide_show.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/show_palette.dart';
 
 /// The big card at the top of Discover, one show at a time.
@@ -242,6 +244,29 @@ class _FeaturedShow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktop) {
+      return MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onOpen,
+          child: WideShow(
+            item: item,
+            line: item.metaTags.take(3).join('  •  '),
+            top: 50,
+            buttons: [
+              PlayPill(onPressed: onPlay ?? () {}),
+              CollectButton.glass(
+                bangumiItem: item,
+                size: TitleBlock.buttonHeight,
+                still: still,
+                onOpen: () => onMenu?.call(true),
+                onClose: () => onMenu?.call(false),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: onOpen,
       child: LayoutBuilder(

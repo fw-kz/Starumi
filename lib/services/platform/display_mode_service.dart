@@ -4,7 +4,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/platform/app_window.dart';
 import 'package:kazumi/services/system_service.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class DisplayModeService {
   DisplayModeService._();
@@ -25,6 +27,10 @@ class DisplayModeService {
 
   static Future<void> applyVideoFullscreen(bool fullscreen) {
     return _pendingFullscreen = _pendingFullscreen.then((_) async {
+      if (isDesktop) {
+        await _attempt(() => AppWindow.instance.setFullscreen(fullscreen));
+        return;
+      }
       if (fullscreen) {
         // Still on its way back upright counts as upright.
         _turned = _isUpright || _wayBack != null;

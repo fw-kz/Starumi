@@ -80,8 +80,7 @@ class _InfoTabViewState extends State<InfoTabView> {
   final maxWidth = 950.0;
   bool fullIntro = false;
 
-  double _insetFor(double width) =>
-      ((width - maxWidth) / 2).clamp(AppDesign.pageInset, double.infinity);
+  double _insetFor(double width) => AppDesign.textInset(width, most: maxWidth);
 
   /// The synopsis, cut to a few lines until it is tapped, and the genres.
   Widget get infoBody {
@@ -97,7 +96,10 @@ class _InfoTabViewState extends State<InfoTabView> {
         if (summary.isNotEmpty)
           Padding(
             padding: AppDesign.rowInsets(context, top: 14),
-            child: LayoutBuilder(builder: (context, constraints) {
+            // Longer lines are hard to follow back.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: LayoutBuilder(builder: (context, constraints) {
               final painter = TextPainter(
                 text: TextSpan(text: summary, style: style),
                 textDirection: TextDirection.ltr,
@@ -132,6 +134,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                 ],
               );
             }),
+            ),
           ),
         if (widget.bangumiItem.tags.isNotEmpty)
           Padding(

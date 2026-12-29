@@ -13,6 +13,7 @@ import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/title_block.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
+import 'package:kazumi/bean/widget/wide_show.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/info/info_actions_menu.dart';
 import 'package:kazumi/pages/info/info_controller.dart';
@@ -28,6 +29,7 @@ import 'package:kazumi/pages/info/episode_section.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
 import 'package:kazumi/services/show_details_service.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
 
@@ -507,8 +509,7 @@ class _InfoPageState extends State<InfoPage>
                     history: _history,
                     playable: playable,
                     newestFirst: _newestFirst,
-                    inset: ((constraints.crossAxisExtent - 950) / 2)
-                        .clamp(AppDesign.pageInset, double.infinity),
+                    inset: AppDesign.textInset(constraints.crossAxisExtent),
                     onPlay: (episode) => _play(context, episode),
                     onSort: () =>
                         setState(() => _newestFirst = !_newestFirst),
@@ -567,6 +568,25 @@ class _TitleHeader extends StatelessWidget {
         color: Theme.of(context).colorScheme.primary,
       ),
     );
+    if (isDesktop) {
+      return ZoomPicture(
+        builder: (context, _, _) => _Collapsing(
+          child: WideShow(
+            item: item,
+            line: facts.join('  ·  '),
+            top: MediaQuery.paddingOf(context).top + kToolbarHeight,
+            fades: true,
+            buttons: [
+              PlayPill(
+                onPressed: onPlay,
+                label: playLabel,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final opened = ZoomCard.openedOf(context);
     return ZoomPicture(
       builder: (context, size, card) => Stack(

@@ -9,6 +9,7 @@ import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/pages/router.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class ScaffoldMenu extends StatefulWidget {
   const ScaffoldMenu({super.key, required this.location});
@@ -58,7 +59,12 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
 
   void _openSearch() {
     final top = rootNavigatorKey.currentContext;
-    if (top != null) context.pushNamed<void>('/search/');
+    if (top == null) return;
+    // The sidebar stays there, so it could be opened again and again.
+    if (isDesktop && _isCovered) {
+      rootNavigatorKey.currentState?.popUntil((route) => route == _route);
+    }
+    context.pushNamed<void>('/search/');
   }
 
   @override

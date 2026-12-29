@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 /// Regular glass stays readable over anything, clear glass suits the controls
@@ -32,7 +33,8 @@ abstract final class GlassSupport {
 
   /// Call once before the first frame.
   static Future<void> load() async {
-    if (native || !ui.ImageFilter.isShaderFilterSupported) return;
+    // On a computer the frosted panels do: there is no Liquid Glass to match.
+    if (native || isDesktop || !ui.ImageFilter.isShaderFilterSupported) return;
     try {
       _program = await ui.FragmentProgram.fromAsset(
         'shaders/liquid_glass.frag',

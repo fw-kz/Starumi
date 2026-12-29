@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart' as mobx;
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
+import 'package:kazumi/bean/widget/desktop_frame.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
@@ -293,7 +294,7 @@ class _VideoPageState extends State<VideoPage>
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
+    return Immersive(child: PopScope(
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) {
           setState(() => _isExiting = true);
@@ -327,7 +328,7 @@ class _VideoPageState extends State<VideoPage>
           ),
         );
       }),
-    );
+    ));
   }
 
   Widget _buildPlayerBody(bool fillsWindow) {

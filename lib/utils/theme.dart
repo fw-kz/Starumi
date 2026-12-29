@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/show_palette.dart';
 
 /// Shared measurements for the black, poster-led look.
@@ -26,12 +27,20 @@ abstract final class AppDesign {
         pageInset + safe.left, top, pageInset + safe.right, bottom);
   }
 
+  /// Side insets of a text or a list, [width] wide at most. It keeps to the
+  /// middle, except in a window, where it lines up with the rows.
+  static double textInset(double width, {double most = 950}) => isDesktop
+      ? pageInset
+      : ((width - most) / 2).clamp(pageInset, double.infinity);
+
   /// How wide the big card on Discover is.
-  static double featuredWidth(double screen) => math.min(screen - 32, 520);
+  static double featuredWidth(double screen) =>
+      isDesktop ? screen - 2 * pageInset : math.min(screen - 32, 520);
 
   /// Leaves the next row peeking in, also on a phone held sideways.
-  static double heroHeight(double screen) =>
-      screen < 600 ? screen * 0.86 : (screen * 0.72).clamp(440.0, 840.0);
+  static double heroHeight(double screen) => isDesktop
+      ? (screen * 0.62).clamp(400.0, 600.0)
+      : screen < 600 ? screen * 0.86 : (screen * 0.72).clamp(440.0, 840.0);
 }
 
 /// Apple's own typefaces, asked for by name so nothing else can be picked.

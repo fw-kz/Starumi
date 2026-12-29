@@ -87,6 +87,10 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# Apple's fonts aren't on Windows, see AppWindow.
+install(DIRECTORY "fonts" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+  COMPONENT Runtime)
+
 # Runs the scripts of modules.
 add_subdirectory(scripts)
 install(TARGETS starumi_scripts RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

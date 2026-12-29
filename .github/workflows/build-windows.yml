@@ -34,3 +34,29 @@ jobs:
           name: Starumi-Windows
           path: Starumi-Windows.zip
           if-no-files-found: error
+
+  # Opens it on a machine without a graphics card and takes pictures.
+  look:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Starumi-Windows
+      - run: Expand-Archive Starumi-Windows.zip app
+      - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
+        continue-on-error: true
+      - run: pip install pyautogui pillow
+      - run: python tool/windows_tour.py app pictures
+      - if: always()
+        run: |
+          Copy-Item -Recurse "$env:APPDATA/Starumi" pictures/data -ErrorAction SilentlyContinue
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List > pictures/errors.txt
+          exit 0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pictures
+          path: pictures
