@@ -129,6 +129,7 @@ class OptionsPane extends StatelessWidget {
             ),
           ],
         ),
+        if (!isDesktop || onCast != null)
         PaneSection(
           children: [
             if (onCast case final onCast?)
