@@ -1,5 +1,8 @@
 /// JavaScriptCore, the JavaScript engine that comes with iOS, through the
 /// functions it has for C. Nothing of it is part of the app.
+///
+/// Windows has no such engine. There the app brings QuickJS, which
+/// `windows/scripts/engine.c` gives the same functions.
 library;
 
 import 'dart:ffi';
@@ -54,14 +57,15 @@ class JavaScript {
     );
   }
 
-  /// The places where iOS keeps it.
-  static const onPhone = [
+  /// The places where iOS keeps it, and what lies beside the app on Windows.
+  static const inApp = [
     '/System/Library/Frameworks/JavaScriptCore.framework/JavaScriptCore',
     'JavaScriptCore.framework/JavaScriptCore',
+    'starumi_scripts.dll',
   ];
 
   /// Opens the first of [places] that is there.
-  static DynamicLibrary open([List<String> places = onPhone]) {
+  static DynamicLibrary open([List<String> places = inApp]) {
     for (final place in places) {
       try {
         return DynamicLibrary.open(place);
