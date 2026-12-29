@@ -63,6 +63,7 @@ p{margin:0;text-wrap:pretty}
 .talk svg{width:18px;height:18px}
 .fine{margin-top:18px;color:#bdd0ce;font-size:15px}
 
+.phone img,.window img{background:0/cover no-repeat #0c242b}
 .phone{container-type:inline-size;position:relative}
 .phone img{width:100%;border-radius:13.4cqw;box-shadow:0 0 0 1.2cqw #0b0d0f,0 0 0 1.7cqw #59666a,0 0 0 2cqw #1c2224,0 14cqw 24cqw -8cqw #000a}
 .phone.side img{border-radius:6.2cqw;box-shadow:0 0 0 .55cqw #0b0d0f,0 0 0 .8cqw #59666a,0 0 0 .95cqw #1c2224,0 6cqw 12cqw -4cqw #000c}
@@ -174,7 +175,7 @@ footer p+p{margin-top:12px}
   .pair .phone img{animation-duration:5.6s}
 }
 @media(prefers-reduced-motion:no-preference){
-  .come{opacity:0;translate:0 34px;transition:opacity .8s cubic-bezier(.2,.8,.2,1) var(--late),translate .9s cubic-bezier(.2,.9,.25,1.05) var(--late)}
+  .come{opacity:0;translate:0 34px;transition:opacity .5s cubic-bezier(.2,.8,.2,1) var(--late),translate .7s cubic-bezier(.2,.9,.25,1.05) var(--late)}
   .phones .come{translate:0 90px}
   .come.here{opacity:1;translate:none}
 }
@@ -201,8 +202,8 @@ footer p+p{margin-top:12px}
     <p class="fine">Free and open source. Needs iOS 15 or Windows 10, or later. You can also <a href="https://github.com/fw-kz/Starumi/releases/latest">download the app files</a>.</p>
   </div>
   <div class="pair">
-    <div class="window"><img src="site/app-win-discover.webp" width="2048" height="1280" alt="Starumi on Windows: Discover, with a wide card for a trending show, the top 10 below it, and a sidebar of glass at the left"></div>
-    <div class="phone"><img src="site/app-show.webp" width="884" height="1923" alt="Starumi on an iPhone: the page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
+    <div class="window"><img style="background-image:url(data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAAAQBACdASoUAAwAPu1iqU2ppaOiMAgBMB2JYgCdACPTY2msfreOTVTX8AD+2h0qnzllw0kOWgZk/8JEA0kZDOnBg+R++ojRvphinDF7A1Hp9X5XcspPueY7/epQUBDprES4pNYsA9wPc+2a2a37AZRCwZ1D9d/pYY5g2u5NJ4AAAA==)" src="site/app-win-discover.webp" srcset="site/app-win-discover-1200.webp 1200w, site/app-win-discover.webp 2048w" sizes="(max-width:760px) 100vw, 46vw" width="2048" height="1280" alt="Starumi on Windows: Discover, with a wide card for a trending show, the top 10 below it, and a sidebar of glass at the left"></div>
+    <div class="phone"><img style="background-image:url(data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADwAwCdASoJABQAPu1iqU2ppaOiMAgBMB2JYwCdACICqct3/0PG0CaAAP68mKs8CzmGngZiTzUnQtHUIvlbpNEJXtK0KiaVwXzVFSGtWjVkT9Wcjwr4ovj5SFAAAA==)" src="site/app-show.webp" srcset="site/app-show-480.webp 480w, site/app-show.webp 884w" sizes="(max-width:760px) 35vw, 17vw" width="884" height="1923" alt="Starumi on an iPhone: the page of a show in the colours of its cover, with a Resume button and the list of episodes"></div>
   </div>
 </div></section>
 
@@ -210,8 +211,8 @@ footer p+p{margin-top:12px}
   <h2>A player made for anime</h2>
   <p class="lead">Everything is one tap or click away, and stays out of the picture when you don't need it.</p>
   <div class="duo">
-    <div class="window"><img src="site/app-win-player.webp" width="2048" height="1280" loading="lazy" alt="The player on Windows, with volume, upscaling, colour, speed, subtitles, episodes and full screen at the bottom"></div>
-    <div class="phone side"><img src="site/app-player.webp" width="1923" height="884" loading="lazy" alt="The player on an iPhone, with a Skip opening button"></div>
+    <div class="window"><img style="background-image:url(data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAQBACdASoUAAwAPu1iqU2ppaOiMAgBMB2JQBdgBHwOo1GMsDZxt3NAAAD+0myRxlepT2HlDOXt6/UkjylDLGsXposOUqcRAnMu1WrA2gSQru3F4afDS4rbH9B/F4dxBKDvLXmU2xALRa/tHKToIoPPfhiKwFxI7gAAAA==)" src="site/app-win-player.webp" srcset="site/app-win-player-1200.webp 1200w, site/app-win-player.webp 2048w" sizes="(max-width:760px) 90vw, 930px" width="2048" height="1280" loading="lazy" alt="The player on Windows, with volume, upscaling, colour, speed, subtitles, episodes and full screen at the bottom"></div>
+    <div class="phone side"><img style="background-image:url(data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAADwAwCdASoUAAkAPu1iqU2ppaQiMAgBMB2JYwCdACPg+aoB9ceMTCAAAP6tmNSpqpWkHcwMuiAO0l5Z+5MJ+0Wf8MEjWZoxWr9EY+i//8U7PlY1gDB/DON2m+Qs6GbOJ2jcBlMtmurN2Xd3duIAAA==)" src="site/app-player.webp" srcset="site/app-player-1080.webp 1080w, site/app-player.webp 1923w" sizes="(max-width:760px) 72vw, 520px" width="1923" height="884" loading="lazy" alt="The player on an iPhone, with a Skip opening button"></div>
   </div>
   <div class="facts">
     <div><h3>Skip openings and endings</h3><p>Press the button, or let Starumi skip them by itself. The times come from the video's chapters or from AniSkip.</p></div>
@@ -244,16 +245,16 @@ footer p+p{margin-top:12px}
   <h2>Find it, follow it, pick up where you left off</h2>
   <p class="lead">Show pages take on the colours of their cover. Your library and your place in every episode stay on your device. With your own WebDAV server they stay in sync, so you can start on your PC and go on with your iPhone.</p>
   <div class="phones">
-    <div><div class="phone"><img src="site/app-library.webp" width="884" height="1923" loading="lazy" alt="The library as a grid of covers in the light theme"></div><h3>A library in your order</h3><p>Watching, planned, on hold or watched, as a grid or a list, in true black or true white.</p></div>
-    <div><div class="phone"><img src="site/app-show.webp" width="884" height="1923" loading="lazy" alt="The page of a show with its episodes"></div><h3>Every episode at hand</h3><p>Names, what you've seen, and a search for the one you mean.</p></div>
-    <div><div class="phone"><img src="site/app-below.webp" width="884" height="1923" loading="lazy" alt="What plays now, what is next, and the episodes with pictures"></div><h3>What's on, and what's next</h3><p>Hold your iPhone upright, and the rest of the season is right below the video.</p></div>
+    <div><div class="phone"><img style="background-image:url(data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAACQAwCdASoJABQAPu1iqU2ppaOiMAgBMB2JYwCw7CIi9Dk5QjDIAP7gwQpgmM/XhTr/wbLdfg9Z4mrR4AdB/8NLi2dsguRNsS9jMksUSu6Z0yjMMaw9kWOnBKJIyjXcu7FS8Y1/sdqT+8m8ghwNl1YwAAA=)" src="site/app-library.webp" srcset="site/app-library-480.webp 480w, site/app-library.webp 884w" sizes="(max-width:760px) 300px, 360px" width="884" height="1923" loading="lazy" alt="The library as a grid of covers in the light theme"></div><h3>A library in your order</h3><p>Watching, planned, on hold or watched, as a grid or a list, in true black or true white.</p></div>
+    <div><div class="phone"><img style="background-image:url(data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADwAwCdASoJABQAPu1iqU2ppaOiMAgBMB2JYwCdACICqct3/0PG0CaAAP68mKs8CzmGngZiTzUnQtHUIvlbpNEJXtK0KiaVwXzVFSGtWjVkT9Wcjwr4ovj5SFAAAA==)" src="site/app-show.webp" srcset="site/app-show-480.webp 480w, site/app-show.webp 884w" sizes="(max-width:760px) 300px, 360px" width="884" height="1923" loading="lazy" alt="The page of a show with its episodes"></div><h3>Every episode at hand</h3><p>Names, what you've seen, and a search for the one you mean.</p></div>
+    <div><div class="phone"><img style="background-image:url(data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAABwAwCdASoJABQAPu1kqU2ppaOiMAgBMB2JZQC7ACHhb9jr5PQA/uU4SFhK+QoJSW1iBveZH7eXohIX7+OU3GvODzZGW9JChND42HcCl/naUVZ14RsXFY/4OXAAAA==)" src="site/app-below.webp" srcset="site/app-below-480.webp 480w, site/app-below.webp 884w" sizes="(max-width:760px) 300px, 360px" width="884" height="1923" loading="lazy" alt="What plays now, what is next, and the episodes with pictures"></div><h3>What's on, and what's next</h3><p>Hold your iPhone upright, and the rest of the season is right below the video.</p></div>
   </div>
 </div></section>
 
 <section class="band pc" id="windows"><div class="in">
   <h2>At home on your PC</h2>
   <p class="lead">The Windows app isn't a phone in a window. Pages use the whole width, and a sidebar of glass floats over them.</p>
-  <div class="window"><img src="site/app-win-show.webp" width="2048" height="1280" loading="lazy" alt="The page of a show on Windows, with a wide picture across the top, its poster and the list of episodes"></div>
+  <div class="window"><img style="background-image:url(data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAADwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JYwCdABjqBu1Q4unWf+AAAP7sTeKvoMMeLJFF95vHZzJMfx8xV0mq6bmwAJ9dS5oHYyqZOgCJsZn3yvCeAe+TFegzgCZrMnkRxC1AAAA=)" src="site/app-win-show.webp" srcset="site/app-win-show-1200.webp 1200w, site/app-win-show.webp 2048w" sizes="(max-width:1140px) 92vw, 1080px" width="2048" height="1280" loading="lazy" alt="The page of a show on Windows, with a wide picture across the top, its poster and the list of episodes"></div>
   <div class="facts">
     <div><h3>Mouse and keyboard</h3><p>Click to pause, scroll for the volume, double click for full screen. Most of the rest has a key, too.</p></div>
     <div><h3>Your files stay put</h3><p>Videos play from the folders they are in. Starumi never copies, moves or deletes them.</p></div>
@@ -546,8 +547,8 @@ footer p+p{margin-top:12px}
   const moving = !still.matches;
   const stage = document.querySelector('.player .duo');
   if (moving) {
-    const groups = [['main .band:not(.hero) :is(h2,.in>.lead,.two>div>.lead,.levels,.frame,.strip,.guide,.actions,.compare,.note)', 0], ['.facts>div', .09], ['.phones>div', .13], ['.grid>div', .09], ['.steps>li', .12]];
-    const watch = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('here'); watch.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    const groups = [['main .band:not(.hero) :is(h2,.in>.lead,.two>div>.lead,.levels,.frame,.strip,.guide,.actions,.compare,.note)', 0], ['.facts>div', .09], ['.phones>div', .07], ['.grid>div', .09], ['.steps>li', .12]];
+    const watch = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('here'); watch.unobserve(e.target); } }), { rootMargin: '0px 0px 4% 0px' });
     for (const [which, late] of groups) document.querySelectorAll(which).forEach((e) => { e.classList.add('come'); e.style.setProperty('--late', `${late * [...e.parentNode.children].indexOf(e)}s`); watch.observe(e); });
     // Shows what the slider is for.
     const box = document.getElementById('compare'), slide = document.getElementById('slide');
@@ -584,13 +585,22 @@ footer p+p{margin-top:12px}
   const looks = [['original', 'Original'], ['natural', 'Natural'], ['clear', 'Crisp'], ['vivid', 'Vivid'], ['electric', 'Electric'], ['cartoon', 'Cartoon'], ['hdr', 'HDR'], ['dark', 'Dark'], ['night', 'Night'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['dream', 'Dream'], ['pastel', 'Pastel'], ['cinema', 'Cinema'], ['blockbuster', 'Orange and blue'], ['warm', 'Warm'], ['cool', 'Cool'], ['bright', 'Bright'], ['retro', 'Retro'], ['noir', 'Black and white']];
   const strip = document.getElementById('strip');
   const big = document.getElementById('look');
-  strip.innerHTML = looks.map(([id, name], i) => `<button type="button" data-look="${id}" aria-pressed="${!i}"><img src="site/look-${id}.webp" width="96" height="72" loading="lazy" alt="">${name}</button>`).join('');
+  strip.innerHTML = looks.map(([id, name], i) => `<button type="button" data-look="${id}" aria-pressed="${!i}"><img src="site/look-${id}-small.webp" width="96" height="72" alt="">${name}</button>`).join('');
   strip.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    big.src = `site/look-${button.dataset.look}.webp`;
     for (const other of strip.children) other.setAttribute('aria-pressed', other === button);
+    // The look before stays until this one can be drawn.
+    const next = new Image();
+    next.src = `site/look-${button.dataset.look}.webp`;
+    const show = () => { if (button.getAttribute('aria-pressed') === 'true') big.src = next.src; };
+    next.decode().then(show, show);
   });
+
+  // The top of the page comes first. As soon as it is there, the rest is
+  // fetched as well, so that nobody scrolls to a picture that isn't.
+  const fetchRest = () => document.querySelectorAll('img[loading=lazy]').forEach((e) => { e.loading = 'eager'; });
+  if (document.readyState === 'complete') fetchRest(); else addEventListener('load', fetchRest, { once: true });
 }
 </script>
 </body>

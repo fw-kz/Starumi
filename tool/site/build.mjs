@@ -92,3 +92,4 @@ if (process.argv[2] !== 'art') {
 }
 await browser.close();
 (await import('node:fs')).rmSync(file);
+await import('./small.mjs');
