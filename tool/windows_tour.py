@@ -79,14 +79,14 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
     elif what == "video":
         # A test picture with sound, and subtitles beside it.
         import imageio_ffmpeg
-        place = pathlib.Path(r"C:\Users\runneradmin\Videos")
-        place.mkdir(exist_ok=True)
+        videos = pathlib.Path(r"C:\Users\runneradmin\Videos")
+        videos.mkdir(exist_ok=True)
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y",
                         "-f", "lavfi", "-i", "testsrc2=s=640x360:r=24:d=40",
                         "-f", "lavfi", "-i", "sine=f=440:d=40", "-c:v", "libx264",
                         "-pix_fmt", "yuv420p", "-c:a", "aac",
-                        str(place / "Test 01.mkv")], check=True)
-        (place / "Test 01.srt").write_text(
+                        str(videos / "Test 01.mkv")], check=True)
+        (videos / "Test 01.srt").write_text(
             "1\n00:00:01,000 --> 00:00:39,000\nSubtitles from the file beside it\n")
     elif what == "shot":
         shot(rest)
