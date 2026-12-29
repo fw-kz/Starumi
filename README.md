@@ -68,7 +68,7 @@ Set how strong a look is, then change the light, single colours, curves, glow an
 - Show pages that take on the colours of their cover, with the show's own title artwork
 - A search for episodes, and a bell for new ones
 - A library as a grid or a list, kept on your device, with sync between them through your own WebDAV server
-- True black and true white themes, and Apple's Liquid Glass on iOS 26 and later
+- True black and true white themes, and Apple's Liquid Glass on iOS 26 and later.
 
 ## Install
 
