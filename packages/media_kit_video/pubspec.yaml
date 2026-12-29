@@ -41,3 +41,5 @@ flutter:
     platforms:
       ios:
         pluginClass: MediaKitVideoPlugin
+      windows:
+        pluginClass: MediaKitVideoPluginCApi

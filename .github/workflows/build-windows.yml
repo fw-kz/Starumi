@@ -1,0 +1,35 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main, windows]
+    paths-ignore: ['docs/**', 'ios/**', 'tool/site/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - run: git config --system core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+      # Only because one of the packages builds a part for Android everywhere.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - run: Compress-Archive build/windows/x64/runner/Release/* Starumi-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starumi-Windows
+          path: Starumi-Windows.zip
+          if-no-files-found: error
