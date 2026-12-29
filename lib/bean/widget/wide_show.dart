@@ -79,12 +79,12 @@ class WideShow extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          Color(0xD1000000),
-                          Color(0x9E000000),
-                          Color(0x1F000000),
+                          Color(0xE0000000),
+                          Color(0xBF000000),
+                          Color(0x33000000),
                           Color(0x00000000),
                         ],
-                        stops: [0, 0.34, 0.72, 1],
+                        stops: [0, 0.38, 0.74, 1],
                       ),
                     ),
                   ),
