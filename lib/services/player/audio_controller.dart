@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/network/proxy_aware_image_cache_manager.dart';
 import 'package:kazumi/utils/async_session.dart';
+import 'package:kazumi/utils/platform.dart';
 
 typedef AudioCallback = Future<void> Function();
 typedef AudioSeekCallback = Future<void> Function(Duration position);
@@ -32,6 +33,8 @@ class AudioController {
   }
 
   Future<void> _initialize() async {
+    // These two talk to the lock screen and the sound system of a phone.
+    if (isDesktop) return;
     late _KazumiAudioHandler rawHandler;
     await AudioService.init(
       builder: () {

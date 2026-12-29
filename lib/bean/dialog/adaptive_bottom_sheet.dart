@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:kazumi/utils/platform.dart';
 
 BoxConstraints _adaptiveBottomSheetConstraints(
   BuildContext context, {
@@ -102,6 +103,17 @@ Future<T?> showAdaptiveBottomSheet<T>({
   Color? barrierColor,
   bool coversBottom = false,
 }) {
+  if (isDesktop) {
+    return _showInMiddle<T>(
+      context: context,
+      builder: builder,
+      useRootNavigator: useRootNavigator,
+      routeSettings: routeSettings,
+      color: color,
+      barrierColor: barrierColor,
+      maxHeightFactor: maxHeightFactor,
+    );
+  }
   return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
     adaptiveBottomSheetRoute<T>(
       context: context,
@@ -118,13 +130,76 @@ Future<T?> showAdaptiveBottomSheet<T>({
   );
 }
 
+/// A sheet comes from where the thumb is. In a window it is a panel in the
+/// middle instead, which Esc or a click beside it closes.
+Future<T?> _showInMiddle<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required bool useRootNavigator,
+  required RouteSettings? routeSettings,
+  required Color? color,
+  required Color? barrierColor,
+  required double maxHeightFactor,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
+  final still = MediaQuery.disableAnimationsOf(context);
+  return navigator.push<T>(RawDialogRoute<T>(
+    settings: routeSettings,
+    barrierLabel: MaterialLocalizations.of(context).scrimLabel,
+    barrierColor: barrierColor ?? const Color(0x80000000),
+    transitionDuration: Duration(milliseconds: still ? 0 : 220),
+    pageBuilder: (context, _, _) => themes.wrap(
+      SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 520,
+              maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
+            ),
+            child: _MaterialSheetSurface(
+              showDragHandle: false,
+              color: color,
+              coversBottom: false,
+              shape: _panelShape,
+              child: Builder(builder: builder),
+            ),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (_, animation, _, child) {
+      final shown = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: shown,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.96, end: 1.0).animate(shown),
+          child: child,
+        ),
+      );
+    },
+  ));
+}
+
+const ShapeBorder _panelShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(26)),
+  side: BorderSide(color: Color(0x1FFFFFFF), width: 0.7),
+);
+
 class _MaterialSheetSurface extends StatelessWidget {
   const _MaterialSheetSurface({
     required this.showDragHandle,
     required this.color,
     required this.coversBottom,
+    this.shape = _materialSheetShape,
     required this.child,
   });
+
+  final ShapeBorder shape;
 
   final bool showDragHandle;
 
@@ -144,7 +219,7 @@ class _MaterialSheetSurface extends StatelessWidget {
     return Material(
       color: color ?? colors.surface,
       elevation: 0,
-      shape: _materialSheetShape,
+      shape: shape,
       clipBehavior: Clip.antiAlias,
       child: Theme(
         data: theme.copyWith(

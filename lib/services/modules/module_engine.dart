@@ -52,7 +52,7 @@ class ScriptEngine implements ModuleEngine {
     String script, {
     required AskSite ask,
     String name = 'module',
-    List<String> engines = JavaScript.onPhone,
+    List<String> engines = JavaScript.inApp,
     Duration timeLimit = const Duration(seconds: 10),
     Duration patience = const Duration(seconds: 60),
   }) async {

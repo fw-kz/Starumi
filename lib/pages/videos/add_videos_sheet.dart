@@ -20,6 +20,7 @@ import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/services/video_files.dart';
 import 'package:kazumi/services/video_link.dart';
 import 'package:kazumi/utils/episode_number.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// Asks for videos of [show] and adds them, a single one as [episode] when that
 /// is given, or lets them play from a module. Returns the episodes that have a
@@ -254,15 +255,19 @@ class _AddVideosPageState extends State<AddVideosPage> {
         children: [
           PaneSection(
             children: [
-              _place(_Place.files, SF.file, 'Choose from Files'),
-              _place(_Place.photos, SF.photos, 'Choose from Photos'),
-              _ComputerRow(
-                inFolder: _inFolder,
-                onPressed: () => PaneNavigator.of(context).push(_ComputerPage(
+              if (isDesktop)
+                _place(_Place.files, SF.file, 'Choose files')
+              else ...[
+                _place(_Place.files, SF.file, 'Choose from Files'),
+                _place(_Place.photos, SF.photos, 'Choose from Photos'),
+                _ComputerRow(
                   inFolder: _inFolder,
-                  onChosen: (files) => _goOnWith(VideoFiles.pair(files)),
-                )),
-              ),
+                  onPressed: () => PaneNavigator.of(context).push(_ComputerPage(
+                    inFolder: _inFolder,
+                    onChosen: (files) => _goOnWith(VideoFiles.pair(files)),
+                  )),
+                ),
+              ],
               PaneRow(
                 icon: SF.link,
                 title: 'Use a link',
@@ -287,8 +292,10 @@ class _AddVideosPageState extends State<AddVideosPage> {
                 ),
               ],
             ),
-          const PaneNote('Starumi keeps its own copy of a file, so you can '
-              'delete the original afterwards.'),
+          PaneNote(isDesktop
+              ? 'Starumi plays files from where they are, so leave them there.'
+              : 'Starumi keeps its own copy of a file, so you can '
+                  'delete the original afterwards.'),
         ],
       );
 
@@ -686,6 +693,8 @@ class _LinkPageState extends State<_LinkPage> {
                   child: TextField(
                     controller: _text,
                     focusNode: _focus,
+                    // No keyboard comes up over the page there.
+                    autofocus: isDesktop,
                     readOnly: _busy,
                     keyboardType: TextInputType.url,
                     textInputAction: TextInputAction.done,

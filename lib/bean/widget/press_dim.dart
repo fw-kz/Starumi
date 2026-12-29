@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/mouse_help.dart';
 
 /// A button that fades under a finger, as plain buttons do on iOS.
 class PressDim extends StatefulWidget {
@@ -31,7 +32,9 @@ class _PressDimState extends State<PressDim> {
         label: widget.label,
         excludeSemantics: true,
         onTap: widget.onPressed,
-        child: GestureDetector(
+        child: MouseHelp(
+          label: widget.label,
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => _set(widget.onPressed != null),
           onTapCancel: () => _set(false),
@@ -43,6 +46,7 @@ class _PressDimState extends State<PressDim> {
             duration: Duration(milliseconds: _pressed ? 40 : 220),
             child: widget.child,
           ),
+        ),
         ),
       );
 }

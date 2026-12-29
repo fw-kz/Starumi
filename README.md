@@ -4,32 +4,45 @@
 
 # Starumi
 
-An iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
+An app for iPhone and Windows for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
-![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-0e3a44)
+![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
+![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
+[![Join the Discord](https://img.shields.io/badge/Discord-join-0e3a44?logo=discord&logoColor=white)](https://discord.gg/FgkKSFG7dV)
 
 <a href="https://fw-kz.github.io/Starumi/add/?to=altstore"><img src="docs/site/button-altstore.webp" width="168" alt="Add to AltStore"></a>
 <a href="https://fw-kz.github.io/Starumi/add/?to=sidestore"><img src="docs/site/button-sidestore.webp" width="168" alt="Add to SideStore"></a>
+<a href="https://github.com/fw-kz/Starumi/releases/latest/download/Starumi-Setup.exe"><img src="docs/site/button-windows.webp" width="168" alt="Get it for Windows"></a>
 
-<img src="docs/site/banner.webp" alt="Your anime, beautifully played. Discover and the page of a show on two iPhones, in front of a sea at night">
+<img src="docs/site/banner.webp" alt="Your anime, beautifully played. Starumi in a window on a PC and on an iPhone, in front of a sea at night">
 
 </div>
 
 ## What it looks like
 
+### On Windows
+
+<img src="docs/site/readme-windows.webp" alt="Two windows of the app: Discover with its sidebar of glass, and the page of a show">
+
+Pages laid out for a big screen, a sidebar of glass that floats over them, and a player for mouse and keyboard.
+
+### On an iPhone
+
 <img src="docs/site/readme-phones.webp" alt="Four pages of the app: Discover, a show, the page under the player, and the library in the light theme">
+
+Liquid Glass, everything in reach of a thumb, and the rest of the season right below the video.
 
 <div align="center"><sub>The pictures here are mock-ups, and the shows in them are made up.</sub></div>
 
 ### A player made for anime
 
-<img src="docs/site/readme-player.webp" alt="The player in full screen, with a Skip opening button">
+<img src="docs/site/readme-player.webp" alt="The player in a window on a PC, and in full screen on an iPhone with a Skip opening button">
 
-- Skips openings and endings at a tap, or by itself
+- Skips openings and endings when you press the button, or by itself
 - Several sound tracks, and subtitles that move out of the way of the buttons
-- AirPlay through Apple's player, and DLNA for TVs
+- DLNA for TVs, and AirPlay through Apple's player on the iPhone
 - Watch Together with Syncplay, with a chat over the video
 
 ### Live upscaling
@@ -54,10 +67,12 @@ Set how strong a look is, then change the light, single colours, curves, glow an
 
 - Show pages that take on the colours of their cover, with the show's own title artwork
 - A search for episodes, and a bell for new ones
-- A library as a grid or a list, kept on your iPhone, with sync through your own WebDAV server
-- Apple's Liquid Glass on iOS 26 and later, and true black and true white themes
+- A library as a grid or a list, kept on your device, with sync between them through your own WebDAV server
+- True black and true white themes, and Apple's Liquid Glass on iOS 26 and later
 
 ## Install
+
+### On an iPhone
 
 1. Set up [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) on your iPhone. Both are free, and need a computer for that.
 2. Tap **[Add to AltStore](https://fw-kz.github.io/Starumi/add/?to=altstore)** or **[Add to SideStore](https://fw-kz.github.io/Starumi/add/?to=sidestore)** on the iPhone, and install Starumi from the source. New versions show up there too.
@@ -65,20 +80,46 @@ Set how strong a look is, then change the light, single colours, curves, glow an
 
 To add the source by hand, use `https://fw-kz.github.io/Starumi/altstore.json`. For Sideloadly and other tools, download the app file from the [latest release](https://github.com/fw-kz/Starumi/releases/latest). It isn't signed.
 
+### On Windows
+
+1. Download **Starumi-Setup.exe** from the [latest release](https://github.com/fw-kz/Starumi/releases/latest) and open it. It needs Windows 10 or later on a 64-bit PC, and no administrator.
+2. Windows may say that it protected your PC, because the installer isn't signed. Choose **More info**, then **Run anyway**.
+3. Open a show and press **Play**. Starumi asks where its video is.
+
+**Starumi-Windows.zip** is the same without an installer: unzip it anywhere and open `Starumi.exe`.
+
+### From an older version
+
 Coming from 0.9 or earlier? Version 1.0 has a new app ID, so it installs beside the old app and starts empty.
 
 ## Your videos
 
 Starumi comes with no videos and doesn't look for any by itself. You add your own to a show, and **Play** opens them:
 
-- **Choose from Files** or **Photos** takes one video or several at once. The names of files say which episodes they are.
-- **From a computer** is for many or large files. Connect your iPhone with a cable, open [Apple Devices](https://support.apple.com/HT214072) on Windows or Finder on a Mac, choose your iPhone, click **Files** and add them to Starumi.
+- **Choose files** on Windows takes one video or a whole season. They play from where they are: Starumi doesn't copy them and never deletes them, so leave them in their place.
+- **Choose from Files** or **Photos** does the same on an iPhone, where Starumi keeps its own copy. The names of files say which episodes they are.
+- **From a computer** on an iPhone is for many or large files. Connect your iPhone with a cable, open [Apple Devices](https://support.apple.com/HT214072) on Windows or Finder on a Mac, choose your iPhone, click **Files** and add them to Starumi.
 - **Use a link** plays a video from its own address, such as one on your own computer or server. It can be downloaded as well.
 - **A module** finds shows in one place, such as a site or your own Jellyfin server, marks the episodes it has and plays them from there. Starumi reads modules made for [Sora](https://github.com/cranci1/Sora) and comes without any. [The module guide](docs/MODULES.md) shows how to add one, and how to write one.
 
 It plays MKV, MP4, WebM and most other kinds of video, with several sound tracks, and SRT, ASS and VTT subtitles from the video or from a file beside it. Subtitles that are pictures, as on Blu-rays (PGS), don't show.
 
 Only add videos you have the right to watch.
+
+## Keys on Windows
+
+| Key | In the player |
+| --- | --- |
+| Space, or a click | Play or pause |
+| ← and → | Back and forward. Hold → to speed up |
+| ↑ and ↓, or the wheel | Volume |
+| F or F11, or a double click | Full screen |
+| N and P | Next and previous episode |
+| M | Mute |
+| S | Screenshot, saved in Pictures, Starumi |
+| Esc | Back |
+
+Ctrl+F opens the search from anywhere else. Upscaling runs on the graphics card, so Quality needs one from the last few years. AirPlay and alerts for new episodes are only on the iPhone.
 
 ## Limits on iPhone
 
@@ -94,7 +135,7 @@ Only add videos you have the right to watch.
 5. When it finishes, open the run and download **Starumi-iPhone** under Artifacts. Unzip it to get `Starumi.ipa`.
 6. Install the `.ipa` with a sideloading tool such as Sideloadly or AltStore.
 
-If the build fails, copy the red error text from the run. On a computer with Flutter, [CLAUDE.md](CLAUDE.md) says how to work on the app and test it.
+If the build fails, copy the red error text from the run. On a computer with Flutter, [STARUMI.md](STARUMI.md) says how to work on the app and test it.
 
 ## How it works
 
@@ -102,6 +143,7 @@ If the build fails, copy the red error text from the run. On a computer with Flu
 <summary><b>Liquid Glass</b></summary>
 
 - **iOS 26 and later:** Apple's own Liquid Glass, tab bar, buttons and menus, through [cupertino_native_better](https://pub.dev/packages/cupertino_native_better).
+- **Windows:** the sidebar blurs what is behind it and makes its colours richer. Menus are solid, as in other programs.
 - **iOS 15 to 18:** a glass shader (`shaders/liquid_glass.frag`) that bends what is behind it. [LiquidGlassKit](https://github.com/DnV1eX/LiquidGlassKit) takes the same two-way approach; none of its code is used, as it has no licence.
 
 </details>
@@ -109,7 +151,7 @@ If the build fails, copy the red error text from the run. On a computer with Flu
 <details>
 <summary><b>Font</b></summary>
 
-All text is San Francisco, Apple's own font. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone and there are no font files in this folder.
+All text is San Francisco, Apple's own font. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone. The Windows version comes with [Inter](https://rsms.me/inter/) (OFL-1.1) in its place.
 
 The website and its pictures use Righteous, Berkshire Swash and [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (all OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
 

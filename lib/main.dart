@@ -11,6 +11,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:kazumi/services/deep_links/app_deep_links.dart';
+import 'package:kazumi/services/platform/app_window.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:kazumi/services/network/metered_network_service.dart';
@@ -51,6 +52,7 @@ void main() async {
         }));
     return;
   }
+  await AppWindow.prepare();
   await MeteredNetworkService.refresh();
   ProxyManager.applyProxy();
   await Future.wait([

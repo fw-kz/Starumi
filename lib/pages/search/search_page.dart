@@ -31,6 +31,7 @@ import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/date_time.dart';
 import 'package:kazumi/utils/search_parser.dart';
 import 'package:kazumi/utils/show_palette.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 part 'search_browse.dart';
@@ -90,6 +91,11 @@ class _SearchPageState extends State<SearchPage>
     if (widget.initialQuery.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _searchFor(widget.initialQuery);
+      });
+    } else if (isDesktop) {
+      // There is a keyboard at hand, and none that would cover the page.
+      Future.delayed(PageMotion.settled, () {
+        if (mounted) _inputFocus.requestFocus();
       });
     }
   }

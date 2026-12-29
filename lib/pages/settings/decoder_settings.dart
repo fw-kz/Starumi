@@ -15,11 +15,13 @@ class _DecoderSettingsState extends State<DecoderSettings> {
   static const _descriptions = {
     'videotoolbox': 'Apple\'s own decoder, the best choice for an iPhone',
     'videotoolbox-copy': 'Slower, for videos that show a wrong picture',
+    'd3d11va': 'The decoder of Windows, straight on the graphics card',
+    'd3d11va-copy': 'Slower, for videos that show a wrong picture',
     'auto-safe': 'The player chooses',
     'auto-copy': 'The player chooses, slower',
   };
 
-  late String _decoder = GStorage.getSetting(SettingsKeys.hardwareDecoder);
+  late String _decoder = chosenDecoder();
 
   @override
   Widget build(BuildContext context) {

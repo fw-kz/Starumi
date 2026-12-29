@@ -9,6 +9,7 @@ import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/pages/router.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class ScaffoldMenu extends StatefulWidget {
   const ScaffoldMenu({super.key, required this.location});
@@ -43,6 +44,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     TabBarModel.instance
       ..onSelected = _selectFromBar
       ..onSearch = _openSearch
+      ..onPage = _openPage
       ..index = _selectedIndex
       ..want(this, true);
   }
@@ -56,9 +58,22 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     _selectDestination(index);
   }
 
-  void _openSearch() {
-    final top = rootNavigatorKey.currentContext;
-    if (top != null) context.pushNamed<void>('/search/');
+  void _openSearch() => _openPage(TabBarModel.searchPage);
+
+  void _openPage(String path) {
+    if (rootNavigatorKey.currentContext == null) return;
+    final model = TabBarModel.instance;
+    if (isDesktop) {
+      if (model.page == path) return;
+      // The sidebar stays there, so pages would pile up.
+      if (_isCovered) {
+        rootNavigatorKey.currentState?.popUntil((route) => route == _route);
+      }
+      model.page = path;
+    }
+    unawaited(context.pushNamed<void>(path).whenComplete(() {
+      if (model.page == path) model.page = null;
+    }));
   }
 
   @override
@@ -116,6 +131,8 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   }
 
   void _handleSystemBack(BuildContext context) {
+    // Closing a window has a button of its own.
+    if (isDesktop) return;
     if (_selectedIndex != 0) {
       _selectDestination(0);
       return;

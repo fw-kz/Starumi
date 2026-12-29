@@ -8,7 +8,7 @@ import 'package:kazumi/services/modules/module_engine.dart';
 final String? javaScript = () {
   for (final place in [
     ?Platform.environment['JAVASCRIPTCORE'],
-    ...JavaScript.onPhone,
+    ...JavaScript.inApp,
     'libjavascriptcoregtk-4.1.so.0',
   ]) {
     try {

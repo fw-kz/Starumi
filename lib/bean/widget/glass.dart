@@ -4,7 +4,9 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/mouse_help.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 /// Regular glass stays readable over anything, clear glass suits the controls
@@ -32,7 +34,8 @@ abstract final class GlassSupport {
 
   /// Call once before the first frame.
   static Future<void> load() async {
-    if (native || !ui.ImageFilter.isShaderFilterSupported) return;
+    // On a computer the frosted panels do: there is no Liquid Glass to match.
+    if (native || isDesktop || !ui.ImageFilter.isShaderFilterSupported) return;
     try {
       _program = await ui.FragmentProgram.fromAsset(
         'shaders/liquid_glass.frag',
@@ -225,7 +228,9 @@ class _GlassPressState extends State<GlassPress> {
     label: widget.label,
     excludeSemantics: true,
     onTap: widget.onPressed,
-    child: GestureDetector(
+    child: MouseHelp(
+      label: widget.label,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _set(widget.onPressed != null),
       onTapCancel: () => _set(false),
@@ -237,6 +242,7 @@ class _GlassPressState extends State<GlassPress> {
         curve: Curves.easeOutBack,
         child: widget.child,
       ),
+    ),
     ),
   );
 }
@@ -288,7 +294,14 @@ class _Frosted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corners = BorderRadius.circular(radius ?? 1000);
-    final tint = dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
+    // Menus have words on them. In a window they are as solid as those of
+    // other programs, since the blur isn't there while they open.
+    final isMenu = isDesktop && radius != null;
+    final tint = !dark
+        ? const Color(0xFFF2F2F7)
+        : isMenu
+            ? const Color(0xFF2A2A2C)
+            : const Color(0xFF1C1C1E);
     return ClipRRect(
       borderRadius: corners,
       child: BackdropFilter(
@@ -296,7 +309,9 @@ class _Frosted extends StatelessWidget {
         filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: solid ? tint : tint.withValues(alpha: 0.6),
+            color: solid
+                ? tint
+                : tint.withValues(alpha: isMenu ? 0.97 : 0.6),
             borderRadius: corners,
             border: Border.all(color: const Color(0x40FFFFFF), width: 0.5),
           ),

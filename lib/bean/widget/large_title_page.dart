@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 /// A page with a big bold title that scrolls away into a small centred one,
@@ -151,7 +152,9 @@ class SliverSettingsBody extends StatelessWidget {
       sliver: SliverList.separated(
         itemCount: children.length,
         separatorBuilder: (_, _) => const SizedBox(height: 26),
-        itemBuilder: (_, i) => Center(
+        itemBuilder: (_, i) => Align(
+          // In a window it lines up with the title.
+          alignment: isDesktop ? Alignment.centerLeft : Alignment.center,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: children[i],

@@ -12,6 +12,7 @@ import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// New and coming episodes of the shows in the library.
 class NewsPage extends StatefulWidget {
@@ -58,6 +59,7 @@ class _NewsPageState extends State<NewsPage> {
             slivers: [
               SliverSettingsBody(
                 children: [
+                  if (!isDesktop)
                   ContentSection.group(
                     title: 'Alerts',
                     children: [

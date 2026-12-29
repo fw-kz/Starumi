@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/mouse_help.dart';
 
 /// What the controls on the picture lie on: dark, a little see-through, and
 /// with a fine edge of light.
@@ -131,7 +132,9 @@ class _PlayerActionState extends State<PlayerAction> {
       excludeSemantics: true,
       onTap: widget.onPressed,
       onLongPress: widget.onLongPress,
-      child: GestureDetector(
+      child: MouseHelp(
+        label: widget.label,
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => _set(widget.onPressed != null),
         onTapCancel: () => _set(false),
@@ -168,6 +171,7 @@ class _PlayerActionState extends State<PlayerAction> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

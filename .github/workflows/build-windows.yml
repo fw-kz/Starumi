@@ -1,0 +1,77 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'ios/**', 'tool/site/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - run: git config --system core.longpaths true
+      - uses: actions/checkout@v4
+      - run: if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) { choco install unzip --yes --no-progress }
+      - uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+      # Only because one of the packages builds a part for Android everywhere.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: flutter pub get
+      - run: flutter build windows --release
+      # The engine that runs modules is only made here.
+      - run: flutter test test/module_engine_test.dart test/module_examples_test.dart
+        env:
+          JAVASCRIPTCORE: ${{ github.workspace }}/build/windows/x64/runner/Release/starumi_scripts.dll
+      - run: Compress-Archive build/windows/x64/runner/Release/* Starumi-Windows.zip
+      - run: |
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          $version = (Select-String pubspec.yaml -Pattern '^version: ([\d.]+)').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$version" windows/installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starumi-Windows
+          path: |
+            Starumi-Windows.zip
+            build/Starumi-Setup.exe
+          if-no-files-found: error
+
+  # Opens it on a machine without a graphics card and takes pictures.
+  look:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Starumi-Windows
+      # The way people get it, so the installer is looked at too.
+      - run: |
+          $setup = Get-ChildItem -Recurse -Filter Starumi-Setup.exe | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=$pwd\app"
+          Get-ChildItem app
+      - run: pip install pyautogui pillow imageio-ffmpeg
+      - run: python tool/windows_tour.py app pictures
+      - if: always()
+        run: |
+          Copy-Item -Recurse "$env:APPDATA/Starumi" pictures/data -ErrorAction SilentlyContinue
+          Copy-Item -Recurse "$env:USERPROFILE/Pictures/Starumi" pictures/saved -ErrorAction SilentlyContinue
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List > pictures/errors.txt
+          exit 0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pictures
+          path: pictures

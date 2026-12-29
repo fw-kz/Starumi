@@ -150,6 +150,23 @@ class SettingsKeys {
     true,
     group: SettingGroup.theme,
   );
+  /// How loud the player is on a computer. A phone has one volume for all.
+  static const playerVolume = SettingKey<double>(
+    'playerVolume',
+    100.0,
+    group: SettingGroup.misc,
+  );
+  /// The window on a computer, as width x height, and whether it was maximised.
+  static const windowSize = SettingKey<String>(
+    'windowSize',
+    '',
+    group: SettingGroup.misc,
+  );
+  static const windowMaximised = SettingKey<bool>(
+    'windowMaximised',
+    false,
+    group: SettingGroup.misc,
+  );
   static const episodeAlerts = SettingKey<bool>(
     'episodeAlerts',
     false,
@@ -404,6 +421,9 @@ class SettingsKeys {
     bangumiAcceleration,
     enableSystemProxy,
     showTabLabels,
+    playerVolume,
+    windowSize,
+    windowMaximised,
     episodeAlerts,
     seenEpisodeNews,
     titleLogos,

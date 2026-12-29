@@ -82,6 +82,7 @@ abstract final class SF {
   static const checkCircle = CupertinoIcons.checkmark_circle;
   static const server = CupertinoIcons.rectangle_stack;
   static const modules = Icons.extension_outlined;
+  static const modulesFill = Icons.extension_rounded;
   static const devices = CupertinoIcons.device_laptop;
   static const document = CupertinoIcons.doc_text;
   static const dataSaver = CupertinoIcons.chart_pie;
@@ -132,6 +133,7 @@ abstract final class SF {
   static const bulb = CupertinoIcons.lightbulb;
   static const lan = CupertinoIcons.link_circle;
   static const home = CupertinoIcons.house;
+  static const homeFill = CupertinoIcons.house_fill;
   static const headphones = CupertinoIcons.headphones;
   static const agree = CupertinoIcons.hand_thumbsup;
   static const fullscreen = CupertinoIcons.fullscreen;
@@ -244,6 +246,7 @@ abstract final class SF {
     checkCircle: 'checkmark.circle',
     server: 'server.rack',
     modules: 'puzzlepiece.extension',
+    modulesFill: 'puzzlepiece.extension.fill',
     devices: 'laptopcomputer.and.iphone',
     document: 'doc.text',
     dataSaver: 'chart.pie',
@@ -294,6 +297,7 @@ abstract final class SF {
     bulb: 'lightbulb',
     lan: 'cable.connector',
     home: 'house',
+    homeFill: 'house.fill',
     headphones: 'headphones',
     agree: 'hand.thumbsup',
     fullscreen: 'arrow.up.left.and.arrow.down.right',

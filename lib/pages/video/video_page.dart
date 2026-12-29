@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart' as mobx;
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
+import 'package:kazumi/bean/widget/desktop_frame.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
@@ -37,6 +38,7 @@ import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/video_files.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class VideoPage extends StatefulWidget {
   const VideoPage({
@@ -121,9 +123,11 @@ class _VideoPageState extends State<VideoPage>
   void dispose() {
     _failureListener();
     clearExternalNavigationMark(_route);
-    try {
-      ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-    } catch (_) {}
+    if (!isDesktop) {
+      try {
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
+      } catch (_) {}
+    }
     unawaited(videoPageController.fullscreen.close());
     keyboardFocus.dispose();
     tabController.dispose();
@@ -293,7 +297,7 @@ class _VideoPageState extends State<VideoPage>
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
+    return Immersive(child: PopScope(
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) {
           setState(() => _isExiting = true);
@@ -327,7 +331,7 @@ class _VideoPageState extends State<VideoPage>
           ),
         );
       }),
-    );
+    ));
   }
 
   Widget _buildPlayerBody(bool fillsWindow) {

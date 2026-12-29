@@ -1,7 +1,7 @@
 name: kazumi
 description: "An iPhone app for anime that plays your own videos, with live upscaling."
 publish_to: "none"
-version: 1.0.1+1001
+version: 1.5.0+1500
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -41,6 +41,9 @@ dependencies:
   audio_session: ^0.2.2
 
   url_launcher: ^6.3.0
+  # The size, title bar and full screen of the window on Windows.
+  window_manager: ^0.5.1
+  screen_retriever: ^0.2.0
 
   webdav_client: ^1.2.2
   dlna_dart: ^0.1.1
@@ -101,6 +104,8 @@ flutter:
     - assets/shaders/
     - assets/statements/
     - licenses/ech_http/
+    - licenses/inter/
+    - licenses/quickjs/
   shaders:
     - shaders/liquid_glass.frag
     - shaders/edge_blur.frag

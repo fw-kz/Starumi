@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// Softens and darkens what scrolls under the top and bottom of [child], so
 /// nothing is cut off by a hard line.
@@ -38,7 +39,8 @@ class EdgeBlur extends StatelessWidget {
 
   /// Call once before the first frame.
   static Future<void> load() async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
+    // A computer has no clock or tab bar above the page, so the fade will do.
+    if (isDesktop || !ui.ImageFilter.isShaderFilterSupported) return;
     try {
       _program = await ui.FragmentProgram.fromAsset('shaders/edge_blur.frag');
     } catch (e) {

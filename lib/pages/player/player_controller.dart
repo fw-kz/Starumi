@@ -23,6 +23,7 @@ import 'package:kazumi/services/player/audio_controller.dart';
 import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/services/player/skip_times.dart';
 import 'package:kazumi/utils/async_session.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/private_text.dart';
 
 export 'package:kazumi/pages/player/controller/player_models.dart';
@@ -196,36 +197,11 @@ class PlayerController implements Disposable {
       return false;
     }
 
-    await FlutterVolumeController.getVolume().then((value) {
-      playback.volume = (value ?? 0.0) * 100;
-    });
-    if (!_ownsInitialization(initialization, player)) {
-      return false;
+    if (isDesktop) {
+      await playback.setVolume(GStorage.getSetting(SettingsKeys.playerVolume));
+    } else {
+      await _followSystemVolume(initialization, player);
     }
-
-    await FlutterVolumeController.updateShowSystemUI(false);
-    if (!_ownsInitialization(initialization, player)) {
-      await FlutterVolumeController.updateShowSystemUI(true);
-      return false;
-    }
-
-    FlutterVolumeController.addListener((volume) {
-      if (player == null || !_ownsInitialization(initialization, player)) {
-        return;
-      }
-      if (panel.volumeSeeking) {
-        return;
-      }
-      playback.applyExternalVolume(volume * 100);
-      if (!panel.volumeSeeking) {
-        panel.showVolume = true;
-        hideVolumeUITimer?.cancel();
-        hideVolumeUITimer = Timer(const Duration(seconds: 1), () {
-          panel.showVolume = false;
-          hideVolumeUITimer = null;
-        });
-      }
-    }, category: AudioSessionCategory.playback, emitOnStart: false);
     if (!_ownsInitialization(initialization, player)) {
       return false;
     }
@@ -316,6 +292,37 @@ class PlayerController implements Disposable {
       mode,
       player: player,
     );
+  }
+
+  /// The volume of a phone is the volume of the player, and shows on it.
+  Future<void> _followSystemVolume(
+      AsyncSession initialization, Player player) async {
+    await FlutterVolumeController.getVolume().then((value) {
+      playback.volume = (value ?? 0.0) * 100;
+    });
+    if (!_ownsInitialization(initialization, player)) return;
+
+    await FlutterVolumeController.updateShowSystemUI(false);
+    if (!_ownsInitialization(initialization, player)) {
+      await FlutterVolumeController.updateShowSystemUI(true);
+      return;
+    }
+
+    FlutterVolumeController.addListener((volume) {
+      if (!_ownsInitialization(initialization, player)) return;
+      if (panel.volumeSeeking) {
+        return;
+      }
+      playback.applyExternalVolume(volume * 100);
+      if (!panel.volumeSeeking) {
+        panel.showVolume = true;
+        hideVolumeUITimer?.cancel();
+        hideVolumeUITimer = Timer(const Duration(seconds: 1), () {
+          panel.showVolume = false;
+          hideVolumeUITimer = null;
+        });
+      }
+    }, category: AudioSessionCategory.playback, emitOnStart: false);
   }
 
   Future<void> setPlaybackSpeed(double playerSpeed) async {
@@ -422,7 +429,7 @@ class PlayerController implements Disposable {
   Future<void> _releasePlaybackResources() async {
     hideVolumeUITimer?.cancel();
     _volumeGestureSyncTimer?.cancel();
-    FlutterVolumeController.removeListener();
+    if (!isDesktop) FlutterVolumeController.removeListener();
     await Future.wait([
       audioController.deactivate(),
       playback.stop(),
@@ -431,6 +438,7 @@ class PlayerController implements Disposable {
   }
 
   Future<void> _restoreSystemVolumeUi() async {
+    if (isDesktop) return;
     try {
       await FlutterVolumeController.updateShowSystemUI(true);
     } catch (error, stackTrace) {

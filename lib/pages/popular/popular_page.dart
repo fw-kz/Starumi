@@ -22,6 +22,7 @@ import 'package:kazumi/pages/popular/discover_rows.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
 import 'package:kazumi/pages/popular/featured_card.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
 
@@ -130,9 +131,17 @@ class _PopularPageState extends State<PopularPage> {
         builder: (context, _) {
           final rows = _controller.rows;
           final featured = _controller.featured;
-          final cardWidth = AppDesign.featuredWidth(media.size.width);
-          final cardHeight =
-              math.min(cardWidth * 1.3, math.max(300.0, media.size.height * 0.62));
+          final cardWidth = AppDesign.featuredWidth(
+              media.size.width - (isDesktop ? media.padding.left : 0));
+          final cardHeight = isDesktop
+              ? (media.size.height * 0.5).clamp(320.0, 480.0)
+              : math.min(
+                  cardWidth * 1.3, math.max(300.0, media.size.height * 0.62));
+          final pills = _Pills(
+            kind: _controller.kind,
+            onSelected: _select,
+            onCategories: _pickCategory,
+          );
           final scroll = CustomScrollView(
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(
@@ -143,13 +152,17 @@ class _PopularPageState extends State<PopularPage> {
                   padding: EdgeInsets.only(top: safeTop + 6),
                   child: Column(
                     children: [
-                      _TopBar(news: widget.news),
-                      const SizedBox(height: 8),
-                      _Pills(
-                        kind: _controller.kind,
-                        onSelected: _select,
-                        onCategories: _pickCategory,
-                      ),
+                      if (isDesktop)
+                        // The star is in the sidebar, which leaves room here.
+                        Row(children: [
+                          Expanded(child: pills),
+                          _TopBar(news: widget.news),
+                        ])
+                      else ...[
+                        _TopBar(news: widget.news),
+                        const SizedBox(height: 8),
+                        pills,
+                      ],
                       const SizedBox(height: 14),
                     ],
                   ),
@@ -168,7 +181,10 @@ class _PopularPageState extends State<PopularPage> {
                 )
               else
                 SliverToBoxAdapter(
-                  child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                        left: isDesktop ? media.padding.left : 0),
+                    child: Center(
                     child: SizedBox(
                       width: cardWidth,
                       height: cardHeight,
@@ -184,6 +200,7 @@ class _PopularPageState extends State<PopularPage> {
                               onColour: (color) => _glow.value = color,
                               onPlay: _play,
                             ),
+                    ),
                     ),
                   ),
                 ),
@@ -334,11 +351,14 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: AppDesign.rowInsets(context).copyWith(right: 10),
+        padding: AppDesign.rowInsets(context)
+            .copyWith(left: isDesktop ? 0 : null, right: 10),
         child: Row(
+          mainAxisSize: isDesktop ? MainAxisSize.min : MainAxisSize.max,
           children: [
-            const StarLogo(size: 42),
-            const Spacer(),
+            if (!isDesktop) ...[const StarLogo(size: 42), const Spacer()],
+            // The sidebar has it.
+            if (!isDesktop)
             IconButton(
               tooltip: 'My videos',
               onPressed: () => context.pushNamed('/settings/videos/'),
@@ -455,7 +475,7 @@ class _Row extends StatefulWidget {
 }
 
 class _RowState extends State<_Row> {
-  static const _width = 122.0;
+  static final _width = isDesktop ? 150.0 : 122.0;
 
   @override
   void initState() {
@@ -499,12 +519,13 @@ class _RowState extends State<_Row> {
                   separatorBuilder: (_, _) => SizedBox(
                       width: row.ranked ? 4 : AppDesign.posterSpacing),
                   itemBuilder: (_, index) => items == null
-                      ? const Align(
+                      ? Align(
                           alignment: Alignment.topCenter,
                           child: SizedBox(
                             width: _width,
                             height: _width * 1.5,
-                            child: _Skeleton(radius: AppDesign.posterRadius),
+                            child: const _Skeleton(
+                                radius: AppDesign.posterRadius),
                           ),
                         )
                       : row.ranked

@@ -11,6 +11,7 @@ import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/platform.dart';
 
 class PlayerSettingsPage extends StatefulWidget {
   const PlayerSettingsPage({super.key});
@@ -196,9 +197,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   if (mounted) setState(() {});
                 },
                 title: Text('Hardware decoder'),
-                value: Text(hardwareDecodersList[
-                        GStorage.getSetting(SettingsKeys.hardwareDecoder)] ??
-                    ''),
+                value: Text(hardwareDecodersList[chosenDecoder()]!),
                 trailing: const SettingsChevron(),
               ),
               const LowMemoryModeSettingsTile(),
@@ -220,6 +219,8 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
           SettingsSection(
             title: Text('Playback behaviour'),
             tiles: [
+              // A minimised window always plays on.
+              if (!isDesktop)
               SettingsTile.switchTile(
                 leading: SF.headphones,
                 onToggle: (value) async {
@@ -276,6 +277,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 title: Text('Turn off player animations'),
                 initialValue: playerDisableAnimations,
               ),
+              if (!isDesktop)
               SettingsTile.switchTile(
                 leading: SF.swipe,
                 onToggle: (value) async {
@@ -391,6 +393,19 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
               ),
             ],
           ),
+          if (isDesktop)
+            SettingsSection(
+              title: const Text('Keyboard in the player'),
+              tiles: [
+                for (final MapEntry(key: action, value: keys)
+                    in defaultShortcuts.entries)
+                  SettingsTile(
+                    title: Text(shortcutsChineseName[action] ?? action),
+                    value: Text(
+                        keys.map((key) => keyAliases[key] ?? key).join(' or ')),
+                  ),
+              ],
+            ),
           SettingsSection(
             tiles: [
               SettingsTile(

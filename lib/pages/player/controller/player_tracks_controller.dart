@@ -6,6 +6,7 @@ import 'package:kazumi/services/modules/module_client.dart'
     show ModuleSubtitles;
 import 'package:kazumi/services/player/track_names.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:media_kit/media_kit.dart';
 
 /// The sound tracks and the subtitles of the video that plays.
@@ -63,7 +64,9 @@ class PlayerTracksController extends ChangeNotifier {
     for (final MapEntry(:key, :value) in {
       ..._style,
       'sub-pos': '$_place',
-      'sub-auto': 'all',
+      // The app has a folder for each video, but people keep a whole season in
+      // one.
+      'sub-auto': isDesktop ? 'fuzzy' : 'all',
       'sub-file-paths': subtitleFolder ?? '',
       'alang': _audioWish.language,
       'slang': wanted.language,

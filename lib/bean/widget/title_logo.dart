@@ -7,12 +7,20 @@ import 'package:kazumi/services/title_logo_service.dart';
 
 /// A show's own title artwork, or its name in heavy type when there is none.
 class TitleLogo extends StatefulWidget {
-  const TitleLogo({super.key, required this.item, this.compact = false});
+  const TitleLogo({
+    super.key,
+    required this.item,
+    this.compact = false,
+    this.atLeft = false,
+  });
 
   final BangumiItem item;
 
   /// Smaller and left aligned, for cards.
   final bool compact;
+
+  /// Left aligned at its full size, for a wide window.
+  final bool atLeft;
 
   @override
   State<TitleLogo> createState() => _TitleLogoState();
@@ -62,7 +70,9 @@ class _TitleLogoState extends State<TitleLogo> {
   Widget build(BuildContext context) {
     final compact = widget.compact;
     final box = compact ? const Size(190, 58) : const Size(320, 120);
-    final alignment = compact ? Alignment.bottomLeft : Alignment.bottomCenter;
+    final alignment = compact || widget.atLeft
+        ? Alignment.bottomLeft
+        : Alignment.bottomCenter;
     final art = _failed ? null : _art;
 
     final Widget child;
@@ -85,6 +95,7 @@ class _TitleLogoState extends State<TitleLogo> {
         key: const ValueKey('name'),
         title: _name,
         compact: compact,
+        atLeft: widget.atLeft,
       );
     }
     return Semantics(
@@ -147,10 +158,16 @@ class _Artwork extends StatelessWidget {
 }
 
 class _TitleText extends StatelessWidget {
-  const _TitleText({super.key, required this.title, required this.compact});
+  const _TitleText({
+    super.key,
+    required this.title,
+    required this.compact,
+    required this.atLeft,
+  });
 
   final String title;
   final bool compact;
+  final bool atLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -180,9 +197,11 @@ class _TitleText extends StatelessWidget {
       _ => 28.0,
     };
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
+      constraints: BoxConstraints(maxWidth: atLeft ? 560 : 360),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            atLeft ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           ShaderMask(
             blendMode: BlendMode.modulate,
@@ -194,7 +213,7 @@ class _TitleText extends StatelessWidget {
             ).createShader(bounds),
             child: Text(
               name,
-              textAlign: TextAlign.center,
+              textAlign: atLeft ? TextAlign.start : TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               textScaler: TextScaler.noScaling,
@@ -212,7 +231,7 @@ class _TitleText extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               rest.toUpperCase(),
-              textAlign: TextAlign.center,
+              textAlign: atLeft ? TextAlign.start : TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textScaler: TextScaler.noScaling,

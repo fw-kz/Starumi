@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/utils/episode_number.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
@@ -67,7 +68,8 @@ abstract final class VideoFiles {
     ];
   }
 
-  /// Copies of what is chosen in Apple's Files. Empty when nothing is.
+  /// Copies of what is chosen in Apple's Files, or the files themselves on a
+  /// computer. Empty when nothing is.
   static Future<List<File>> fromFiles() async {
     // The phone doesn't know every kind of video by its ending, so asking for
     // videos would leave some of them out.
@@ -88,6 +90,8 @@ abstract final class VideoFiles {
   /// What a computer or another app has put into the app's own folder. A file
   /// that is still being copied is left out.
   static Future<List<File>> inFolder() async {
+    // On a computer this folder is where all its documents are.
+    if (isDesktop) return const [];
     try {
       final folder = await getApplicationDocumentsDirectory();
       final files = <File>[];
@@ -128,6 +132,9 @@ abstract final class VideoFiles {
 
   /// Deletes copies that nobody needs any more.
   static Future<void> forget(Iterable<File> copies) async {
+    // A computer hands over the files themselves, and nobody asked to have
+    // those deleted.
+    if (isDesktop) return;
     for (final copy in copies) {
       try {
         await copy.delete();

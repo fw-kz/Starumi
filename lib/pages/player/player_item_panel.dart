@@ -19,6 +19,7 @@ import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/services/player/skip_times.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// The controls on the picture.
 class PlayerItemPanel extends StatefulWidget {
@@ -147,6 +148,8 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
             if (!locked) ...[
               _scrim(top: true, height: compact ? 60 : 90),
               _scrim(top: false, height: compact ? 80 : 170),
+              // With a mouse they are out of the way, beside the timeline.
+              if (!isDesktop)
               Positioned.fill(
                 child: _Grown(
                   shown: _visibility,
@@ -377,6 +380,8 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
             height: size,
             children: [
               _action(SF.camera, 'Screenshot', widget.handleScreenShot),
+              // Nobody touches a computer by accident.
+              if (!isDesktop)
               _action(
                 SF.unlock,
                 'Lock controls',
@@ -490,6 +495,10 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               ),
             ),
             const SizedBox(width: 16),
+            if (isDesktop) ...[
+              _Volume(playerController),
+              const SizedBox(width: 10),
+            ],
             PlayerCapsule(
               height: 46,
               children: [
@@ -529,12 +538,57 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   () => widget.openPane(PlayerPane.episodes),
                 ),
                 _action(SF.next, 'Next episode', widget.onNextEpisode),
+                if (isDesktop)
+                  _action(
+                    videoPageController.isFullscreen
+                        ? SF.fullscreenExit
+                        : SF.fullscreen,
+                    videoPageController.isFullscreen
+                        ? 'Exit full screen'
+                        : 'Full screen',
+                    widget.handleFullscreen,
+                  ),
               ],
             ),
           ],
         ),
         const SizedBox(height: 10),
-        timeline,
+        if (isDesktop)
+          Row(
+            children: [
+              _playButtons(),
+              const SizedBox(width: 10),
+              Expanded(child: timeline),
+            ],
+          )
+        else
+          timeline,
+      ],
+    );
+  }
+
+  /// What [_centre] has, for a mouse.
+  Widget _playButtons() {
+    final seconds = playerController.playback.arrowKeySkipTime;
+    void skipBy(int seconds) =>
+        playerController.seekBy(Duration(seconds: seconds));
+    return PlayerCapsule(
+      height: 38,
+      children: [
+        Observer(builder: (context) {
+          final playing = playerController.playback.playing;
+          return PlayerAction(
+            label: playing ? 'Pause' : 'Play',
+            onPressed: playerController.playOrPause,
+            child: PlayPauseIcon(
+                iconColor: Colors.white, iconSize: 24, playing: playing),
+          );
+        }),
+        _action(SF.back10, 'Back $seconds seconds', () => skipBy(-seconds),
+            width: 40),
+        _action(SF.forward10, 'Forward $seconds seconds',
+            () => skipBy(seconds),
+            width: 40),
       ],
     );
   }
@@ -599,6 +653,62 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
             ),
           ),
         ),
+      );
+}
+
+/// How loud the player is, on a computer.
+class _Volume extends StatelessWidget {
+  const _Volume(this.playerController);
+
+  final PlayerController playerController;
+
+  @override
+  Widget build(BuildContext context) => PlayerCapsule(
+        height: 46,
+        children: [
+          Observer(builder: (context) {
+            final volume = playerController.playback.volume.clamp(0.0, 100.0);
+            return Row(
+              children: [
+                PlayerAction(
+                  label: volume > 0 ? 'Mute' : 'Sound on',
+                  onPressed: playerController.toggleMute,
+                  child: SFIcon(
+                    volume <= 0
+                        ? SF.volumeOff
+                        : volume < 45
+                            ? SF.volumeLow
+                            : SF.volumeHigh,
+                    size: 20,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(
+                  width: 92,
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 4,
+                      activeTrackColor: Colors.white,
+                      inactiveTrackColor: const Color(0x40FFFFFF),
+                      thumbShape:
+                          const RoundSliderThumbShape(enabledThumbRadius: 6),
+                    ),
+                    child: ExcludeFocus(
+                      child: Slider(
+                        max: 100,
+                        value: volume,
+                        semanticFormatterCallback: (value) =>
+                            '${value.round()}%',
+                        onChanged: playerController.setVolume,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+            );
+          }),
+        ],
       );
 }
 

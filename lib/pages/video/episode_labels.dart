@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/download/download_module.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// "5. The Journey's End" where there is one line for an episode, or
 /// "Episode 5" when nobody has named it.
@@ -36,7 +37,7 @@ int downloadPercent(DownloadEpisode episode) =>
 
 String downloadStatusLabel(DownloadEpisode episode) =>
     switch (episode.status) {
-      DownloadStatus.completed => 'On this iPhone',
+      DownloadStatus.completed => 'On $thisDevice',
       DownloadStatus.linked => 'Plays from a link',
       DownloadStatus.downloading => 'Downloading ${downloadPercent(episode)}%',
       DownloadStatus.failed => 'Download failed',

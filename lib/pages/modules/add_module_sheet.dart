@@ -17,6 +17,7 @@ import 'package:kazumi/services/modules/module_failure.dart';
 import 'package:kazumi/services/modules/module_link.dart';
 import 'package:kazumi/services/video_files.dart';
 import 'package:kazumi/services/video_link.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:path/path.dart' as path;
 
 /// Asks for a module, or a list of them, and adds it.
@@ -33,8 +34,8 @@ Future<void> showRepository(
         context, _RepositoryPage(modules: modules, repository: repository));
 
 /// What people should know before they add one.
-const _whatItIs = 'A module is a small program. It can ask any site on the '
-    'internet, but doesn\'t get to anything else on your iPhone. The sites learn '
+final _whatItIs = 'A module is a small program. It can ask any site on the '
+    'internet, but doesn\'t get to anything else on $thisDevice. The sites learn '
     'which shows you open.';
 
 /// The first page: where the module is.
@@ -159,7 +160,7 @@ class _AddModulePageState extends State<AddModulePage> {
               ),
               PaneRow(
                 icon: SF.file,
-                title: 'Choose from Files',
+                title: isDesktop ? 'Choose files' : 'Choose from Files',
                 onPressed: () => unawaited(_openFiles()),
               ),
             ],
@@ -291,7 +292,7 @@ class _PreviewPageState extends State<_PreviewPage> {
                 if (value.isNotEmpty) _FactRow(title, value),
             ],
           ),
-          const PaneNote(_whatItIs),
+          PaneNote(_whatItIs),
           PaneAction(
             label: widget.modules.moduleWith(_module.id) == null
                 ? 'Add module'
@@ -482,7 +483,7 @@ class _RepositoryPageState extends State<_RepositoryPage> {
             busy: _isAddingAll,
             onPressed: _opening == null ? () => _addAll(list) : null,
           ),
-          const PaneNote(_whatItIs),
+          PaneNote(_whatItIs),
         ],
         PaneSection(
           children: [

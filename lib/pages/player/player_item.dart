@@ -11,6 +11,7 @@ import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -20,8 +21,9 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/pages/player/player_item_surface.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:mobx/mobx.dart' as mobx;
-import 'package:saver_gallery/saver_gallery.dart';
+import 'package:kazumi/services/platform/picture_saver.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
 import 'package:kazumi/services/player/skip_times.dart';
 
@@ -205,10 +207,65 @@ class _PlayerItemState extends State<PlayerItem>
   }
 
   void handleShortcutExitFullscreen() {
+    if (playerController.panel.pane != null) {
+      playerController.panel.pane = null;
+      return;
+    }
     if (videoPageController.isFullscreen) {
       unawaited(videoPageController.fullscreen.setFullscreen(false));
+    } else if (isDesktop) {
+      widget.onBackPressed();
     }
   }
+
+  DateTime _lastClick = DateTime(0);
+  Offset _mouse = Offset.zero;
+  bool _isMouseHidden = false;
+
+  /// A click plays or pauses at once. When it turns out to be the first of two
+  /// it is taken back, and the video fills the screen.
+  void _clickPicture() {
+    final now = DateTime.now();
+    final isSecond =
+        now.difference(_lastClick) < const Duration(milliseconds: 320);
+    _lastClick = isSecond ? DateTime(0) : now;
+    unawaited(playerController.playOrPause());
+    if (isSecond) handleFullscreen();
+  }
+
+  /// The controls come with the mouse and leave a while after it stops.
+  void _moveMouse(PointerHoverEvent event) {
+    // One that lies still also reports itself when what is under it changes.
+    if ((event.position - _mouse).distance < 2) return;
+    _mouse = event.position;
+    if (playerController.panel.pane == null) showVideoController();
+  }
+
+  void _scrollVolume(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final step = event.scrollDelta.dy > 0 ? -5 : 5;
+    unawaited(
+        playerController.setVolume(playerController.playback.volume + step));
+    _showVolumeAdjustmentHud();
+    _scheduleAdjustmentHudHide(delay: const Duration(seconds: 1));
+  }
+
+  Widget _withMouse(Widget child) => !isDesktop
+      ? child
+      : Observer(
+          builder: (_) {
+            final panel = playerController.panel;
+            _isMouseHidden = !panel.showVideoController && panel.pane == null;
+            return MouseRegion(
+              cursor: _isMouseHidden
+                  ? SystemMouseCursors.none
+                  : MouseCursor.defer,
+              onHover: _moveMouse,
+              onExit: (_) => hideVideoController(),
+              child: child,
+            );
+          },
+        );
 
   void _toggleVideoController() {
     if (playerController.panel.showVideoController) {
@@ -455,15 +512,16 @@ class _PlayerItemState extends State<PlayerItem>
         KazumiDialog.showToast(message: 'Screenshot failed: no picture');
         return;
       }
-      final result = await SaverGallery.saveImage(
+      final failure = await savePicture(
         // As it is on the screen.
         await Coloured.paint(screenshot, playerController.panel.colour),
-        fileName: DateTime.timestamp().millisecondsSinceEpoch.toString(),
-        extension: 'png',
-        skipIfExists: false,
+        name: 'Starumi ${DateTime.timestamp().millisecondsSinceEpoch}',
       );
-      if (mounted && !result.isSuccess) {
-        KazumiDialog.showToast(message: 'Couldn\'t save the screenshot: ${result.errorMessage}');
+      if (!mounted) return;
+      if (failure != null) {
+        KazumiDialog.showToast(message: 'Couldn\'t save the screenshot: $failure');
+      } else if (isDesktop) {
+        KazumiDialog.showToast(message: 'Saved in Pictures, Starumi');
       }
     } catch (e) {
       if (mounted) KazumiDialog.showToast(message: 'Screenshot failed: $e');
@@ -645,7 +703,7 @@ class _PlayerItemState extends State<PlayerItem>
       playerController.syncPlaybackState();
       _syncAudioServiceState();
       _skipByItself();
-      if (!playerController.panel.brightnessSeeking) {
+      if (!isDesktop && !playerController.panel.brightnessSeeking) {
         ScreenBrightnessPlatform.instance.application.then((value) {
           if (!mounted) return;
           playerController.panel.brightness = value;
@@ -752,7 +810,7 @@ class _PlayerItemState extends State<PlayerItem>
   Widget build(BuildContext context) {
     return Observer(
       builder: (context) {
-        return ClipRect(
+        return _withMouse(ClipRect(
           child: Container(
             color: Colors.black,
             child: SizedBox.expand(
@@ -771,13 +829,24 @@ class _PlayerItemState extends State<PlayerItem>
                     ((playerController.playback.isBuffering ||
                                 videoPageController.loading) &&
                             // The glass play button shows it otherwise.
-                            !playerController.panel.showVideoController)
+                            (isDesktop ||
+                                !playerController.panel.showVideoController))
                         ? const Positioned.fill(
                             child: Center(
                               child: LoadingIndicator(color: Colors.white),
                             ),
                           )
                         : Container(),
+                    if (isDesktop)
+                      Listener(
+                        onPointerSignal: _scrollVolume,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _clickPicture,
+                          child: const SizedBox.expand(),
+                        ),
+                      )
+                    else
                     GestureDetector(
                       onTap: _toggleVideoController,
                       onDoubleTap: playerController.panel.lockPanel
@@ -848,6 +917,7 @@ class _PlayerItemState extends State<PlayerItem>
                       skipOP: skipOP,
                       skipPart: _skipPart,
                     ),
+                    if (!isDesktop)
                     Positioned.fill(
                       left: 16,
                       top: 25,
@@ -942,7 +1012,7 @@ class _PlayerItemState extends State<PlayerItem>
                   ]),
             ),
           ),
-        );
+        ));
       },
     );
   }
