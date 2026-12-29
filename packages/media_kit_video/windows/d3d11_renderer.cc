@@ -47,6 +47,12 @@ void D3D11Renderer::SetSize(int32_t width, int32_t height) {
   }
 }
 
+void D3D11Renderer::ProducerSettle(DWORD timeout) {
+  if (mailbox_swap_chain_) {
+    mailbox_swap_chain_->ProducerSettle(timeout);
+  }
+}
+
 void D3D11Renderer::ProducerCommit() {
   if (mailbox_swap_chain_) {
     mailbox_swap_chain_->ProducerCommit();

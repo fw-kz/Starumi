@@ -107,9 +107,8 @@ class AppWindow with WindowListener {
 
   Future<void> minimise() => windowManager.minimize();
 
-  Future<void> toggleMaximised() => maximised.value
-      ? windowManager.unmaximize()
-      : windowManager.maximize();
+  Future<void> toggleMaximised() =>
+      maximised.value ? windowManager.unmaximize() : windowManager.maximize();
 
   Future<void> close() => windowManager.close();
 
@@ -137,8 +136,10 @@ class AppWindow with WindowListener {
     _remembering = Timer(const Duration(milliseconds: 600), () async {
       if (fullscreen.value || await windowManager.isMaximized()) return;
       final size = await windowManager.getSize();
-      await GStorage.putSetting(SettingsKeys.windowSize,
-          '${size.width.round()}x${size.height.round()}');
+      await GStorage.putSetting(
+        SettingsKeys.windowSize,
+        '${size.width.round()}x${size.height.round()}',
+      );
     });
   }
 }

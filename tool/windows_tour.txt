@@ -27,14 +27,20 @@ wait 5
 shot quality
 key esc
 wait 1
+key space
+wait 4
+key space
+wait 2
+shot quality later
+wait 1
 move 600 500
 move 640 480
 click 1009 768
 wait 2
 shot colour
-click 1289 456
+click 1194 452
 wait 4
-shot vivid
+shot crisp
 key esc
 wait 1
 key f
@@ -62,6 +68,6 @@ type frieren
 key enter
 wait 5
 shot search
-double 700 18
+double 700 12
 wait 3
 shot maximised

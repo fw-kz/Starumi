@@ -71,6 +71,9 @@ class D3D11Renderer {
   // latest_completed_slot_, and finally publishes the new pending frame.
   void ProducerCommit();
 
+  // See MailboxSwapChain::ProducerSettle.
+  void ProducerSettle(DWORD timeout);
+
   // Called from the consumer thread (Flutter GpuSurfaceTexture callback).
   // Returns the DXGI shared HANDLE of the most recent fence-confirmed frame
   // via a single atomic load — no fence poll, no flush, no stall.

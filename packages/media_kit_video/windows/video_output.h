@@ -81,6 +81,10 @@ class VideoOutput {
 
   void Render();
 
+  void Announce();
+
+  void FreeTexture(int64_t texture_id);
+
   void CheckAndResize();
 
   void Resize(int64_t required_width, int64_t required_height);
@@ -102,6 +106,12 @@ class VideoOutput {
   std::atomic<bool> destroyed_{false};
 
   std::mutex textures_mutex_ = std::mutex();
+
+  // The textures of earlier sizes, and whether the current one is known yet.
+  // Only used on the thread pool.
+  std::vector<int64_t> retired_textures_ = {};
+  bool is_new_texture_ = false;
+  int frames_since_new_ = 0;
 
   std::unordered_map<int64_t, std::unique_ptr<flutter::TextureVariant>>
       texture_variants_ = {};

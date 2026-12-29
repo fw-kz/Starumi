@@ -65,7 +65,7 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
     if what == "click":
         click(*map(int, rest.split()))
     elif what == "double":
-        pyautogui.doubleClick(*place(*map(int, rest.split())))
+        pyautogui.doubleClick(*place(*map(int, rest.split())), interval=0.12)
     elif what == "move":
         pyautogui.moveTo(*place(*map(int, rest.split())), 0.3)
     elif what == "wheel":

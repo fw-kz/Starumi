@@ -64,6 +64,12 @@ class MailboxSwapChain final {
   // advances latest_completed_slot_; ConsumerAcquire never touches the fence.
   void ProducerCommit();
 
+  // Waits for the GPU to finish the pending frame, at most |timeout| ms, and
+  // makes it the one that is shown. Starumi: without this each frame waited for
+  // the next one, so a paused video that was drawn anew stayed black.
+  // Producer thread only.
+  void ProducerSettle(DWORD timeout);
+
   // Called from the consumer thread (Flutter GpuSurfaceTexture callback).
   // Returns the DXGI shared HANDLE of the most recent fence-confirmed frame.
   // Implementation is a single acquire load of latest_completed_slot_ —
@@ -90,6 +96,7 @@ class MailboxSwapChain final {
   MailboxSwapChain(const MailboxSwapChain&) = delete;
   MailboxSwapChain& operator=(const MailboxSwapChain&) = delete;
 
+  void PromotePending();
   HRESULT AllocateSlots();
   void ReleaseSlots();
 

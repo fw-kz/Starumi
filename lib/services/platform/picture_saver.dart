@@ -21,12 +21,14 @@ Future<String?> savePicture(
     );
     return result.isSuccess ? null : result.errorMessage ?? 'no reason given';
   }
-  final home = Platform.environment['USERPROFILE'] ??
+  final home =
+      Platform.environment['USERPROFILE'] ??
       Platform.environment['HOME'] ??
       Directory.current.path;
   // Windows can keep the pictures in OneDrive.
   final cloud = Platform.environment['OneDrive'];
-  final parent = cloud != null && Directory(p.join(cloud, 'Pictures')).existsSync()
+  final parent =
+      cloud != null && Directory(p.join(cloud, 'Pictures')).existsSync()
       ? cloud
       : home;
   final folder = Directory(p.join(parent, 'Pictures', 'Starumi'));

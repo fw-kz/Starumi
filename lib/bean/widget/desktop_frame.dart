@@ -66,23 +66,23 @@ class _DesktopFrameState extends State<DesktopFrame> {
 
   @override
   Widget build(BuildContext context) => Focus(
-        canRequestFocus: false,
-        onKeyEvent: _onKey,
-        child: Listener(
-          // The extra button beside the thumb.
-          onPointerDown: (event) {
-            if (event.buttons & kBackMouseButton != 0) _back();
-          },
-          child: ListenableBuilder(
-            listenable: Listenable.merge([
-              DesktopFrame._immersive,
-              _window.fullscreen,
-              TabBarModel.instance,
-            ]),
-            builder: (context, _) => LayoutBuilder(builder: _build),
-          ),
-        ),
-      );
+    canRequestFocus: false,
+    onKeyEvent: _onKey,
+    child: Listener(
+      // The extra button beside the thumb.
+      onPointerDown: (event) {
+        if (event.buttons & kBackMouseButton != 0) _back();
+      },
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          DesktopFrame._immersive,
+          _window.fullscreen,
+          TabBarModel.instance,
+        ]),
+        builder: (context, _) => LayoutBuilder(builder: _build),
+      ),
+    ),
+  );
 
   Widget _build(BuildContext context, BoxConstraints window) {
     final media = MediaQuery.of(context);
@@ -93,8 +93,8 @@ class _DesktopFrameState extends State<DesktopFrame> {
     final side = immersive || TabBarModel.instance.onSelected == null
         ? 0.0
         : window.maxWidth < 1080
-            ? DesktopFrame._narrow
-            : DesktopFrame._wide;
+        ? DesktopFrame._narrow
+        : DesktopFrame._wide;
     // A page scrolls under the title bar, as it does under the clock of a
     // phone. The player starts below it, since its picture shouldn't.
     final above = immersive ? bar : 0.0;
@@ -114,7 +114,10 @@ class _DesktopFrameState extends State<DesktopFrame> {
             child: MediaQuery(
               key: _content,
               data: media.copyWith(
-                  size: size, padding: inside, viewPadding: inside),
+                size: size,
+                padding: inside,
+                viewPadding: inside,
+              ),
               child: ClipRect(child: widget.child),
             ),
           ),
@@ -189,26 +192,39 @@ class _TitleBar extends StatelessWidget {
     return Row(
       children: [
         const Expanded(child: DragToMoveArea(child: SizedBox.expand())),
-        _WindowButton(
-          label: 'Minimise',
-          sign: _Sign.minimise,
-          dark: dark,
-          onPressed: window.minimise,
-        ),
-        ValueListenableBuilder(
-          valueListenable: window.maximised,
-          builder: (_, maximised, _) => _WindowButton(
-            label: maximised ? 'Restore' : 'Maximise',
-            sign: maximised ? _Sign.restore : _Sign.maximise,
-            dark: dark,
-            onPressed: window.toggleMaximised,
+        // Some pages are dark at the top in a light app, too.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark ? null : const Color(0xB3F2F2F7),
+            borderRadius: const BorderRadius.only(
+              bottomLeft: Radius.circular(12),
+            ),
           ),
-        ),
-        _WindowButton(
-          label: 'Close',
-          sign: _Sign.close,
-          dark: dark,
-          onPressed: window.close,
+          child: Row(
+            children: [
+              _WindowButton(
+                label: 'Minimise',
+                sign: _Sign.minimise,
+                dark: dark,
+                onPressed: window.minimise,
+              ),
+              ValueListenableBuilder(
+                valueListenable: window.maximised,
+                builder: (_, maximised, _) => _WindowButton(
+                  label: maximised ? 'Restore' : 'Maximise',
+                  sign: maximised ? _Sign.restore : _Sign.maximise,
+                  dark: dark,
+                  onPressed: window.toggleMaximised,
+                ),
+              ),
+              _WindowButton(
+                label: 'Close',
+                sign: _Sign.close,
+                dark: dark,
+                onPressed: window.close,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -253,8 +269,8 @@ class _WindowButtonState extends State<_WindowButton> {
             color: !_isOver
                 ? Colors.transparent
                 : closes
-                    ? const Color(0xFFC42B1C)
-                    : ink.withValues(alpha: 0.12),
+                ? const Color(0xFFC42B1C)
+                : ink.withValues(alpha: 0.12),
             child: SizedBox(
               width: 46,
               height: double.infinity,
@@ -280,29 +296,40 @@ class _SignPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
     final box = Rect.fromCenter(
-        center: size.center(Offset.zero), width: 10, height: 10);
+      center: size.center(Offset.zero),
+      width: 10,
+      height: 10,
+    );
     switch (sign) {
       case _Sign.minimise:
         canvas.drawLine(box.centerLeft, box.centerRight, pen);
       case _Sign.maximise:
         canvas.drawRRect(
-            RRect.fromRectAndRadius(box, const Radius.circular(1.5)), pen);
+          RRect.fromRectAndRadius(box, const Radius.circular(1.5)),
+          pen,
+        );
       case _Sign.restore:
         canvas
           ..drawRRect(
-              RRect.fromRectAndRadius(
-                  Rect.fromLTRB(
-                      box.left, box.top + 2.5, box.right - 2.5, box.bottom),
-                  const Radius.circular(1.5)),
-              pen)
+            RRect.fromRectAndRadius(
+              Rect.fromLTRB(
+                box.left,
+                box.top + 2.5,
+                box.right - 2.5,
+                box.bottom,
+              ),
+              const Radius.circular(1.5),
+            ),
+            pen,
+          )
           ..drawPath(
-              Path()
-                ..moveTo(box.left + 2.5, box.top)
-                ..lineTo(box.right - 1.5, box.top)
-                ..quadraticBezierTo(
-                    box.right, box.top, box.right, box.top + 1.5)
-                ..lineTo(box.right, box.bottom - 2.5),
-              pen);
+            Path()
+              ..moveTo(box.left + 2.5, box.top)
+              ..lineTo(box.right - 1.5, box.top)
+              ..quadraticBezierTo(box.right, box.top, box.right, box.top + 1.5)
+              ..lineTo(box.right, box.bottom - 2.5),
+            pen,
+          );
       case _Sign.close:
         canvas
           ..drawLine(box.topLeft, box.bottomRight, pen)
@@ -330,8 +357,9 @@ class _Sidebar extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLow,
         border: Border(
           right: BorderSide(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-              width: 0.7),
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+            width: 0.7,
+          ),
         ),
       ),
       child: IgnorePointer(
@@ -349,7 +377,20 @@ class _Sidebar extends StatelessWidget {
                       ? MainAxisAlignment.start
                       : MainAxisAlignment.center,
                   children: [
-                    const StarLogo(size: 34),
+                    // The star is white.
+                    if (theme.brightness == Brightness.dark)
+                      const StarLogo(size: 34)
+                    else
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1C1C1E),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const StarLogo(size: 27),
+                      ),
                     if (isWide) ...[
                       const SizedBox(width: 8),
                       Text('Starumi', style: theme.textTheme.titleLarge),
@@ -429,11 +470,12 @@ class _SideButtonState extends State<_SideButton> {
             padding: EdgeInsets.symmetric(horizontal: widget.isWide ? 12 : 0),
             decoration: BoxDecoration(
               color: scheme.onSurface.withValues(
-                  alpha: widget.isSelected
-                      ? 0.12
-                      : _isOver
-                          ? 0.06
-                          : 0),
+                alpha: widget.isSelected
+                    ? 0.12
+                    : _isOver
+                    ? 0.06
+                    : 0,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: widget.isWide
@@ -471,7 +513,10 @@ class DesktopScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Widget buildScrollbar(
-      BuildContext context, Widget child, ScrollableDetails details) {
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
     final controller = details.controller;
     if (axisDirectionToAxis(details.direction) == Axis.horizontal) {
       return controller == null
@@ -498,79 +543,89 @@ class _SideArrowsState extends State<_SideArrows> {
   void _go(int way) {
     final position = widget.controller.position;
     final step = position.viewportDimension * 0.8;
-    final to = (position.pixels + way * step)
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    final to = (position.pixels + way * step).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
     if (widget.controller case final PageController pages) {
-      unawaited(pages.animateToPage(
-        (pages.page! + way).round(),
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeInOutCubic,
-      ));
+      unawaited(
+        pages.animateToPage(
+          (pages.page! + way).round(),
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeInOutCubic,
+        ),
+      );
     } else {
-      unawaited(position.animateTo(
-        to,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-      ));
+      unawaited(
+        position.animateTo(
+          to,
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) => MouseRegion(
-        onEnter: (_) => setState(() => _isOver = true),
-        onExit: (_) => setState(() => _isOver = false),
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            widget.child,
-            if (_isOver)
-              Positioned.fill(
-                child: ListenableBuilder(
-                  listenable: widget.controller,
-                  builder: (context, _) {
-                    if (!widget.controller.hasClients ||
-                        widget.controller.positions.length != 1) {
-                      return const SizedBox.shrink();
-                    }
-                    final position = widget.controller.position;
-                    if (!position.hasContentDimensions ||
-                        !position.hasViewportDimension ||
-                        // Too low for them, such as a row of pills.
-                        !position.hasPixels) {
-                      return const SizedBox.shrink();
-                    }
-                    return LayoutBuilder(builder: (context, box) {
-                      final size = box.maxHeight < 60 ? 26.0 : 40.0;
-                      if (box.maxHeight < 30) return const SizedBox.shrink();
-                      return Stack(
-                        children: [
-                          if (position.pixels > position.minScrollExtent + 1)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: _Arrow(
-                                  icon: SF.back,
-                                  label: 'Back',
-                                  size: size,
-                                  onPressed: () => _go(-1)),
+    onEnter: (_) => setState(() => _isOver = true),
+    onExit: (_) => setState(() => _isOver = false),
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        widget.child,
+        if (_isOver)
+          Positioned.fill(
+            child: ListenableBuilder(
+              listenable: widget.controller,
+              builder: (context, _) {
+                if (!widget.controller.hasClients ||
+                    widget.controller.positions.length != 1) {
+                  return const SizedBox.shrink();
+                }
+                final position = widget.controller.position;
+                if (!position.hasContentDimensions ||
+                    !position.hasViewportDimension ||
+                    // Too low for them, such as a row of pills.
+                    !position.hasPixels) {
+                  return const SizedBox.shrink();
+                }
+                return LayoutBuilder(
+                  builder: (context, box) {
+                    final size = box.maxHeight < 60 ? 26.0 : 40.0;
+                    if (box.maxHeight < 30) return const SizedBox.shrink();
+                    return Stack(
+                      children: [
+                        if (position.pixels > position.minScrollExtent + 1)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _Arrow(
+                              icon: SF.back,
+                              label: 'Back',
+                              size: size,
+                              onPressed: () => _go(-1),
                             ),
-                          if (position.pixels < position.maxScrollExtent - 1)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: _Arrow(
-                                  icon: SF.chevronRight,
-                                  label: 'More',
-                                  size: size,
-                                  onPressed: () => _go(1)),
+                          ),
+                        if (position.pixels < position.maxScrollExtent - 1)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: _Arrow(
+                              icon: SF.chevronRight,
+                              label: 'More',
+                              size: size,
+                              onPressed: () => _go(1),
                             ),
-                        ],
-                      );
-                    });
+                          ),
+                      ],
+                    );
                   },
-                ),
-              ),
-          ],
-        ),
-      );
+                );
+              },
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _Arrow extends StatelessWidget {
@@ -588,29 +643,27 @@ class _Arrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Semantics(
-          button: true,
-          label: label,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: onPressed,
-              child: Container(
-                width: size,
-                height: size,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xD91C1C1E),
-                  boxShadow: [
-                    BoxShadow(color: Color(0x66000000), blurRadius: 12),
-                  ],
-                ),
-                child: SFIcon(icon, size: size * 0.45, color: Colors.white),
-              ),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Semantics(
+      button: true,
+      label: label,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xD91C1C1E),
+              boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12)],
             ),
+            child: SFIcon(icon, size: size * 0.45, color: Colors.white),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -66,31 +66,7 @@ void MailboxSwapChain::ProducerCommit() {
   // then store latest_completed_slot_ = P with release ordering so that
   // ConsumerAcquire's acquire load cannot observe P before mailbox_state_
   // reflects P in the 'completed' role (i.e., protected from the producer).
-  {
-    uint32_t snap = mailbox_state_.load(std::memory_order_acquire);
-    if (snap & (1u << 6)) {  // has_pending
-      const int pend = static_cast<int>((snap >> 4) & 0x3u);
-      const int comp = static_cast<int>((snap >> 2) & 0x3u);
-      const int fr   = static_cast<int>( snap        & 0x3u);
-      if (slots_[pend].fence->GetCompletedValue() >=
-          slots_[pend].fence_value) {
-        const uint32_t snap_desired =
-            (static_cast<uint32_t>(comp) << 4) |
-            (static_cast<uint32_t>(pend) << 2) |
-            static_cast<uint32_t>(fr);
-        if (mailbox_state_.compare_exchange_strong(
-                snap, snap_desired,
-                std::memory_order_acq_rel,
-                std::memory_order_relaxed)) {
-          latest_completed_slot_.store(pend, std::memory_order_release);
-        }
-        // CAS failure means no concurrent writer exists (ProducerCommit is
-        // called from a single producer thread); the only way it can fail is
-        // if mailbox_state_ was already has_pending=0, which means nothing
-        // to promote.  Either way, leave latest_completed_slot_ untouched.
-      }
-    }
-  }
+  PromotePending();
 
   // Desired state:
   //   has_pending = 1
@@ -117,6 +93,48 @@ void MailboxSwapChain::ProducerCommit() {
       break;
     }
   }
+}
+
+void MailboxSwapChain::PromotePending() {
+  uint32_t snap = mailbox_state_.load(std::memory_order_acquire);
+  if (snap & (1u << 6)) {  // has_pending
+    const int pend = static_cast<int>((snap >> 4) & 0x3u);
+    const int comp = static_cast<int>((snap >> 2) & 0x3u);
+    const int fr   = static_cast<int>( snap        & 0x3u);
+    if (slots_[pend].fence->GetCompletedValue() >=
+        slots_[pend].fence_value) {
+      const uint32_t snap_desired =
+          (static_cast<uint32_t>(comp) << 4) |
+          (static_cast<uint32_t>(pend) << 2) |
+          static_cast<uint32_t>(fr);
+      if (mailbox_state_.compare_exchange_strong(
+              snap, snap_desired,
+              std::memory_order_acq_rel,
+              std::memory_order_relaxed)) {
+        latest_completed_slot_.store(pend, std::memory_order_release);
+      }
+      // CAS failure means no concurrent writer exists (ProducerCommit is
+      // called from a single producer thread); the only way it can fail is
+      // if mailbox_state_ was already has_pending=0, which means nothing
+      // to promote.  Either way, leave latest_completed_slot_ untouched.
+    }
+  }
+}
+
+void MailboxSwapChain::ProducerSettle(DWORD timeout) {
+  const uint32_t snap = mailbox_state_.load(std::memory_order_acquire);
+  if (!(snap & (1u << 6))) return;
+  const auto& slot = slots_[(snap >> 4) & 0x3u];
+  if (slot.fence && slot.fence->GetCompletedValue() < slot.fence_value) {
+    context4_->Flush();
+    if (const HANDLE done = ::CreateEventW(nullptr, FALSE, FALSE, nullptr)) {
+      if (SUCCEEDED(slot.fence->SetEventOnCompletion(slot.fence_value, done))) {
+        ::WaitForSingleObject(done, timeout);
+      }
+      ::CloseHandle(done);
+    }
+  }
+  PromotePending();
 }
 
 HANDLE MailboxSwapChain::ConsumerAcquire() {

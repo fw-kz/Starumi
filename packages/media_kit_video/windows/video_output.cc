@@ -72,6 +72,7 @@ VideoOutput::VideoOutput(int64_t handle,
           
           // Now create the Flutter texture after successful render context creation
           Resize(width_.value_or(1), height_.value_or(1));
+          is_new_texture_ = false;
           
           // Set flag to true, indicating that H/W rendering is supported.
           is_hardware_acceleration_enabled = true;
@@ -102,6 +103,7 @@ VideoOutput::VideoOutput(int64_t handle,
       pixel_buffer_ =
           std::make_unique<uint8_t[]>(SW_RENDERING_PIXEL_BUFFER_SIZE);
       Resize(width_.value_or(1), height_.value_or(1));
+      is_new_texture_ = false;
       mpv_render_param params[] = {
           {MPV_RENDER_PARAM_API_TYPE, MPV_RENDER_API_TYPE_SW},
           {MPV_RENDER_PARAM_INVALID, nullptr},
@@ -127,6 +129,10 @@ VideoOutput::~VideoOutput() {
     mpv_render_context_set_update_callback(render_context_, nullptr, nullptr);
   }
   auto promise = std::promise<void>();
+  thread_pool_ref_->Post([&]() {
+    for (const auto id : retired_textures_) FreeTexture(id);
+    retired_textures_.clear();
+  }).wait();
   if (texture_id_) {
     registrar_->texture_registrar()->UnregisterTexture(
         texture_id_, [&, texture_id = texture_id_]() {
@@ -178,6 +184,7 @@ void VideoOutput::Render() {
       if (mpv_render_context_render(render_context_, params) >= 0) {
         mpv_render_context_report_swap(render_context_);
         d3d11_renderer_->ProducerCommit();
+        d3d11_renderer_->ProducerSettle(100);
       }
     }
     // S/W
@@ -202,7 +209,40 @@ void VideoOutput::Render() {
     } catch (...) {
       // Prevent any redundant exceptions if the texture is unregistered etc.
     }
+    Announce();
   }
+}
+
+// Starumi: a texture of another size is only made known once there is a frame
+// on it, and the one before stays until then. Both used to show as a black
+// flash.
+void VideoOutput::Announce() {
+  if (!is_new_texture_) {
+    // The previous ones have left the screen by now.
+    if (!retired_textures_.empty() && ++frames_since_new_ > 8) {
+      for (const auto id : retired_textures_) FreeTexture(id);
+      retired_textures_.clear();
+    }
+    return;
+  }
+  is_new_texture_ = false;
+  frames_since_new_ = 0;
+  texture_update_callback_(texture_id_, width(), height());
+}
+
+void VideoOutput::FreeTexture(int64_t texture_id) {
+  registrar_->texture_registrar()->UnregisterTexture(
+      texture_id, [this, id = texture_id]() {
+        std::cout << "media_kit: VideoOutput: Free Texture: " << id
+                  << std::endl;
+        std::lock_guard<std::mutex> lock(textures_mutex_);
+        if (destroyed_) {
+          return;
+        }
+        texture_variants_.erase(id);
+        textures_.erase(id);
+        pixel_buffer_textures_.erase(id);
+      });
 }
 
 void VideoOutput::SetTextureUpdateCallback(
@@ -274,33 +314,11 @@ void VideoOutput::CheckAndResize() {
 
 void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
   std::cout << required_width << " " << required_height << std::endl;
-  // Unregister previously registered texture & delete underlying objects.
   if (texture_id_) {
-    registrar_->texture_registrar()->UnregisterTexture(
-        texture_id_, [&, id = texture_id_]() {
-          if (id) {
-            std::cout << "media_kit: VideoOutput: Free Texture: " << id
-                      << std::endl;
-            std::lock_guard<std::mutex> lock(textures_mutex_);
-            if (destroyed_) {
-              return;
-            }
-            if (texture_variants_.find(id) != texture_variants_.end()) {
-              texture_variants_.erase(id);
-            }
-            // H/W
-            if (textures_.find(id) != textures_.end()) {
-              textures_.erase(id);
-            }
-            // S/W
-            if (pixel_buffer_textures_.find(id) !=
-                pixel_buffer_textures_.end()) {
-              pixel_buffer_textures_.erase(id);
-            }
-          }
-        });
-    texture_id_ = 0;
+    retired_textures_.push_back(texture_id_);
   }
+  // What the callbacks below read must not change under them.
+  std::lock_guard<std::mutex> lock(textures_mutex_);
   // H/W
   if (d3d11_renderer_ != nullptr) {
     // Resize the D3D11 texture.
@@ -338,12 +356,10 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
         registrar_->texture_registrar()->RegisterTexture(texture_variant.get());
     std::cout << "media_kit: VideoOutput: Create Texture: " << texture_id_
               << std::endl;
-    std::lock_guard<std::mutex> lock(textures_mutex_);
     textures_.emplace(std::make_pair(texture_id_, std::move(texture)));
     texture_variants_.emplace(
         std::make_pair(texture_id_, std::move(texture_variant)));
-    // Notify public texture update callback.
-    texture_update_callback_(texture_id_, required_width, required_height);
+    is_new_texture_ = true;
   }
   // S/W
   if (pixel_buffer_ != nullptr) {
@@ -367,13 +383,11 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
         registrar_->texture_registrar()->RegisterTexture(texture_variant.get());
     std::cout << "media_kit: VideoOutput: Create Texture: " << texture_id_
               << std::endl;
-    std::lock_guard<std::mutex> lock(textures_mutex_);
     pixel_buffer_textures_.emplace(
         std::make_pair(texture_id_, std::move(pixel_buffer_texture)));
     texture_variants_.emplace(
         std::make_pair(texture_id_, std::move(texture_variant)));
-    // Notify public texture update callback.
-    texture_update_callback_(texture_id_, required_width, required_height);
+    is_new_texture_ = true;
   }
 }
 

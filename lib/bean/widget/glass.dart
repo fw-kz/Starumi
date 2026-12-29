@@ -294,7 +294,14 @@ class _Frosted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corners = BorderRadius.circular(radius ?? 1000);
-    final tint = dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
+    // Menus have words on them. In a window they are as solid as those of
+    // other programs, since the blur isn't there while they open.
+    final isMenu = isDesktop && radius != null;
+    final tint = !dark
+        ? const Color(0xFFF2F2F7)
+        : isMenu
+            ? const Color(0xFF2A2A2C)
+            : const Color(0xFF1C1C1E);
     return ClipRRect(
       borderRadius: corners,
       child: BackdropFilter(
@@ -302,7 +309,9 @@ class _Frosted extends StatelessWidget {
         filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: solid ? tint : tint.withValues(alpha: 0.6),
+            color: solid
+                ? tint
+                : tint.withValues(alpha: isMenu ? 0.97 : 0.6),
             borderRadius: corners,
             border: Border.all(color: const Color(0x40FFFFFF), width: 0.5),
           ),
