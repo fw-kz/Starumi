@@ -28,6 +28,10 @@ jobs:
           java-version: 21
       - run: flutter pub get
       - run: flutter build windows --release
+      # The engine that runs modules is only made here.
+      - run: flutter test test/module_engine_test.dart test/module_examples_test.dart
+        env:
+          JAVASCRIPTCORE: ${{ github.workspace }}/build/windows/x64/runner/Release/starumi_scripts.dll
       - run: Compress-Archive build/windows/x64/runner/Release/* Starumi-Windows.zip
       - run: |
           $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
