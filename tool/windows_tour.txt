@@ -1,2 +1,67 @@
 video
-shot welcome
+click 672 816
+wait 12
+move 700 660
+shot discover
+click 700 300
+wait 5
+shot show
+click 1313 815
+shot add
+click 640 436
+wait 3
+type C:\Users\runneradmin\Videos\Test 01.mkv
+shot choose
+key enter
+wait 4
+shot added
+click 296 476
+wait 7
+move 600 500
+move 640 480
+shot playing
+click 964 768
+shot upscaling
+click 1048 806
+wait 5
+shot quality
+key esc
+wait 1
+move 600 500
+move 640 480
+click 1009 768
+wait 2
+shot colour
+click 1289 456
+wait 4
+shot vivid
+key esc
+wait 1
+key f
+wait 3
+shot fullscreen
+move 500 400
+move 540 420
+shot fullscreen controls
+key f
+wait 2
+shot window again
+key s
+wait 2
+shot screenshot
+key esc
+wait 3
+shot back
+click 90 215
+shot library
+click 90 262
+shot settings
+click 90 115
+wait 3
+type frieren
+key enter
+wait 5
+shot search
+double 700 18
+wait 3
+shot maximised

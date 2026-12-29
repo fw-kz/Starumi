@@ -8,6 +8,7 @@ import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/settings/accent_picker_sheet.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 /// Ready-made accents, Apple's own system colours.
@@ -121,6 +122,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               ),
             ],
           ),
+          if (!isDesktop)
           SettingsSection(
             title: const Text('Tab bar'),
             tiles: [

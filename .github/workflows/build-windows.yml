@@ -29,10 +29,18 @@ jobs:
       - run: flutter pub get
       - run: flutter build windows --release
       - run: Compress-Archive build/windows/x64/runner/Release/* Starumi-Windows.zip
+      - run: |
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          $version = (Select-String pubspec.yaml -Pattern '^version: ([\d.]+)').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$version" windows/installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: Starumi-Windows
-          path: Starumi-Windows.zip
+          path: |
+            Starumi-Windows.zip
+            build/Starumi-Setup.exe
           if-no-files-found: error
 
   # Opens it on a machine without a graphics card and takes pictures.
@@ -45,12 +53,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Starumi-Windows
-      - run: Expand-Archive Starumi-Windows.zip app
+      # The way people get it, so the installer is looked at too.
+      - run: |
+          $setup = Get-ChildItem -Recurse -Filter Starumi-Setup.exe | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=$pwd\app"
+          Get-ChildItem app
       - run: pip install pyautogui pillow imageio-ffmpeg
       - run: python tool/windows_tour.py app pictures
       - if: always()
         run: |
           Copy-Item -Recurse "$env:APPDATA/Starumi" pictures/data -ErrorAction SilentlyContinue
+          Copy-Item -Recurse "$env:USERPROFILE/Pictures/Starumi" pictures/saved -ErrorAction SilentlyContinue
           Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List > pictures/errors.txt
           exit 0
       - if: always()

@@ -1,0 +1,52 @@
+; Makes Starumi-Setup.exe from a finished build:
+;   iscc /DVersion=1.1.0 windows\installer.iss
+; It installs for one person, so that Windows doesn't ask for an administrator.
+
+#ifndef Version
+  #define Version "0.0.0"
+#endif
+
+[Setup]
+; Windows knows the app by this. With another one it would be there twice.
+AppId={{6C0B5C3E-6D0B-4E0B-9B7E-5A3C9F1E7D52}
+AppName=Starumi
+AppVersion={#Version}
+AppVerName=Starumi {#Version}
+AppPublisher=ke
+AppPublisherURL=https://fw-kz.github.io/Starumi/
+AppSupportURL=https://github.com/fw-kz/Starumi/issues
+VersionInfoVersion={#Version}
+LicenseFile=..\LICENSE
+DefaultDirName={autopf}\Starumi
+DefaultGroupName=Starumi
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputDir=..\build
+OutputBaseFilename=Starumi-Setup
+SetupIconFile=runner\resources\app_icon.ico
+UninstallDisplayIcon={app}\Starumi.exe
+UninstallDisplayName=Starumi
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+
+[Tasks]
+Name: desktopicon; Description: "{cm:CreateDesktopIcon}"
+
+[InstallDelete]
+; What an older version had and this one hasn't.
+Type: filesandordirs; Name: "{app}\data"
+
+[Files]
+Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+
+[Icons]
+Name: "{autoprograms}\Starumi"; Filename: "{app}\Starumi.exe"
+Name: "{autodesktop}\Starumi"; Filename: "{app}\Starumi.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Starumi.exe"; Description: "{cm:LaunchProgram,Starumi}"; Flags: nowait postinstall skipifsilent

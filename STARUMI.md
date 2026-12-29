@@ -1,6 +1,6 @@
 # Starumi
 
-An iPhone app for browsing anime and playing your own videos of it, from the phone or through modules, with live Anime4K upscaling. It is written in Flutter, iPhone only, iOS 15 or later, and a modified version of [Kazumi](https://github.com/Predidit/Kazumi) under the GPL-3.0. `README.md` says what the app does. This file is for whoever changes it.
+An app for browsing anime and playing your own videos of it, from the device or through modules, with live Anime4K upscaling. It is written in Flutter for the iPhone, iOS 15 or later, and for Windows, 10 or later. It is a modified version of [Kazumi](https://github.com/Predidit/Kazumi) under the GPL-3.0. `README.md` says what the app does. This file is for whoever changes it.
 
 The package is still called `kazumi`, and the app's id is `app.starumi.player`. Neither may change: with another id, an update would install as a new, empty app. Until 0.9 the id was `app.nocturne.player`. The owner had it changed for 1.0, so what people had before stays in the old app, except for what WebDAV carries over.
 
@@ -29,6 +29,17 @@ dart analyze                    # no errors; the warning in lib/bbcode and the i
 The job needs one of GitHub's Macs and takes about 8 minutes. When none is free, GitHub drops it after 15 minutes. Then run the failed job again.
 
 The branch `lab` holds a second workflow. It opens the app on a simulated iPhone, taps through it with `UITests/LabTests.swift` and keeps pictures, a film and the app's log. It checks out the branch named under `ref` in its workflow file, and every push to `lab` starts it. Use it for what Linux can't draw: Apple's glass, SF Symbols, the native tab bar and real data.
+
+## Build it for Windows
+
+The workflow **Build Windows app** runs on a push to `main` or `windows`. Its artifact `Starumi-Windows` holds the installer `Starumi-Setup.exe` (made by `windows/installer.iss`) and `Starumi-Windows.zip`, which is the same without one. Neither is signed. A second job installs it on the machine, walks through it with `tool/windows_tour.py` and keeps pictures, so look at those.
+
+- `isDesktop` in `lib/utils/platform.dart` is what decides between the two. Tests see the app as on a phone. To try the other one on Linux, add `linux/` folders outside this one and build with `--dart-define=desktop=true`.
+- `DesktopFrame` draws the title bar and the sidebar in the place of the phone's tab bar, and tells the pages how much room is left. `AppWindow` is the window itself. `WideShow` is the card on Discover and the top of a show's page. A sheet becomes a panel in the middle, and what scrolls sideways has arrows.
+- Modules run in QuickJS-ng. `windows/scripts/engine.c` gives it the functions of JavaScriptCore that `javascript.dart` calls.
+- People's files stay where they are. `VideoFiles.forget` and `moveFile` are only for the copies an iPhone makes, so never call them on a file that was chosen on a computer.
+- `CompanyName` and `ProductName` in `Runner.rc` decide where Windows keeps the library and the settings, and `AppId` in the installer is how it knows the app. Neither may change.
+- The blur and the glass of the phone aren't loaded there. Shaders that are have a single way out of `main`, as the compiler of Windows can't do with more.
 
 ## Where things are
 

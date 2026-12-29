@@ -23,8 +23,14 @@ def shot(name, wait=1.5):
     pyautogui.screenshot().save(out / f"{count:02d} {name}.png")
 
 
+def place(x, y):
+    """The steps count from the corner of the window, as it opens on a screen of
+    1600 x 1200."""
+    return x + 128, y + 147
+
+
 def click(x, y, wait=1.0):
-    pyautogui.moveTo(x, y, 0.2)
+    pyautogui.moveTo(*place(x, y), 0.2)
     pyautogui.click()
     time.sleep(wait)
 
@@ -59,9 +65,9 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
     if what == "click":
         click(*map(int, rest.split()))
     elif what == "double":
-        pyautogui.doubleClick(*map(int, rest.split()))
+        pyautogui.doubleClick(*place(*map(int, rest.split())))
     elif what == "move":
-        pyautogui.moveTo(*map(int, rest.split()), 0.3)
+        pyautogui.moveTo(*place(*map(int, rest.split())), 0.3)
     elif what == "wheel":
         pyautogui.scroll(int(rest))
     elif what == "key":
@@ -73,7 +79,7 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
     elif what == "video":
         # A test picture with sound, and subtitles beside it.
         import imageio_ffmpeg
-        place = pathlib.Path.home() / "Videos"
+        place = pathlib.Path(r"C:\Users\runneradmin\Videos")
         place.mkdir(exist_ok=True)
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y",
                         "-f", "lavfi", "-i", "testsrc2=s=640x360:r=24:d=40",

@@ -9,4 +9,4 @@ It is kept here because of these changes, all in how iOS gets each picture:
 - `TextureSW.swift`: the same for the simulator.
 - `VideoOutput.swift`: several redraws that wait for the main thread become one.
 
-Only the code for iOS is here. Another platform needs its folder from the original, and its line in `pubspec.yaml`.
+The code for iOS and Windows is here, and that for Windows is unchanged. Another platform needs its folder from the original, and its line in `pubspec.yaml`.

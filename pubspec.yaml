@@ -104,6 +104,8 @@ flutter:
     - assets/shaders/
     - assets/statements/
     - licenses/ech_http/
+    - licenses/inter/
+    - licenses/quickjs/
   shaders:
     - shaders/liquid_glass.frag
     - shaders/edge_blur.frag

@@ -4,9 +4,10 @@
 
 # Starumi
 
-An iPhone app for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
+An app for iPhone and Windows for browsing anime, keeping track of what you watch, and playing your own videos with live upscaling.
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
+![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
 ![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 
@@ -59,11 +60,22 @@ Set how strong a look is, then change the light, single colours, curves, glow an
 
 ## Install
 
+### On an iPhone
+
 1. Set up [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) on your iPhone. Both are free, and need a computer for that.
 2. Tap **[Add to AltStore](https://fw-kz.github.io/Starumi/add/?to=altstore)** or **[Add to SideStore](https://fw-kz.github.io/Starumi/add/?to=sidestore)** on the iPhone, and install Starumi from the source. New versions show up there too.
 3. Open a show and press **Play**. Starumi asks where its video is.
 
 To add the source by hand, use `https://fw-kz.github.io/Starumi/altstore.json`. For Sideloadly and other tools, download the app file from the [latest release](https://github.com/fw-kz/Starumi/releases/latest). It isn't signed.
+
+### On Windows
+
+1. Download **Starumi-Setup.exe** from the [latest release](https://github.com/fw-kz/Starumi/releases/latest) and open it. It needs Windows 10 or later on a 64-bit PC, and no administrator.
+2. Windows may say that it protected your PC, because the installer isn't signed. Choose **More info**, then **Run anyway**.
+
+**Starumi-Windows.zip** is the same without an installer: unzip it anywhere and open `Starumi.exe`.
+
+### From an older version
 
 Coming from 0.9 or earlier? Version 1.0 has a new app ID, so it installs beside the old app and starts empty.
 
@@ -80,6 +92,23 @@ It plays MKV, MP4, WebM and most other kinds of video, with several sound tracks
 
 Only add videos you have the right to watch.
 
+On Windows, **Choose files** plays videos from where they are. Starumi doesn't copy them and never deletes them, so leave them in their place.
+
+## On Windows
+
+| Key | In the player |
+| --- | --- |
+| Space, or a click | Play or pause |
+| ← and → | Back and forward. Hold → to speed up |
+| ↑ and ↓, or the wheel | Volume |
+| F or F11, or a double click | Full screen |
+| N and P | Next and previous episode |
+| M | Mute |
+| S | Screenshot, saved in Pictures, Starumi |
+| Esc | Back |
+
+Ctrl+F opens the search from anywhere else. Upscaling runs on the graphics card, so Quality needs one from the last few years. AirPlay and alerts for new episodes are only on the iPhone.
+
 ## Limits on iPhone
 
 - **Cast** looks for TVs with DLNA. Apple only allows that search in apps with a permission it gives to paid developer accounts, so a sideloaded build may find nothing. **Apple player and AirPlay**, in the player's menu, is the way round it.
@@ -94,7 +123,7 @@ Only add videos you have the right to watch.
 5. When it finishes, open the run and download **Starumi-iPhone** under Artifacts. Unzip it to get `Starumi.ipa`.
 6. Install the `.ipa` with a sideloading tool such as Sideloadly or AltStore.
 
-If the build fails, copy the red error text from the run. On a computer with Flutter, [CLAUDE.md](CLAUDE.md) says how to work on the app and test it.
+If the build fails, copy the red error text from the run. On a computer with Flutter, [STARUMI.md](STARUMI.md) says how to work on the app and test it.
 
 ## How it works
 
@@ -109,7 +138,7 @@ If the build fails, copy the red error text from the run. On a computer with Flu
 <details>
 <summary><b>Font</b></summary>
 
-All text is San Francisco, Apple's own font. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone and there are no font files in this folder.
+All text is San Francisco, Apple's own font. The app asks for it by name in `AppleFont` (`lib/utils/theme.dart`): SF Pro Text below 20 points, SF Pro Display from 20 up. Code and logs use Menlo, the fixed-width font that ships with iOS. Apple doesn't allow San Francisco to be bundled, so it comes from the phone. The Windows version comes with [Inter](https://rsms.me/inter/) (OFL-1.1) in its place.
 
 The website and its pictures use Righteous, Berkshire Swash and [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (all OFL-1.1) for headings, and the icons in the pictures are from [Lucide](https://lucide.dev) (ISC).
 
