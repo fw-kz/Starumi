@@ -12,6 +12,7 @@ import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// Everything that has no button of its own.
 class OptionsPane extends StatelessWidget {
@@ -137,6 +138,7 @@ class OptionsPane extends StatelessWidget {
                 leadsOn: true,
                 onPressed: leave(onCast),
               ),
+            if (!isDesktop)
             PaneRow(
               icon: SF.openOut,
               title: 'Apple player and AirPlay',
