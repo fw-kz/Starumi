@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -42,9 +43,11 @@ void main() {
       expect(mode.shaders.first, 'Starumi_Clean.glsl');
       expect(
           mode.shaders.last,
-          mode == SuperResolutionMode.quality
-              ? 'Starumi_Finish.glsl'
-              : 'Starumi_Outlines.glsl');
+          switch (mode) {
+            SuperResolutionMode.ultra => 'Starumi_Finish_Ultra.glsl',
+            SuperResolutionMode.quality => 'Starumi_Finish.glsl',
+            _ => 'Starumi_Outlines.glsl',
+          });
       for (final shader in mode.shaders) {
         expect(File('assets/shaders/$shader').existsSync(), isTrue,
             reason: shader);
@@ -57,8 +60,25 @@ void main() {
         final makes = text.indexOf('//!SAVE STARUMI_EDGES');
         made = made || (makes >= 0 && (uses < 0 || makes < uses));
         expect(uses < 0 || made, isTrue, reason: shader);
+        // A graphics chip takes 16 inputs, one of which is the place.
+        for (final step in text.split('//!DESC').skip(1)) {
+          expect('//!BIND'.allMatches(step).length, lessThan(16),
+              reason: shader);
+        }
       }
     }
+  });
+
+  test('only a computer gets the strongest level', () {
+    final before = isDesktop;
+    addTearDown(() => isDesktop = before);
+    isDesktop = false;
+    expect(SuperResolutionMode.offered,
+        isNot(contains(SuperResolutionMode.ultra)));
+    expect(SuperResolutionMode.fromStorageValue(5), SuperResolutionMode.quality);
+    isDesktop = true;
+    expect(SuperResolutionMode.offered.last, SuperResolutionMode.ultra);
+    expect(SuperResolutionMode.fromStorageValue(5), SuperResolutionMode.ultra);
   });
 }
 

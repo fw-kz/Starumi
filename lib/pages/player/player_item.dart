@@ -243,9 +243,9 @@ class _PlayerItemState extends State<PlayerItem>
 
   void _scrollVolume(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
-    final step = event.scrollDelta.dy > 0 ? -5 : 5;
-    unawaited(
-        playerController.setVolume(playerController.playback.volume + step));
+    // A notch, which comes in many small parts, is about five.
+    playerController.setVolumeDuringGesture(
+        playerController.playback.volume - event.scrollDelta.dy / 20);
     _showVolumeAdjustmentHud();
     _scheduleAdjustmentHudHide(delay: const Duration(seconds: 1));
   }

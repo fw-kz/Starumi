@@ -16,6 +16,7 @@ enum ColourControl {
   saturation('Saturation'),
   vibrance('Vibrance'),
   split('Orange and blue', oneWay: true),
+  skin('Soft skin'),
   sharpness('Sharpness', oneWay: true),
   glow('Glow', oneWay: true),
   grain('Grain', oneWay: true),
@@ -37,7 +38,7 @@ enum ColourControl {
     blacks,
     fade,
   ];
-  static const colour = [warmth, tint, saturation, vibrance, split];
+  static const colour = [warmth, tint, saturation, vibrance, split, skin];
   static const effects = [sharpness, glow, grain, vignette];
 }
 
@@ -193,6 +194,10 @@ class ColourGrade {
 
   /// Null for what isn't one.
   static ColourGrade? fromJson(Object? json) {
+    // Until 1.5.1 there was nothing for skin.
+    if (json is List && json.length == none.toJson().length - 1) {
+      json = [...json]..insert(ColourControl.skin.index, 0);
+    }
     final counts = [
       ColourControl.values.length,
       ColourBand.values.length * BandControl.values.length,
@@ -233,13 +238,18 @@ class ColourGrade {
 /// The looks that come with the app. The names are stored, so they stay.
 enum ColourPreset {
   original('Original'),
+  starlit('Starlit'),
+  solstice('Solstice'),
+  comet('Comet'),
+  supernova('Supernova'),
+  moondust('Moondust'),
+  dark('Eclipse'),
   natural('Natural'),
   clear('Crisp'),
   vivid('Vivid'),
   electric('Electric'),
   cartoon('Cartoon'),
   hdr('HDR'),
-  dark('Dark'),
   night('Night'),
   neon('Neon'),
   sunset('Sunset'),
@@ -265,199 +275,367 @@ enum ColourPreset {
 typedef _C = ColourControl;
 typedef _B = ColourBand;
 
+/// Blacks with some navy in them and whites with some cream, which is what
+/// holds the colours of an edit together.
+const _film = {
+  ColourChannel.red: [2, 23, 50, 76, 99],
+  ColourChannel.green: [4, 25, 50, 75, 98],
+  ColourChannel.blue: [7, 28, 51, 74, 95],
+};
+
+/// Skies towards teal, reds towards rust, and quiet greens, so that nothing
+/// competes with the faces.
+const _palette = {
+  _B.red: (12, -4, -4),
+  _B.orange: (-4, -4, -2),
+  _B.yellow: (-22, -10, 0),
+  _B.green: (24, -40, -8),
+  _B.aqua: (4, 0, -4),
+  _B.blue: (-25, 0, -8),
+  _B.purple: (-14, -18, 0),
+  _B.pink: (14, -14, 4),
+};
+
 final _grades = <ColourPreset, ColourGrade>{
   ColourPreset.original: ColourGrade.none,
+  // The colour correction that anime edits are known for: pale, creamy skin,
+  // deep blacks, teal skies, soft light on clean lines.
+  ColourPreset.starlit: ColourGrade(const {
+    _C.exposure: 5,
+    _C.contrast: 32,
+    _C.highlights: -20,
+    _C.shadows: 6,
+    _C.blacks: -8,
+    _C.vibrance: 10,
+    _C.skin: 62,
+    _C.sharpness: 45,
+    _C.glow: 16,
+  }, bands: _palette, curves: _film),
+  // The same in the warm light of an evening.
+  ColourPreset.solstice: ColourGrade(const {
+    _C.exposure: 9,
+    _C.contrast: 26,
+    _C.highlights: -16,
+    _C.shadows: 8,
+    _C.blacks: -4,
+    _C.warmth: 26,
+    _C.vibrance: 6,
+    _C.skin: 78,
+    _C.sharpness: 35,
+    _C.glow: 26,
+  }, bands: _palette, curves: const {
+    ColourChannel.red: [6, 27, 53, 78, 100],
+    ColourChannel.green: [4, 25, 50, 75, 98],
+    ColourChannel.blue: [5, 23, 46, 69, 90],
+  }),
+  // Steel blue and almost white skin.
+  ColourPreset.comet: ColourGrade(const {
+    _C.exposure: 4,
+    _C.contrast: 34,
+    _C.highlights: -12,
+    _C.blacks: -6,
+    _C.warmth: -34,
+    _C.saturation: -20,
+    _C.skin: 90,
+    _C.sharpness: 45,
+    _C.glow: 24,
+  }, bands: const {
+    _B.red: (8, -14, -6),
+    _B.orange: (0, -26, 4),
+    _B.yellow: (-20, -30, 4),
+    _B.green: (40, -52, -8),
+    _B.blue: (-24, -4, -4),
+    _B.purple: (-24, -26, 0),
+    _B.pink: (8, -26, 4),
+  }, curves: const {
+    ColourChannel.red: [2, 21, 47, 75, 98],
+    ColourChannel.green: [4, 25, 50, 76, 99],
+    ColourChannel.blue: [9, 31, 55, 79, 100],
+  }),
+  // Bright light that spills over the lines, and rich blues and purples.
+  ColourPreset.supernova: ColourGrade(const {
+    _C.exposure: 10,
+    _C.contrast: 44,
+    _C.highlights: 10,
+    _C.blacks: -12,
+    _C.vibrance: 34,
+    _C.saturation: 6,
+    _C.skin: 56,
+    _C.sharpness: 60,
+    _C.glow: 46,
+  }, bands: const {
+    _B.red: (6, 4, -4),
+    _B.orange: (-6, 4, 0),
+    _B.yellow: (-14, 0, 4),
+    _B.green: (18, -26, -6),
+    _B.blue: (-22, 12, -4),
+    _B.purple: (4, 10, 4),
+    _B.pink: (4, 4, 4),
+  }, curves: _film),
+  // Old paper and grey green, with only a little of each colour left.
+  ColourPreset.moondust: ColourGrade(const {
+    _C.contrast: 30,
+    _C.highlights: -18,
+    _C.blacks: -4,
+    _C.saturation: -30,
+    _C.skin: 54,
+    _C.sharpness: 45,
+    _C.glow: 14,
+    _C.grain: 8,
+    _C.vignette: 10,
+  }, bands: _palette, curves: const {
+    ColourChannel.red: [3, 23, 49, 76, 98],
+    ColourChannel.green: [6, 27, 52, 76, 97],
+    ColourChannel.blue: [7, 26, 48, 70, 90],
+  }),
+  // Night colours at any time of the day: only the light is left.
+  ColourPreset.dark: ColourGrade(const {
+    _C.exposure: -30,
+    _C.contrast: 46,
+    _C.highlights: 14,
+    _C.blacks: -14,
+    _C.warmth: -8,
+    _C.saturation: -14,
+    _C.vibrance: 12,
+    _C.skin: 44,
+    _C.sharpness: 45,
+    _C.glow: 18,
+    _C.vignette: 28,
+  }, bands: _palette, curves: _film),
   ColourPreset.natural: ColourGrade(const {
-    _C.contrast: 14,
-    _C.vibrance: 22,
+    _C.contrast: 16,
+    _C.highlights: -8,
+    _C.vibrance: 12,
     _C.blacks: -5,
+    _C.skin: 24,
+    _C.sharpness: 15,
+  }, bands: const {
+    _B.green: (8, -12, -2),
+    _B.blue: (-10, 0, 0),
   }),
   // What anime editors call "4K": hard edges and clean, deep colour.
   ColourPreset.clear: ColourGrade(const {
-    _C.exposure: 6,
-    _C.contrast: 26,
+    _C.exposure: 5,
+    _C.contrast: 30,
     _C.highlights: -14,
-    _C.whites: 10,
+    _C.whites: 6,
     _C.blacks: -12,
-    _C.saturation: 6,
-    _C.vibrance: 30,
-    _C.sharpness: 55,
+    _C.vibrance: 20,
+    _C.skin: 40,
+    _C.sharpness: 65,
+    _C.glow: 8,
+  }, bands: const {
+    _B.red: (8, 0, -2),
+    _B.green: (14, -20, -4),
+    _B.blue: (-18, 4, -2),
+    _B.yellow: (-10, 0, 0),
   }),
   ColourPreset.vivid: ColourGrade(const {
-    _C.contrast: 28,
-    _C.vibrance: 58,
-    _C.saturation: 12,
+    _C.exposure: 3,
+    _C.contrast: 32,
+    _C.vibrance: 42,
+    _C.saturation: 8,
     _C.blacks: -9,
+    _C.skin: 34,
+    _C.sharpness: 30,
+  }, bands: const {
+    _B.red: (6, 0, 0),
+    _B.green: (12, -16, -4),
+    _B.blue: (-16, 6, -2),
   }),
   // As bright as a poster, with blue skies that shine.
   ColourPreset.electric: ColourGrade(const {
-    _C.exposure: 5,
-    _C.contrast: 36,
-    _C.shadows: 10,
-    _C.saturation: 24,
-    _C.vibrance: 60,
-    _C.sharpness: 35,
-    _C.glow: 14,
+    _C.exposure: 6,
+    _C.contrast: 40,
+    _C.shadows: 8,
+    _C.saturation: 16,
+    _C.vibrance: 46,
+    _C.skin: 44,
+    _C.sharpness: 45,
+    _C.glow: 24,
   }, bands: const {
-    _B.blue: (-8, 22, 6),
-    _B.pink: (6, 20, 4),
-    _B.orange: (0, -14, 6),
+    _B.blue: (-22, 18, 0),
+    _B.purple: (6, 12, 4),
+    _B.pink: (6, 12, 4),
+    _B.green: (16, -12, 0),
+  }, curves: const {
+    ColourChannel.blue: [6, 28, 52, 76, 98],
   }),
   // Flat shades far apart from each other, and firm lines.
   ColourPreset.cartoon: ColourGrade(const {
     _C.exposure: 10,
-    _C.contrast: 20,
-    _C.highlights: 18,
-    _C.shadows: 24,
-    _C.saturation: 16,
-    _C.vibrance: 36,
-    _C.sharpness: 70,
+    _C.contrast: 22,
+    _C.highlights: 12,
+    _C.shadows: 22,
+    _C.saturation: 10,
+    _C.vibrance: 30,
+    _C.skin: 26,
+    _C.sharpness: 75,
+  }, bands: const {
+    _B.blue: (-12, 0, 2),
+    _B.green: (6, -8, 0),
   }),
   // Light into the shadows and detail into the highlights.
   ColourPreset.hdr: ColourGrade(const {
-    _C.contrast: 18,
-    _C.highlights: -42,
-    _C.shadows: 40,
-    _C.whites: 22,
+    _C.contrast: 24,
+    _C.highlights: -40,
+    _C.shadows: 36,
+    _C.whites: 18,
     _C.blacks: -16,
-    _C.vibrance: 40,
-    _C.sharpness: 45,
-    _C.glow: 12,
-  }),
-  // The dark edits: black shadows, and only the strong colours left.
-  ColourPreset.dark: ColourGrade(const {
-    _C.exposure: -34,
-    _C.contrast: 50,
-    _C.highlights: 16,
-    _C.shadows: -18,
-    _C.blacks: -30,
-    _C.warmth: -8,
-    _C.saturation: -8,
     _C.vibrance: 26,
-    _C.sharpness: 45,
-    _C.vignette: 34,
-  }, bands: const {
-    _B.red: (0, 22, 4),
-    _B.green: (0, -26, -10),
-  }),
+    _C.skin: 34,
+    _C.sharpness: 55,
+    _C.glow: 16,
+  }, bands: _palette),
   ColourPreset.night: ColourGrade(const {
     _C.exposure: -14,
-    _C.contrast: 26,
-    _C.warmth: -46,
-    _C.blacks: -10,
-    _C.vibrance: 20,
-    _C.glow: 16,
-    _C.vignette: 22,
+    _C.contrast: 30,
+    _C.warmth: -44,
+    _C.blacks: -8,
+    _C.vibrance: 8,
+    _C.skin: 34,
+    _C.glow: 24,
+    _C.vignette: 20,
   }, bands: const {
-    _B.blue: (0, 18, -4),
-    _B.orange: (0, 16, 10),
-    _B.yellow: (-10, 14, 10),
+    _B.blue: (-18, 8, -4),
+    _B.green: (40, -30, -8),
+    _B.orange: (0, 6, 8),
+    _B.yellow: (-14, 6, 8),
   }, curves: const {
-    ColourChannel.blue: [6, 30, 54, 77, 100],
+    ColourChannel.red: [1, 21, 47, 75, 99],
+    ColourChannel.blue: [9, 32, 55, 78, 100],
   }),
   ColourPreset.neon: ColourGrade(const {
-    _C.exposure: -14,
-    _C.contrast: 34,
-    _C.tint: 38,
-    _C.warmth: -20,
-    _C.saturation: 14,
-    _C.vibrance: 46,
-    _C.glow: 38,
+    _C.exposure: -12,
+    _C.contrast: 38,
+    _C.tint: 34,
+    _C.warmth: -18,
+    _C.saturation: 8,
+    _C.vibrance: 38,
+    _C.skin: 30,
+    _C.glow: 48,
     _C.blacks: -10,
   }, bands: const {
-    _B.aqua: (4, 28, 8),
-    _B.blue: (10, 24, 6),
-    _B.purple: (8, 26, 8),
-    _B.pink: (0, 28, 8),
-    _B.green: (24, 0, -6),
+    _B.aqua: (4, 24, 6),
+    _B.blue: (10, 18, 4),
+    _B.purple: (8, 22, 8),
+    _B.pink: (0, 22, 8),
+    _B.green: (30, -8, -6),
+  }, curves: const {
+    ColourChannel.red: [4, 25, 50, 75, 100],
+    ColourChannel.blue: [10, 31, 54, 77, 100],
   }),
   ColourPreset.sunset: ColourGrade(const {
     _C.exposure: 3,
-    _C.contrast: 18,
-    _C.highlights: -10,
-    _C.warmth: 48,
+    _C.contrast: 24,
+    _C.highlights: -14,
+    _C.warmth: 46,
     _C.tint: 9,
-    _C.vibrance: 26,
-    _C.split: 22,
-    _C.glow: 22,
+    _C.vibrance: 12,
+    _C.split: 24,
+    _C.skin: 30,
+    _C.glow: 28,
   }, bands: const {
-    _B.yellow: (-16, 10, 0),
-    _B.orange: (-6, 8, 0),
+    _B.yellow: (-22, 6, 0),
+    _B.orange: (-6, 0, 0),
+    _B.green: (-24, -30, -6),
+    _B.blue: (-20, -20, -4),
   }),
   ColourPreset.dream: ColourGrade(const {
-    _C.exposure: 14,
-    _C.contrast: -10,
-    _C.highlights: 10,
-    _C.shadows: 18,
+    _C.exposure: 13,
+    _C.contrast: -6,
+    _C.highlights: 6,
+    _C.shadows: 16,
     _C.fade: 16,
-    _C.warmth: 10,
+    _C.warmth: 8,
     _C.tint: 10,
-    _C.vibrance: 18,
-    _C.glow: 62,
-  }),
+    _C.vibrance: 8,
+    _C.skin: 54,
+    _C.glow: 66,
+  }, bands: _palette),
   ColourPreset.pastel: ColourGrade(const {
-    _C.exposure: 22,
-    _C.contrast: -20,
-    _C.shadows: 24,
+    _C.exposure: 20,
+    _C.contrast: -16,
+    _C.shadows: 22,
     _C.fade: 24,
     _C.tint: 7,
     _C.saturation: -16,
-    _C.vibrance: 26,
-    _C.glow: 14,
+    _C.vibrance: 18,
+    _C.skin: 46,
+    _C.glow: 16,
+  }, bands: const {
+    _B.blue: (-20, 0, 8),
+    _B.green: (20, -14, 6),
   }),
   ColourPreset.cinema: ColourGrade(const {
     _C.contrast: 38,
-    _C.warmth: 10,
-    _C.saturation: -5,
-    _C.vibrance: 10,
-    _C.split: 48,
-    _C.blacks: -5,
-    _C.vignette: 16,
-  }),
+    _C.highlights: -14,
+    _C.warmth: 8,
+    _C.saturation: -12,
+    _C.split: 44,
+    _C.blacks: -4,
+    _C.skin: 24,
+    _C.glow: 12,
+    _C.vignette: 18,
+  }, bands: _palette, curves: _film),
   ColourPreset.blockbuster: ColourGrade(const {
-    _C.contrast: 30,
-    _C.vibrance: 26,
+    _C.contrast: 32,
+    _C.highlights: -10,
+    _C.vibrance: 14,
     _C.split: 92,
     _C.blacks: -8,
-    _C.sharpness: 25,
+    _C.sharpness: 30,
   }, bands: const {
-    _B.green: (30, -22, -4),
-    _B.blue: (-14, 10, 0),
-    _B.yellow: (-14, 0, 0),
+    _B.green: (40, -30, -6),
+    _B.blue: (-34, 4, -6),
+    _B.purple: (-30, -20, -4),
+    _B.yellow: (-24, 0, 0),
+    _B.red: (10, 0, 0),
   }),
   ColourPreset.warm: ColourGrade(const {
-    _C.contrast: 16,
-    _C.warmth: 40,
-    _C.vibrance: 24,
+    _C.contrast: 18,
+    _C.highlights: -8,
+    _C.warmth: 38,
+    _C.vibrance: 12,
     _C.blacks: -3,
+    _C.skin: 28,
+    _C.glow: 10,
   }),
   ColourPreset.cool: ColourGrade(const {
-    _C.contrast: 18,
-    _C.warmth: -36,
-    _C.vibrance: 22,
+    _C.contrast: 22,
+    _C.highlights: -8,
+    _C.warmth: -34,
+    _C.vibrance: 10,
     _C.blacks: -5,
+    _C.skin: 28,
+  }, bands: const {
+    _B.blue: (-20, 0, 0),
   }),
   ColourPreset.bright: ColourGrade(const {
     _C.exposure: 24,
-    _C.contrast: 12,
-    _C.shadows: 22,
-    _C.vibrance: 28,
+    _C.contrast: 16,
+    _C.shadows: 20,
+    _C.vibrance: 18,
+    _C.skin: 34,
   }),
   ColourPreset.retro: ColourGrade(const {
-    _C.contrast: 8,
+    _C.contrast: 10,
     _C.fade: 34,
     _C.warmth: 28,
     _C.tint: -6,
-    _C.saturation: -16,
+    _C.saturation: -18,
     _C.split: 36,
     _C.grain: 34,
     _C.vignette: 18,
-  }),
+  }, bands: _palette),
   ColourPreset.noir: ColourGrade(const {
-    _C.contrast: 40,
+    _C.contrast: 44,
+    _C.highlights: -8,
     _C.saturation: -100,
     _C.blacks: -10,
-    _C.grain: 26,
+    _C.skin: 40,
+    _C.glow: 14,
+    _C.grain: 22,
     _C.vignette: 26,
   }),
 };
@@ -521,7 +699,11 @@ class ColourLook {
       return original;
     }
     if (json case {'source': final String source, 'base': final Object base}) {
-      final from = ColourGrade.fromJson(base);
+      // A look of the app that wasn't changed follows when the app's does.
+      final preset = json['grade'] == null
+          ? ColourPreset.values.asNameMap()[source]
+          : null;
+      final from = preset?.grade ?? ColourGrade.fromJson(base);
       if (from == null) return original;
       return ColourLook(
         source: source,
@@ -637,6 +819,7 @@ class ColourMaths {
   late final double _saturation = _of(ColourControl.saturation);
   late final double _vibrance = _of(ColourControl.vibrance);
   late final double _split = _of(ColourControl.split);
+  late final double _skin = _of(ColourControl.skin);
 
   double _of(ColourControl control) =>
       _grade[control] / ColourGrade.range;
@@ -725,6 +908,11 @@ class ColourMaths {
       t = _luma(r, g, b);
     }
 
+    if (_skin != 0) {
+      (r, g, b) = _fair(r, g, b);
+      t = _luma(r, g, b);
+    }
+
     final top = math.max(r, math.max(g, b));
     final strong = (top - math.min(r, math.min(g, b))) / math.max(top, 0.001);
     final more = _vibrance > 0
@@ -766,6 +954,34 @@ class ColourMaths {
     out[0] = end(r, r0);
     out[1] = end(g, g0);
     out[2] = end(b, b0);
+  }
+
+  /// Makes what is light and soft in colour, as most skin is in anime, softer
+  /// and creamier, or warmer. Brown skin keeps its own shade, and clothes and
+  /// fire, which are stronger in colour, stay.
+  (double, double, double) _fair(double r, double g, double b) {
+    final top = math.max(r, math.max(g, b));
+    final low = math.min(r, math.min(g, b));
+    final span = top - low;
+    if (span < 0.01 || r < g || r < b) return (r, g, b);
+    final strong = span / top;
+    // From rose, at a little below nothing, over orange to yellow.
+    final hue = 60 * (g - b) / span;
+    final weight = _step(-22, 6, hue) *
+        (1 - _step(40, 58, hue)) *
+        _step(0.03, 0.13, strong) *
+        (1 - _step(0.46, 0.66, strong)) *
+        _step(0.62, 0.9, top);
+    if (weight <= 0) return (r, g, b);
+    final by = _skin * weight;
+    final light = _luma(r, g, b);
+    // Towards the hue of cream.
+    final g1 = g + (low + span * 0.56 - g) * 0.45 * by.abs();
+    final aim = light + (by > 0 ? (1 - light) * 0.3 : light * 0.14) * by;
+    final keep = aim / math.max(_luma(r, g1, b), 0.0001);
+    final less = 1 - (by > 0 ? 0.36 : 0.3) * by;
+    double end(double c) => aim + (c * keep - aim) * less;
+    return (end(r), end(g1), end(b));
   }
 
   static final _hues = [for (final band in ColourBand.values) band.hue, 360.0];

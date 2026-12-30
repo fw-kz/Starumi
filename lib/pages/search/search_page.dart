@@ -13,6 +13,7 @@ import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/widget/genre_pill.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
+import 'package:kazumi/bean/widget/hover.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
 import 'package:kazumi/bean/widget/load_failed_view.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';

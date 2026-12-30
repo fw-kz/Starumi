@@ -17,6 +17,8 @@ import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/pages/popular/category_page.dart';
 import 'package:kazumi/pages/popular/category_sheet.dart';
+import 'package:kazumi/bean/widget/hover.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/pages/popular/discover_controller.dart';
 import 'package:kazumi/pages/popular/discover_rows.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
@@ -217,6 +219,8 @@ class _PopularPageState extends State<PopularPage> {
                         height: 168,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
+                          clipBehavior:
+                              isDesktop ? Clip.none : Clip.hardEdge,
                           padding: AppDesign.rowInsets(context),
                           itemCount: history.length,
                           separatorBuilder: (_, _) =>
@@ -430,7 +434,12 @@ class RowHeading extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) => Hover(
+        cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        builder: _build,
+      );
+
+  Widget _build(BuildContext context, bool isOver) => Semantics(
         header: true,
         button: onTap != null,
         child: GestureDetector(
@@ -448,8 +457,16 @@ class RowHeading extends StatelessWidget {
                 ),
                 if (onTap != null) ...[
                   const SizedBox(width: 6),
-                  const SFIcon(SF.chevronRight,
-                      size: 18, color: AppDesign.secondaryText),
+                  AnimatedSlide(
+                    offset: Offset(isOver ? 0.3 : 0, 0),
+                    duration: const Duration(milliseconds: 260),
+                    curve: DeskMotion.glide,
+                    child: SFIcon(SF.chevronRight,
+                        size: 18,
+                        color: isOver
+                            ? Theme.of(context).colorScheme.onSurface
+                            : AppDesign.secondaryText),
+                  ),
                 ],
               ],
             ),
@@ -475,7 +492,11 @@ class _Row extends StatefulWidget {
 }
 
 class _RowState extends State<_Row> {
-  static final _width = isDesktop ? 150.0 : 122.0;
+  static final _width = isDesktop ? 164.0 : 122.0;
+  static final _spacing = isDesktop ? 18.0 : AppDesign.posterSpacing;
+
+  /// When its shows came in. Those further along don't make an entrance.
+  DateTime? _came;
 
   @override
   void initState() {
@@ -496,6 +517,9 @@ class _RowState extends State<_Row> {
     final all = shows.items;
     if (all != null && all.isEmpty) return const SizedBox.shrink();
     final items = row.ranked ? all?.take(10).toList() : all;
+    if (items != null) _came ??= DateTime.now();
+    final isNew = _came == null ||
+        DateTime.now().difference(_came!) < const Duration(milliseconds: 700);
     final height =
         PosterTile.heightFor(context, _width, showTitle: !row.ranked);
     return Column(
@@ -514,10 +538,12 @@ class _RowState extends State<_Row> {
                 )
               : ListView.separated(
                   scrollDirection: Axis.horizontal,
+                  // A poster under the mouse is a little larger than its row.
+                  clipBehavior: isDesktop ? Clip.none : Clip.hardEdge,
                   padding: AppDesign.rowInsets(context),
                   itemCount: items?.length ?? 6,
                   separatorBuilder: (_, _) => SizedBox(
-                      width: row.ranked ? 4 : AppDesign.posterSpacing),
+                      width: row.ranked ? 4 : _spacing),
                   itemBuilder: (_, index) => items == null
                       ? Align(
                           alignment: Alignment.topCenter,
@@ -528,13 +554,18 @@ class _RowState extends State<_Row> {
                                 radius: AppDesign.posterRadius),
                           ),
                         )
-                      : row.ranked
-                          ? _RankedPoster(
-                              place: index + 1,
-                              item: items[index],
-                              width: _width,
-                            )
-                          : PosterTile(item: items[index], width: _width),
+                      : Appear(
+                          key: ValueKey(items[index].id),
+                          order: index,
+                          isNew: isNew,
+                          child: row.ranked
+                              ? _RankedPoster(
+                                  place: index + 1,
+                                  item: items[index],
+                                  width: _width,
+                                )
+                              : PosterTile(item: items[index], width: _width),
+                        ),
                 ),
         ),
       ],

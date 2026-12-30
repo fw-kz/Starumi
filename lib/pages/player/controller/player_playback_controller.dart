@@ -104,6 +104,7 @@ abstract class _PlayerPlaybackController with Store {
   Size _upscaledFrom = Size.zero;
   bool _redrawn = false;
   Timer? _drawTimer;
+  Timer? _paceTimer;
   Timer? _pictureTimer;
   StreamSubscription<VideoParams>? _videoParams;
 
@@ -500,9 +501,51 @@ abstract class _PlayerPlaybackController with Store {
         ]);
       }
       superResolutionMode = mode;
+      _watchPace(mode);
     } catch (e) {
       KazumiLogger().w('PlayerController: failed to set shader', error: e);
     }
+  }
+
+  /// Goes down a level when the graphics card can't keep up with the strongest,
+  /// so that the video stays smooth.
+  void _watchPace(SuperResolutionMode mode) {
+    _paceTimer?.cancel();
+    _paceTimer = null;
+    if (mode != SuperResolutionMode.ultra) return;
+    const pause = Duration(seconds: 4);
+    int? before;
+    var slow = 0;
+    _paceTimer = Timer.periodic(pause, (timer) async {
+      final player = mediaPlayer;
+      if (player == null || superResolutionMode != mode) {
+        timer.cancel();
+        return;
+      }
+      // The first frames take long, as the steps have to be prepared.
+      if (!playing || isBuffering || _upscaled == null) {
+        before = null;
+        return;
+      }
+      int dropped;
+      try {
+        dropped = int.parse(await (player.platform as NativePlayer)
+            .getProperty('frame-drop-count'));
+      } catch (_) {
+        return;
+      }
+      if (!isCurrentPlayer(player) || !timer.isActive) return;
+      final last = before;
+      before = dropped;
+      if (last == null) return;
+      // One in ten of a usual video.
+      slow = dropped - last > pause.inSeconds * 2.4 * playerSpeed ? slow + 1 : 0;
+      if (slow < 2) return;
+      timer.cancel();
+      await setShader(SuperResolutionMode.quality);
+      KazumiDialog.showToast(
+          message: 'Ultra is too much for this computer, so upscaling is now on Quality');
+    });
   }
 
   /// The size each frame is drawn at, as the player reports it.
@@ -620,6 +663,8 @@ abstract class _PlayerPlaybackController with Store {
   }
 
   void _forgetDrawnSize() {
+    _paceTimer?.cancel();
+    _paceTimer = null;
     _drawTimer?.cancel();
     _drawTimer = null;
     unawaited(_videoParams?.cancel());

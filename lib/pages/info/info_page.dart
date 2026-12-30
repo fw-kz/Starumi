@@ -461,10 +461,13 @@ class _InfoPageState extends State<InfoPage>
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 480),
-                        child: ConnectedTabs(
-                          controller: infoTabController,
-                          labels: _infoTabs,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Arrive(
+                          step: 4,
+                          child: ConnectedTabs(
+                            controller: infoTabController,
+                            labels: _infoTabs,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
                         ),
                       ),
                     ),
@@ -476,7 +479,9 @@ class _InfoPageState extends State<InfoPage>
         },
         body: Observer(builder: (context) {
           final showBangumiInfoSkeleton = _isShowingBangumiInfoSkeleton;
-          return InfoTabView(
+          return Arrive(
+            step: 5,
+            child: InfoTabView(
             tabController: infoTabController,
             bangumiItem: infoController.bangumiItem,
             interest: infoController.interest,
@@ -523,6 +528,7 @@ class _InfoPageState extends State<InfoPage>
               ),
             ),
             ),
+          ),
           );
         }),
       ),

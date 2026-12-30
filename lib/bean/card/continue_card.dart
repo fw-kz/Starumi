@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
+import 'package:kazumi/bean/widget/hover.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
@@ -20,7 +21,9 @@ class ContinueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final banner = show.images['banner'] ?? '';
-    return SizedBox(
+    return HoverGrow(
+      scale: 1.035,
+      child: SizedBox(
       width: 268,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -67,6 +70,7 @@ class ContinueCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

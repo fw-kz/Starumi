@@ -1,4 +1,5 @@
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// How much work goes into a sharper picture. Every level but [off] redraws the
 /// video at the size of the screen and sharpens the outlines.
@@ -24,6 +25,12 @@ enum SuperResolutionMode {
     label: 'Quality',
     description: 'Smooth and razor sharp',
     shaders: mpvShadersQuality,
+  ),
+  ultra(
+    storageValue: 5,
+    label: 'Ultra',
+    description: 'The finest detail, for a strong graphics card',
+    shaders: mpvShadersUltra,
   );
 
   const SuperResolutionMode({
@@ -42,10 +49,19 @@ enum SuperResolutionMode {
 
   bool get isOn => this != off;
 
+  /// The levels this device can choose from. The last one is far too much for a
+  /// phone.
+  static List<SuperResolutionMode> get offered => [
+        for (final mode in values)
+          if (mode != ultra || isDesktop) mode,
+      ];
+
   static SuperResolutionMode fromStorageValue(int value) {
-    return SuperResolutionMode.values.firstWhere(
+    final mode = SuperResolutionMode.values.firstWhere(
       (mode) => mode.storageValue == value,
       orElse: () => SuperResolutionMode.off,
     );
+    // From the settings of a computer.
+    return mode == ultra && !isDesktop ? quality : mode;
   }
 }

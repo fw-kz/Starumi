@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/hover.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/star_logo.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/navigation.dart';
@@ -515,7 +517,18 @@ class _SidebarState extends State<_Sidebar> {
               left: _Sidebar.width + 10,
               top: topOf(over),
               height: _button,
-              child: Center(child: _Name(entries[over].label)),
+              child: Center(
+                child: TweenAnimationBuilder(
+                  tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 200),
+                  curve: DeskMotion.glide,
+                  builder: (_, way, child) => Transform.translate(
+                    offset: Offset(-10 * (1 - way), 0),
+                    child: Opacity(opacity: way.clamp(0, 1), child: child),
+                  ),
+                  child: _Name(entries[over].label),
+                ),
+              ),
             ),
         ],
       ),
@@ -686,12 +699,21 @@ class _SideButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
         child: Center(
-          child: SFIcon(
-            icon,
-            size: 22,
-            color: isSelected
-                ? chosenAccent() ?? Colors.white
-                : Colors.white.withValues(alpha: isOver ? 0.95 : 0.62),
+          child: AnimatedScale(
+            scale: isOver && !MediaQuery.disableAnimationsOf(context)
+                ? 1.16
+                : 1,
+            duration: const Duration(milliseconds: 260),
+            curve: DeskMotion.glide,
+            child: TweenAnimationBuilder(
+              tween: ColorTween(
+                end: isSelected
+                    ? chosenAccent() ?? Colors.white
+                    : Colors.white.withValues(alpha: isOver ? 0.95 : 0.62),
+              ),
+              duration: const Duration(milliseconds: 220),
+              builder: (_, color, _) => SFIcon(icon, size: 22, color: color),
+            ),
           ),
         ),
       ),
@@ -743,16 +765,16 @@ class _SideArrowsState extends State<_SideArrows> {
       unawaited(
         pages.animateToPage(
           (pages.page! + way).round(),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeInOutCubic,
+          duration: const Duration(milliseconds: 700),
+          curve: DeskMotion.settle,
         ),
       );
     } else {
       unawaited(
         position.animateTo(
           to,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 650),
+          curve: DeskMotion.settle,
         ),
       );
     }
@@ -764,10 +786,15 @@ class _SideArrowsState extends State<_SideArrows> {
     onExit: (_) => setState(() => _isOver = false),
     child: Stack(
       fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
       children: [
         widget.child,
-        if (_isOver)
-          Positioned.fill(
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !_isOver,
+            child: AnimatedOpacity(
+            opacity: _isOver ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
             child: ListenableBuilder(
               listenable: widget.controller,
               builder: (context, _) {
@@ -814,7 +841,9 @@ class _SideArrowsState extends State<_SideArrows> {
                 );
               },
             ),
+            ),
           ),
+        ),
       ],
     ),
   );
@@ -843,7 +872,9 @@ class _Arrow extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: onPressed,
-          child: Container(
+          child: HoverGrow(
+            scale: 1.1,
+            child: Container(
             width: size,
             height: size,
             alignment: Alignment.center,
@@ -853,6 +884,7 @@ class _Arrow extends StatelessWidget {
               boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12)],
             ),
             child: SFIcon(icon, size: size * 0.45, color: Colors.white),
+          ),
           ),
         ),
       ),

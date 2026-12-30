@@ -376,6 +376,19 @@ void main() {
       }
     });
 
+    test('from before there was a control for skin still opens', () {
+      final now = ColourPreset.night.grade.toJson();
+      final before = [...now]..removeAt(ColourControl.skin.index);
+      final read = ColourGrade.fromJson(before)!;
+      expect(read[ColourControl.skin], 0);
+      expect(read.set(ColourControl.skin, now[ColourControl.skin.index]),
+          ColourPreset.night.grade);
+      // One of the app's own, as an older version of it stored it.
+      final look = ColourLook.decode(
+          '{"source":"night","base":$before,"strength":80}');
+      expect(look, ColourPreset.night.look.copyWith(strength: 80));
+    });
+
     test('of one\'s own is stored with its name', () {
       final own = OwnLook(
           id: 'own1', name: 'Rainy “day”', grade: ColourPreset.night.grade);
@@ -456,6 +469,21 @@ void main() {
       for (final (i, value) in of(grade, [0.9, 0.6, 0.45]).indexed) {
         expect(value, closeTo([0.9, 0.6, 0.45][i], 0.01));
       }
+    });
+
+    test('leaves brown skin its shade', () {
+      final grade = ColourGrade(const {ColourControl.skin: 100});
+      for (final skin in const [
+        [0.55, 0.36, 0.25],
+        [0.40, 0.26, 0.19],
+        [0.63, 0.44, 0.32],
+      ]) {
+        for (final (i, value) in of(grade, skin).indexed) {
+          expect(value, closeTo(skin[i], 0.015));
+        }
+      }
+      // And makes pale skin creamier.
+      expect(of(grade, [0.98, 0.84, 0.72])[2], greaterThan(0.76));
     });
 
     test('is halfway with half the strength', () {

@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/utils/theme.dart';
@@ -56,39 +57,39 @@ class WideShow extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            _fade(
-              Stack(
-                fit: StackFit.expand,
-                children: [
-                  banner.isEmpty
-                      // The cover is upright, so only its colours fit here.
-                      ? ClipRect(
-                          child: ImageFiltered(
-                            imageFilter: ui.ImageFilter.blur(
-                              sigmaX: 38,
-                              sigmaY: 38,
-                            ),
-                            child: Transform.scale(
-                              scale: 1.2,
-                              child: _picture(cover, size),
-                            ),
+            _arriving(
+              _fade(
+                Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // The cover is upright, so only its colours fit here. The
+                    // wide picture comes over them.
+                    banner.isEmpty
+                        ? _colours(cover, size)
+                        : NetworkImgLayer(
+                            src: banner,
+                            width: size.width,
+                            height: size.height,
+                            borderRadius: BorderRadius.zero,
+                            placeholder: _colours(cover, size),
+                            fadeInDuration: const Duration(milliseconds: 450),
+                            fadeOutDuration: const Duration(milliseconds: 900),
                           ),
-                        )
-                      : _picture(banner, size),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color(0xE0000000),
-                          Color(0xBF000000),
-                          Color(0x33000000),
-                          Color(0x00000000),
-                        ],
-                        stops: [0, 0.38, 0.74, 1],
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xE0000000),
+                            Color(0xBF000000),
+                            Color(0x33000000),
+                            Color(0x00000000),
+                          ],
+                          stops: [0, 0.38, 0.74, 1],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (hasPoster)
@@ -106,11 +107,14 @@ class WideShow extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: NetworkImgLayer(
-                    src: cover,
-                    width: posterHeight / _posterShape,
-                    height: posterHeight,
-                    borderRadius: BorderRadius.circular(16),
+                  child: _target(
+                    NetworkImgLayer(
+                      src: cover,
+                      width: posterHeight / _posterShape,
+                      height: posterHeight,
+                      borderRadius: BorderRadius.circular(16),
+                      placeholder: fades ? const SizedBox.expand() : null,
+                    ),
                   ),
                 ),
               ),
@@ -133,19 +137,22 @@ class WideShow extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.bottomLeft,
-                      child: TitleLogo(item: item, atLeft: true),
+                      child: _step(1, TitleLogo(item: item, atLeft: true)),
                     ),
                   ),
                   if (line.isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    Text(
-                      line,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xE6FFFFFF),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                    _step(
+                      2,
+                      Text(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xE6FFFFFF),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -164,13 +171,16 @@ class WideShow extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      for (final button in buttons) ...[
-                        button,
-                        const SizedBox(width: 12),
+                  _step(
+                    3,
+                    Row(
+                      children: [
+                        for (final button in buttons) ...[
+                          button,
+                          const SizedBox(width: 12),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -180,6 +190,23 @@ class WideShow extends StatelessWidget {
       },
     );
   }
+
+  /// On its own page the poster comes flying from the card that was pressed.
+  Widget _target(Widget poster) =>
+      fades ? ZoomTarget(radius: 16, child: poster) : poster;
+
+  Widget _arriving(Widget picture) =>
+      fades ? ArriveBack(child: picture) : picture;
+
+  Widget _step(int step, Widget child) =>
+      fades ? Arrive(step: step, child: child) : child;
+
+  Widget _colours(String cover, Size size) => ClipRect(
+    child: ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(sigmaX: 38, sigmaY: 38),
+      child: Transform.scale(scale: 1.2, child: _picture(cover, size)),
+    ),
+  );
 
   Widget _picture(String src, Size size) => NetworkImgLayer(
     src: src,

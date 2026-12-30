@@ -99,7 +99,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
       if (!_pages.hasClients) return;
       _pages.animateToPage(
         (_index + 1) % _items.length,
-        duration: const Duration(milliseconds: 500),
+        duration: Duration(milliseconds: isDesktop ? 900 : 500),
         curve: Curves.easeInOutCubic,
       );
     });
@@ -139,7 +139,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
               },
               itemBuilder: (context, index) {
                 final item = _items[index];
-                return _FeaturedShow(
+                final show = _FeaturedShow(
                   item: item,
                   still: RouteVisibility.isCoveredOf(context),
                   onOpen: () => _open(() =>
@@ -149,6 +149,25 @@ class _FeaturedCardState extends State<FeaturedCard> {
                     _menuOpen = open;
                     _restart();
                   },
+                );
+                if (!isDesktop) return show;
+                // One picture slides over the other, which moves more slowly.
+                return ClipRect(
+                  child: AnimatedBuilder(
+                    animation: _pages,
+                    child: show,
+                    builder: (context, child) {
+                      final at = _pages.hasClients &&
+                              _pages.position.hasContentDimensions
+                          ? _pages.page!
+                          : index.toDouble();
+                      final off = (at - index).clamp(-1.0, 1.0);
+                      return FractionalTranslation(
+                        translation: Offset(off * 0.4, 0),
+                        child: child,
+                      );
+                    },
+                  ),
                 );
               },
             ),

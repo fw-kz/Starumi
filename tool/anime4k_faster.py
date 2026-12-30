@@ -1,6 +1,6 @@
 """Makes the Anime4K networks faster without changing what they draw.
 
-    python3 tool/anime4k_faster.py from.glsl to.glsl [--leave-out-flat] [--when 'CONDITION']
+    python3 tool/anime4k_faster.py from.glsl to.glsl [--leave-out-flat [--only-blurred [LEAST]]] [--when 'CONDITION']
 
 Takes the files as https://github.com/bloc97/Anime4K has them. They read every
 pixel twice, once for what is above zero and once for what is below:
@@ -13,6 +13,9 @@ chip the level Quality takes half the time.
 With --leave-out-flat, the network also skips what Starumi_Edges.glsl found to be
 flat colour, which has to run before it. No pixel of the finished picture changed
 by more than 6 of 255 shades. This also takes files that were made faster before.
+
+With --only-blurred, for the Restore networks, it leaves out what is firm already
+as well. LEAST says how blurred a line has to be, from 0 to 1.
 
 With --when, the network only runs under a condition, in mpv's notation.
 """
@@ -113,9 +116,23 @@ def leave_out_flat(text):
         assert b.startswith('vec4 hook() {\n')
         out+=h+b.replace('{\n',f'{{\n    if ({test}) return {empty};\n',1)
     return out
+def only_blurred(text,least=0.02):
+    texel='texelFetch(STARUMI_EDGES_raw, ivec2(STARUMI_EDGES_pos * STARUMI_EDGES_size), 0)'
+    head,ps=split(text); out=head
+    for h,b in ps:
+        b=re.sub(r'if \('+re.escape(texel)+r'\.x < ([\d.]+)\)',lambda m: f'vec2 edge = {texel}.xy;\n    if (edge.x < {m[1]} || edge.y < {least})',b)
+        if '//!SAVE MAIN' in h:
+            if 'BIND STARUMI_EDGES' not in h: h=h.replace('//!SAVE','//!BIND STARUMI_EDGES\n//!SAVE',1)
+            assert 'return result + MAIN_tex(MAIN_pos);' in b
+            b=b.replace('return result + MAIN','return result * smoothstep(%g, %g, STARUMI_EDGES_tex(STARUMI_EDGES_pos).y) + MAIN'%(least,min(least+0.4,1)))
+        out+=h+b
+    return out
 if __name__=='__main__':
     text=convert(open(sys.argv[1]).read())
     if '--leave-out-flat' in sys.argv: text=leave_out_flat(text)
+    if '--only-blurred' in sys.argv: 
+        i=sys.argv.index('--only-blurred')+1
+        text=only_blurred(text,*([float(sys.argv[i])] if sys.argv[i:] and sys.argv[i][0].isdigit() else []))
     if '--when' in sys.argv:
         only=sys.argv[sys.argv.index('--when')+1]
         text=re.sub(r'(^//!DESC.*\n)',lambda m: m[1]+f'//!WHEN {only}\n',text,flags=re.M)
