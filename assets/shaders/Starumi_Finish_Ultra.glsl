@@ -41,6 +41,50 @@ vec4 hook() {
 	return vec4(clamp(sum / all, lo, hi), 1.0);
 }
 
+//!DESC Starumi specks 1
+//!HOOK MAIN
+//!BIND HOOKED
+//!BIND NATIVE
+// The model also draws the noise of strong compression finely: as specks beside
+// the lines. A speck stands alone, while a line goes on at least to two sides.
+// What is far brighter or darker stays, since that may be a star.
+vec4 hook() {
+	float s = clamp(HOOKED_size.y / NATIVE_size.y, 1.0, 3.0);
+	vec3 here = HOOKED_tex(HOOKED_pos).rgb;
+	vec3 lo = vec3(1e3), hi = vec3(-1e3);
+	for (int i = 0; i < 12; i++) {
+		float angle = float(i) * 0.523599;
+		vec3 c = HOOKED_tex(HOOKED_pos + vec2(cos(angle), sin(angle)) * s * 1.3 * HOOKED_pt).rgb;
+		lo = min(lo, c);
+		hi = max(hi, c);
+	}
+	vec3 to = clamp(here, lo, hi);
+	float far = distance(to, here);
+	return vec4(mix(to, here, smoothstep(0.3, 0.6, far)), 1.0);
+}
+
+//!DESC Starumi specks 2
+//!HOOK MAIN
+//!BIND HOOKED
+//!BIND NATIVE
+// The model also draws the noise of strong compression finely: as specks beside
+// the lines. A speck stands alone, while a line goes on at least to two sides.
+// What is far brighter or darker stays, since that may be a star.
+vec4 hook() {
+	float s = clamp(HOOKED_size.y / NATIVE_size.y, 1.0, 3.0);
+	vec3 here = HOOKED_tex(HOOKED_pos).rgb;
+	vec3 lo = vec3(1e3), hi = vec3(-1e3);
+	for (int i = 0; i < 12; i++) {
+		float angle = float(i) * 0.523599;
+		vec3 c = HOOKED_tex(HOOKED_pos + vec2(cos(angle), sin(angle)) * s * 0.7 * HOOKED_pt).rgb;
+		lo = min(lo, c);
+		hi = max(hi, c);
+	}
+	vec3 to = clamp(here, lo, hi);
+	float far = distance(to, here);
+	return vec4(mix(to, here, smoothstep(0.3, 0.6, far)), 1.0);
+}
+
 //!DESC Starumi detailed outlines, flat colour
 //!HOOK MAIN
 //!BIND HOOKED
@@ -60,7 +104,7 @@ vec4 hook() {
 		// Opposite ones together, or soft shading would turn into steps.
 		vec3 mid = 0.5 * (HOOKED_tex(HOOKED_pos + o).rgb + HOOKED_tex(HOOKED_pos - o).rgb);
 		vec3 d = mid - here;
-		float w = 2.0 * exp(-dot(d, d) / 0.0007);
+		float w = 2.0 * exp(-dot(d, d) / 0.0011);
 		sum += mid * w;
 		all += w;
 	}

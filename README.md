@@ -56,7 +56,7 @@ Both halves come from the same compressed 480p frame. The right one went through
 | **Sharpen** | Crisper outlines |
 | **Efficient** | Anime4K, for a sharper and larger picture. It only works where there are lines, so it is easy on the battery |
 | **Quality** | A larger Anime4K model, and a finish that smooths surfaces and draws lines razor sharp |
-| **Ultra** | On Windows only: the largest model, which draws fine detail such as hair and the grain of wood. It needs a strong graphics card, and steps down to Quality when the video would stutter |
+| **Ultra** | On Windows only: the largest model, for the finest lines and detail. It needs a strong graphics card, and steps down to Quality when the video would stutter |
 
 ### 24 colour looks, or your own
 
