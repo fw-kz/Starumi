@@ -151,23 +151,18 @@ class _PosterTileState extends State<PosterTile> {
               ),
               if (widget.showTitle) ...[
                 SizedBox(height: PosterTile._gap),
-                Tooltip(
-                  message: title,
-                  excludeFromSemantics: true,
-                  waitDuration: const Duration(milliseconds: 700),
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: AppleFont.text,
-                      fontSize: 14,
-                      height: 1.3,
-                      letterSpacing: -0.1,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppleFont.text,
+                    fontSize: 14,
+                    height: 1.3,
+                    letterSpacing: -0.1,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
