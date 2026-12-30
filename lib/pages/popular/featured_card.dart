@@ -44,6 +44,10 @@ class _FeaturedCardState extends State<FeaturedCard> {
   int _index = 0;
   bool _menuOpen = false;
 
+  /// The mouse is on the card. A click on a show that slides away would go
+  /// nowhere.
+  bool _isOver = false;
+
   @override
   void initState() {
     super.initState();
@@ -91,6 +95,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
     _pause();
     if (!mounted) return;
     if (_menuOpen ||
+        _isOver ||
         MediaQuery.disableAnimationsOf(context) ||
         RouteVisibility.isHiddenOf(context)) {
       return;
@@ -125,7 +130,17 @@ class _FeaturedCardState extends State<FeaturedCard> {
             _card(_FeaturedShow(item: _items[_index], still: true)),
         // Holds still under a finger and while the library menu is open.
         child: _card(
-          Listener(
+          MouseRegion(
+            opaque: false,
+            onEnter: (_) {
+              _isOver = true;
+              _pause();
+            },
+            onExit: (_) {
+              _isOver = false;
+              _restart();
+            },
+            child: Listener(
             onPointerDown: (_) => _pause(),
             onPointerUp: (_) => _restart(),
             onPointerCancel: (_) => _restart(),
@@ -171,6 +186,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
                 );
               },
             ),
+          ),
           ),
         ),
       );
