@@ -23,8 +23,11 @@ shot playing
 click 964 768
 shot upscaling
 click 1048 806
-wait 5
+wait 6
 shot quality
+click 1048 866
+wait 14
+shot ultra
 key esc
 wait 1
 key space

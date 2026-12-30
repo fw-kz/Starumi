@@ -235,7 +235,7 @@ footer p+p{margin-top:12px}
 </div></section>
 
 <section class="band looks" id="colour"><div class="in">
-  <h2>19 looks, or one of your own</h2>
+  <h2>24 looks, or one of your own</h2>
   <p class="lead">Pick a look and set its strength. Then change the light, single colours, curves, glow and grain, and save the result for every show or just one.</p>
   <div class="frame"><img id="look" src="site/look-original.webp" width="1200" height="675" alt="A scene by the sea at night in the colours of the chosen look"></div>
   <div class="strip" id="strip" role="group" aria-label="Looks"></div>
@@ -259,7 +259,7 @@ footer p+p{margin-top:12px}
     <div><h3>Mouse and keyboard</h3><p>Click to pause, scroll for the volume, double click for full screen. Most of the rest has a key, too.</p></div>
     <div><h3>Your files stay put</h3><p>Videos play from the folders they are in. Starumi never copies, moves or deletes them.</p></div>
     <div><h3>Upscaled to your monitor</h3><p>The same levels as on the iPhone, drawn by your graphics card at the size of your window.</p></div>
-    <div><h3>Everything else, too</h3><p>All 19 looks, modules, subtitles and skipping work as they do on the iPhone.</p></div>
+    <div><h3>Everything else, too</h3><p>All 24 looks, modules, subtitles and skipping work as they do on the iPhone.</p></div>
   </div>
 </div></section>
 
@@ -582,7 +582,7 @@ footer p+p{margin-top:12px}
   const slide = document.getElementById('slide');
   slide.addEventListener('input', () => compare.style.setProperty('--at', slide.value + '%'));
 
-  const looks = [['original', 'Original'], ['natural', 'Natural'], ['clear', 'Crisp'], ['vivid', 'Vivid'], ['electric', 'Electric'], ['cartoon', 'Cartoon'], ['hdr', 'HDR'], ['dark', 'Dark'], ['night', 'Night'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['dream', 'Dream'], ['pastel', 'Pastel'], ['cinema', 'Cinema'], ['blockbuster', 'Orange and blue'], ['warm', 'Warm'], ['cool', 'Cool'], ['bright', 'Bright'], ['retro', 'Retro'], ['noir', 'Black and white']];
+  const looks = [['original', 'Original'], ['starlit', 'Starlit'], ['solstice', 'Solstice'], ['comet', 'Comet'], ['supernova', 'Supernova'], ['moondust', 'Moondust'], ['dark', 'Eclipse'], ['natural', 'Natural'], ['clear', 'Crisp'], ['vivid', 'Vivid'], ['electric', 'Electric'], ['cartoon', 'Cartoon'], ['hdr', 'HDR'], ['night', 'Night'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['dream', 'Dream'], ['pastel', 'Pastel'], ['cinema', 'Cinema'], ['blockbuster', 'Orange and blue'], ['warm', 'Warm'], ['cool', 'Cool'], ['bright', 'Bright'], ['retro', 'Retro'], ['noir', 'Black and white']];
   const strip = document.getElementById('strip');
   const big = document.getElementById('look');
   strip.innerHTML = looks.map(([id, name], i) => `<button type="button" data-look="${id}" aria-pressed="${!i}"><img src="site/look-${id}-small.webp" width="96" height="72" alt="">${name}</button>`).join('');

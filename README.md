@@ -8,7 +8,7 @@ An app for iPhone and Windows for browsing anime, keeping track of what you watc
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
 ![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
-![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-0e3a44)
+![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 [![Join the Discord](https://img.shields.io/badge/Discord-join-0e3a44?logo=discord&logoColor=white)](https://discord.gg/FgkKSFG7dV)
 
@@ -54,14 +54,15 @@ Both halves come from the same compressed 480p frame. The right one went through
 | Level | What it does |
 | --- | --- |
 | **Sharpen** | Crisper outlines |
-| **Efficient** | Anime4K, for a sharper and larger picture |
+| **Efficient** | Anime4K, for a sharper and larger picture. It only works where there are lines, so it is easy on the battery |
 | **Quality** | A larger Anime4K model, and a finish that smooths surfaces and draws lines razor sharp |
+| **Ultra** | On Windows only: the largest model, which draws fine detail such as hair and the grain of wood. It needs a strong graphics card, and steps down to Quality when the video would stutter |
 
-### 19 colour looks, or your own
+### 24 colour looks, or your own
 
-<img src="docs/site/readme-looks.webp" alt="One scene in eight looks: original, Vivid, Sunset, Dark, Neon, Pastel, Retro, and Black and white">
+<img src="docs/site/readme-looks.webp" alt="One scene in eight looks: original, Starlit, Solstice, Comet, Supernova, Moondust, Eclipse and Neon">
 
-Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one.
+Starlit and the five after it have the soft skin, deep blacks and teal skies that anime edits are known for. Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one.
 
 ### And around it
 
@@ -180,7 +181,7 @@ Where an opening and an ending are comes from the chapters of the video. Without
 - A tab bar that splits into two glass circles while scrolling, SF Symbols and an accent colour of your choice
 - Library and Search in the style of Apple's own apps, and pages that grow out of their poster and can be pulled back down
 - A new player with panes for upscaling, colour, speed, sound and subtitles, episodes and options
-- Colour correction with 19 looks for anime, light and colour controls, single colours, curves and effects, and looks of your own
+- Colour correction with 24 looks for anime, light and colour controls, single colours, curves and effects, and looks of your own
 - A button that skips openings and endings, or does it by itself
 - Upscaling that first cleans up compressed video, draws it at the size of the screen and sharpens the outlines
 - English text throughout
