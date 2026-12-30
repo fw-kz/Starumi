@@ -126,25 +126,39 @@ class _DesktopFrameState extends State<DesktopFrame> {
               child: ClipRect(child: widget.child),
             ),
           ),
-          if (hasSide) ...[
-            Positioned(
-              left: DesktopFrame._sideInset,
-              width: _Sidebar.width,
-              top: 14,
-              child: const Center(child: _Brand()),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: DesktopFrame._sideInset + _Sidebar.width,
+            // The names of the buttons are beside it.
+            child: _SideIn(
+              child: !hasSide
+                  ? null
+                  : Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: DesktopFrame._sideInset,
+                          width: _Sidebar.width,
+                          top: 14,
+                          child: const Center(child: _Brand()),
+                        ),
+                        Positioned(
+                          left: DesktopFrame._sideInset,
+                          top: bar,
+                          bottom: 0,
+                          child: const Center(
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: _Sidebar(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
-            Positioned(
-              left: DesktopFrame._sideInset,
-              top: bar,
-              bottom: 0,
-              child: const Center(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: _Sidebar(),
-                ),
-              ),
-            ),
-          ],
+          ),
           if (!fullscreen)
             Positioned(
               left: 0,
@@ -170,26 +184,74 @@ class Immersive extends StatefulWidget {
 }
 
 class _ImmersiveState extends State<Immersive> {
+  Animation<double>? _coming;
+  bool _isTold = false;
+
   @override
-  void initState() {
-    super.initState();
-    _tell(true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final coming = ModalRoute.of(context)?.animation;
+    if (_coming == null && coming == null) return _tell(true);
+    if (coming == _coming) return;
+    _coming?.removeListener(_follow);
+    _coming = coming?..addListener(_follow);
+    _follow();
+  }
+
+  /// The frame changes while this page hides the one below, which would be seen
+  /// moving aside otherwise.
+  void _follow() {
+    final coming = _coming!;
+    _tell(coming.value > 0.4 && coming.status != AnimationStatus.reverse);
   }
 
   @override
   void dispose() {
+    _coming?.removeListener(_follow);
     _tell(false);
     super.dispose();
   }
 
   // The frame is above this page, and can't change while that is built.
   void _tell(bool wanted) {
-    if (!isDesktop) return;
+    if (!isDesktop || wanted == _isTold) return;
+    _isTold = wanted;
     scheduleMicrotask(() => DesktopFrame._want(this, wanted));
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Lets the sidebar slide in from the edge, and out again. What is out isn't
+/// there, since its glass would be work for nothing beside a video.
+class _SideIn extends StatelessWidget {
+  const _SideIn({required this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 320),
+    switchInCurve: DeskMotion.glide,
+    switchOutCurve: Curves.easeIn,
+    layoutBuilder: (current, previous) => Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [...previous, ?current],
+    ),
+    transitionBuilder: (child, way) => AnimatedBuilder(
+      animation: way,
+      child: child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(-90 * (1 - way.value), 0),
+        child: child,
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// Moves the window, and has the three buttons of Windows.
