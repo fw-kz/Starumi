@@ -29,7 +29,7 @@ enum SuperResolutionMode {
   ultra(
     storageValue: 5,
     label: 'Ultra',
-    description: 'The finest detail, for a strong graphics card',
+    description: 'Finest, for a strong PC',
     shaders: mpvShadersUltra,
   );
 

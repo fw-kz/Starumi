@@ -22,10 +22,10 @@ move 640 480
 shot playing
 click 964 768
 shot upscaling
-click 1048 806
+click 1048 760
 wait 6
 shot quality
-click 1048 866
+click 1048 806
 wait 14
 shot ultra
 key esc
