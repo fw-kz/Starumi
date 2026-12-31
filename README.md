@@ -8,7 +8,7 @@ An app for iPhone and Windows for browsing anime, keeping track of what you watc
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
 ![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
-![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-0e3a44)
+![Version 1.6.0](https://img.shields.io/badge/version-1.6.0-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 [![Join the Discord](https://img.shields.io/badge/Discord-join-0e3a44?logo=discord&logoColor=white)](https://discord.gg/FgkKSFG7dV)
 
@@ -42,6 +42,7 @@ Liquid Glass, everything in reach of a thumb, and the rest of the season right b
 
 - Skips openings and endings when you press the button, or by itself
 - Several sound tracks, and subtitles that move out of the way of the buttons
+- Picture in picture with subtitles, on Windows and on the iPhone
 - DLNA for TVs, and AirPlay through Apple's player on the iPhone
 - Watch Together with Syncplay, with a chat over the video
 
@@ -58,11 +59,15 @@ Both halves come from the same compressed 480p frame. The right one went through
 | **Quality** | A larger Anime4K model, and a finish that smooths surfaces and draws lines razor sharp |
 | **Ultra** | On Windows only: draws every video in 4K (3840 × 2160) in full screen, with the largest models. A smaller monitor shows that as smoother and finer lines. It needs a strong graphics card, and steps down when the video would stutter |
 
+Ultra also puts the black bars of the cinema above and below a 16:9 video. **Cinema bars** in the aspect ratio menu turns them off, and **Additional options** under **Audio and subtitles** can move the subtitles onto the lower one.
+
 ### 24 colour looks, or your own
 
 <img src="docs/site/readme-looks.webp" alt="One scene in eight looks: original, Starlit, Solstice, Comet, Supernova, Moondust, Eclipse and Neon">
 
-Starlit and the five after it have the soft skin, deep blacks and teal skies that anime edits are known for. Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one.
+Starlit and the five after it have the soft skin, deep blacks and teal skies that anime edits are known for. Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one. Subtitles keep their own colours.
+
+A look of your own can be shared as a `.starlook` file, which works on both iPhone and Windows. [The guide to looks](docs/LOOKS.md) says what is in one.
 
 ### And around it
 
@@ -128,11 +133,10 @@ Only add videos you have the right to watch.
 
 Ctrl+F opens the search from anywhere else. Upscaling runs on the graphics card, so Quality needs one from the last few years. AirPlay and alerts for new episodes are only on the iPhone.
 
-**Known problem in 1.5.1:** the back button at the top of the player can freeze it in full screen. Press F to leave full screen first, then go back. The next version will fix this.
-
 ## Limits on iPhone
 
 - **Cast** looks for TVs with DLNA. Apple only allows that search in apps with a permission it gives to paid developer accounts, so a sideloaded build may find nothing. **Apple player and AirPlay**, in the player's menu, is the way round it.
+- **Picture in picture** opens by itself when you leave the app during a video. Upscaling and colour looks pause while you are in another app, because iOS keeps the graphics chip for the app on the screen.
 - Downloads pause when iOS suspends the app in the background.
 
 ## Build it without a Mac
