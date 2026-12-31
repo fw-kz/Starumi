@@ -5,6 +5,7 @@
 #include <shobjidl.h>
 
 #include <string>
+#include <utility>
 
 #include "resource.h"
 
@@ -87,9 +88,10 @@ UINT DesktopShell::OpenMessage() {
 }
 
 DesktopShell::DesktopShell(HWND window, flutter::FlutterEngine* engine,
-                           bool in_background)
+                           bool in_background, std::string file)
     : window_(window),
       waits_(in_background),
+      file_(std::move(file)),
       taskbar_created_(::RegisterWindowMessageW(L"TaskbarCreated")) {
   channel_ = std::make_unique<flutter::MethodChannel<EncodableValue>>(
       engine->messenger(), "starumi/desktop",
@@ -117,6 +119,10 @@ DesktopShell::DesktopShell(HWND window, flutter::FlutterEngine* engine,
     } else if (name == "setOpenedAtLaunch") {
       result->Success(EncodableValue(SetOpenedAtLaunch(
           Flag(arguments, "on"), Flag(arguments, "inBackground"))));
+    } else if (name == "takeFile") {
+      result->Success(file_.empty() ? EncodableValue()
+                                    : EncodableValue(file_));
+      file_.clear();
     } else if (name == "quit") {
       result->Success();
       Quit();
@@ -155,6 +161,17 @@ std::optional<LRESULT> DesktopShell::HandleMessage(UINT message, WPARAM wparam,
       if (LOWORD(lparam) == WM_LBUTTONUP) Open();
       if (LOWORD(lparam) == WM_RBUTTONUP) ShowMenu();
       return 0;
+
+    case WM_COPYDATA: {
+      const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+      if (!data || data->dwData != kFile) break;
+      // Any program can send this. It is only ever read as a small file.
+      if (data->cbData > 0 && data->cbData < 32768 && data->lpData) {
+        file_.assign(static_cast<const char*>(data->lpData), data->cbData);
+        Tell("fileOpened");
+      }
+      return TRUE;
+    }
 
     case WM_CLOSE:
       if (close_to_tray_ && !quitting_) {

@@ -732,17 +732,39 @@ class ColourLook {
 
 /// A look that someone has made and named.
 class OwnLook {
-  const OwnLook({required this.id, required this.name, required this.grade});
+  const OwnLook({
+    required this.id,
+    required this.name,
+    required this.grade,
+    this.strength = 100,
+  });
 
   final String id;
   final String name;
   final ColourGrade grade;
 
-  ColourLook get look => ColourLook(source: id, base: grade, grade: grade);
+  /// How much of it there is at first.
+  final int strength;
+
+  ColourLook get look =>
+      ColourLook(source: id, base: grade, grade: grade, strength: strength);
+
+  OwnLook copyWith({String? name, ColourGrade? grade, int? strength}) =>
+      OwnLook(
+        id: id,
+        name: name ?? this.name,
+        grade: grade ?? this.grade,
+        strength: strength ?? this.strength,
+      );
 
   static String encodeAll(List<OwnLook> looks) => jsonEncode([
         for (final look in looks)
-          {'id': look.id, 'name': look.name, 'grade': look.grade.toJson()},
+          {
+            'id': look.id,
+            'name': look.name,
+            'grade': look.grade.toJson(),
+            if (look.strength != 100) 'strength': look.strength,
+          },
       ]);
 
   /// Reads what [encodeAll] wrote, without what can't be read.
@@ -759,7 +781,15 @@ class OwnLook {
         for (final item in json)
           if (item case {'id': final String id, 'name': final String name})
             if (ColourGrade.fromJson(item['grade']) case final grade?)
-              OwnLook(id: id, name: name, grade: grade),
+              OwnLook(
+                id: id,
+                name: name,
+                grade: grade,
+                strength: switch (item['strength']) {
+                  final int value => value.clamp(1, 100),
+                  _ => 100,
+                },
+              ),
     ];
   }
 }

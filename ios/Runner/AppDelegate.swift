@@ -12,7 +12,10 @@ import app_links
     ) -> Bool {
         // Claim the app's own links, so Flutter doesn't replay the launch.
         AppLinks.shared.urlHandledCallBack = { url in
-            url.scheme?.lowercased() == "kazumi"
+            if url.isFileURL {
+                return StarumiNative.shared.open(look: url)
+            }
+            return url.scheme?.lowercased() == "kazumi"
         }
         keepVideosOutOfBackup()
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)

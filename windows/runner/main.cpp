@@ -14,7 +14,7 @@ namespace {
 
 // Starumi: true when the app is open already. That copy comes to the front
 // then, unless Windows only wanted this one to wait in the background.
-bool IsOpenAlready(bool in_background) {
+bool IsOpenAlready(bool in_background, const std::string& file) {
   // Windows lets go of it when the app ends.
   HANDLE only = ::CreateMutexW(nullptr, TRUE, L"Local\\app.starumi.player");
   if (!only || ::GetLastError() != ERROR_ALREADY_EXISTS) return false;
@@ -29,6 +29,16 @@ bool IsOpenAlready(bool in_background) {
     DWORD process = 0;
     ::GetWindowThreadProcessId(window, &process);
     ::AllowSetForegroundWindow(process);
+    if (!file.empty()) {
+      COPYDATASTRUCT data = {};
+      data.dwData = DesktopShell::kFile;
+      data.cbData = static_cast<DWORD>(file.size());
+      data.lpData = const_cast<char*>(file.data());
+      DWORD_PTR answer = 0;
+      ::SendMessageTimeoutW(window, WM_COPYDATA, 0,
+                            reinterpret_cast<LPARAM>(&data), SMTO_ABORTIFHUNG,
+                            3000, &answer);
+    }
     ::PostMessageW(window, DesktopShell::OpenMessage(), 0, 0);
   }
   return true;
@@ -53,7 +63,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   const bool in_background =
       std::find(command_line_arguments.begin(), command_line_arguments.end(),
                 "--background") != command_line_arguments.end();
-  if (IsOpenAlready(in_background)) {
+  // What Windows opens the app with after a double click.
+  std::string file;
+  for (const std::string& argument : command_line_arguments) {
+    if (!argument.empty() && argument[0] != '-') file = argument;
+  }
+  if (IsOpenAlready(in_background, file)) {
     ::CoUninitialize();
     return EXIT_SUCCESS;
   }
@@ -62,7 +77,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project, in_background);
+  FlutterWindow window(project, in_background, file);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"Starumi", origin, size)) {

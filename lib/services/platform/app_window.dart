@@ -121,8 +121,16 @@ class AppWindow with WindowListener {
         hidden.value = true;
       case 'shown':
         hidden.value = false;
+      case 'fileOpened':
+        onFileOpened?.call();
     }
   }
+
+  /// Someone has opened a file with the app, for which [takeFile] asks.
+  VoidCallback? onFileOpened;
+
+  /// The path of that file, once.
+  Future<String?> takeFile() => _shell.invokeMethod<String>('takeFile');
 
   Future<void> setFullscreen(bool value) async {
     if (fullscreen.value == value) return;

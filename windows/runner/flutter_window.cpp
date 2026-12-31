@@ -5,8 +5,10 @@
 #include "flutter/generated_plugin_registrant.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project,
-                             bool in_background)
-    : project_(project), in_background_(in_background) {}
+                             bool in_background, std::string file)
+    : project_(project),
+      in_background_(in_background),
+      file_(std::move(file)) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -27,7 +29,7 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   shell_ = std::make_unique<DesktopShell>(
-      GetHandle(), flutter_controller_->engine(), in_background_);
+      GetHandle(), flutter_controller_->engine(), in_background_, file_);
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
