@@ -25,8 +25,8 @@ shot upscaling
 click 1048 760
 wait 6
 shot quality
-click 1048 806
-wait 14
+click 1048 776
+wait 45
 shot ultra
 key esc
 wait 1
