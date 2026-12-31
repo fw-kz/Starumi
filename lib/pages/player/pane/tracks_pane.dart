@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
+import 'package:kazumi/pages/player/pane/subtitle_style_pane.dart';
 import 'package:kazumi/utils/platform.dart';
 
 /// Which sound and which subtitles the video plays with.
@@ -60,11 +61,18 @@ class TracksPane extends StatelessWidget {
                 ),
               ],
             ),
-            // Only Ultra has the bars, and only a computer has Ultra.
-            if (isDesktop)
-              PaneSection(
-                title: 'Additional options',
-                children: [
+            PaneSection(
+              title: 'Additional options',
+              children: [
+                PaneRow(
+                  title: 'Subtitle style',
+                  detail: 'Size, colours, outline and shadow',
+                  leadsOn: true,
+                  onPressed: () => PaneNavigator.of(context)
+                      .push(SubtitleStylePage(tracks: tracks)),
+                ),
+                // Only Ultra has the bars, and only a computer has Ultra.
+                if (isDesktop)
                   PaneSwitch(
                     title: 'Subtitles in the bottom bar',
                     detail: tracks.hasBars
@@ -73,8 +81,8 @@ class TracksPane extends StatelessWidget {
                     value: tracks.isBelowPicture,
                     onChanged: tracks.hasBars ? tracks.putBelowPicture : null,
                   ),
-                ],
-              ),
+              ],
+            ),
           ],
         ),
       );

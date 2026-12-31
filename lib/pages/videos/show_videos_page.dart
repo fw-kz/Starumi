@@ -13,6 +13,7 @@ import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/download/download_module.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
+import 'package:kazumi/pages/videos/remove_video.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
 import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/show_details_service.dart';
@@ -84,17 +85,8 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
         isDestructive: true,
       );
 
-  Future<void> _delete(ShowVideo video) async {
-    final sure = await _confirm(
-      'Delete episode ${video.number}?',
-      video.episode.status != DownloadStatus.completed
-          ? 'The link is removed from the app.'
-          : isDesktop && !_controller.isLink(video)
-              ? 'The app forgets about it. The file itself stays where it is.'
-              : 'The video is deleted from $thisDevice.',
-    );
-    if (sure) await _run(() => _controller.delete(video));
-  }
+  Future<void> _delete(ShowVideo video) =>
+      removeVideo(context, _controller, video);
 
   Future<void> _deleteAll() async {
     final sure = await _confirm(
@@ -189,7 +181,7 @@ class _ShowVideosPageState extends State<ShowVideosPage> {
                     onPressed: () => unawaited(_controller.download(video)),
                   ),
           GlassMenuEntry(
-            label: 'Delete',
+            label: isOnlyLink(_controller, video) ? 'Remove link' : 'Delete',
             symbol: 'trash',
             destructive: true,
             onPressed: () => unawaited(_delete(video)),

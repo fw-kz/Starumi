@@ -8,6 +8,12 @@ enum LinkCheck {
 
   /// It leads to a page to look at, and the player needs the video itself.
   webPage,
+
+  /// It is a module, or a list of them, and has a place of its own.
+  module,
+
+  /// A picture, a text or the like.
+  notVideo,
   unreachable,
 }
 
@@ -32,6 +38,21 @@ abstract final class VideoLink {
     return name.isEmpty ? null : episodeNumberIn(name);
   }
 
+  /// What an answer of this [type] is, when the name doesn't say video.
+  static LinkCheck kindOf(String type, Uri address) {
+    final name = address.path.toLowerCase();
+    if (type.contains('html')) return LinkCheck.webPage;
+    if (name.endsWith('.json') ||
+        name.endsWith('.js') ||
+        type.contains('json') ||
+        type.contains('javascript')) {
+      return LinkCheck.module;
+    }
+    return type.startsWith('image/') || type.startsWith('font/')
+        ? LinkCheck.notVideo
+        : LinkCheck.fine;
+  }
+
   /// Asks for the first byte of what is at [address].
   static Future<LinkCheck> check(Uri address) async {
     final cancel = CancelToken();
@@ -50,9 +71,7 @@ abstract final class VideoLink {
       // Some servers call everything they have a page.
       final named = VideoFiles.isVideo(address.path) ||
           address.path.toLowerCase().endsWith('.m3u8');
-      return type.contains('html') && !named
-          ? LinkCheck.webPage
-          : LinkCheck.fine;
+      return named ? LinkCheck.fine : kindOf(type, address);
     } catch (_) {
       return LinkCheck.unreachable;
     } finally {

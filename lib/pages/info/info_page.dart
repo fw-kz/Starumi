@@ -28,6 +28,10 @@ import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/info/episode_section.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
+import 'package:kazumi/pages/videos/remove_video.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/show_palette.dart';
@@ -384,6 +388,35 @@ class _InfoPageState extends State<InfoPage>
     }
   }
 
+  /// What can be done with the video that someone has saved for [episode].
+  Widget? _videoMenu(BuildContext context, int episode) {
+    final videos = inject<VideosController>();
+    final video = videos.videoOf(_showId, episode);
+    if (video == null) return null;
+    return GlassMenu(
+      entries: [
+        GlassMenuEntry(
+          label: 'Choose another video',
+          symbol: 'film',
+          onPressed: () => unawaited(addVideos(
+              context, infoController.bangumiItem,
+              episode: episode)),
+        ),
+        GlassMenuEntry(
+          label: isOnlyLink(videos, video) ? 'Remove link' : 'Delete video',
+          symbol: 'trash',
+          destructive: true,
+          onPressed: () => unawaited(removeVideo(context, videos, video)),
+        ),
+      ],
+      builder: (context, toggle) => IconButton(
+        tooltip: 'More for episode $episode',
+        onPressed: toggle,
+        icon: const SFIcon(SF.more, size: 20),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Theme(
@@ -523,6 +556,7 @@ class _InfoPageState extends State<InfoPage>
                         setState(() => _newestFirst = !_newestFirst),
                     onAdd: () => unawaited(
                         addVideos(context, infoController.bangumiItem)),
+                    menuOf: (episode) => _videoMenu(context, episode),
                   );
                 },
               ),

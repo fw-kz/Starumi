@@ -40,9 +40,12 @@ final _whatItIs = 'A module is a small program. It can ask any site on the '
 
 /// The first page: where the module is.
 class AddModulePage extends StatefulWidget {
-  const AddModulePage({super.key, required this.modules});
+  const AddModulePage({super.key, required this.modules, this.link});
 
   final ModulesController modules;
+
+  /// Opened at once, for someone who has entered it somewhere else.
+  final Uri? link;
 
   @override
   State<AddModulePage> createState() => _AddModulePageState();
@@ -57,6 +60,12 @@ class _AddModulePageState extends State<AddModulePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.link case final link?) {
+      _text.text = '$link';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openLink());
+      });
+    }
     _text.addListener(() => setState(() => _problem = null));
   }
 

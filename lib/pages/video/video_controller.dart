@@ -207,6 +207,26 @@ abstract class _VideoPageController with Store implements Disposable {
     _errorMessage = message;
   }
 
+  /// Links of one's own that turned out not to be a video, until the app is
+  /// closed.
+  static final _notVideos = <String>{};
+
+  /// The address of the episode's own link, while that plays.
+  String? _ownLink;
+
+  /// Asks the modules for the episode when its own link couldn't be opened.
+  /// False when it had none, or there are no modules.
+  bool skipBrokenLink({required PlayerController playerController}) {
+    final link = _ownLink;
+    if (link == null || !modulesController.canPlay || !_notVideos.add(link)) {
+      return false;
+    }
+    playerController.playback.failure = null;
+    unawaited(
+        changeEpisode(selectedEpisode, playerController: playerController));
+    return true;
+  }
+
   Future<void> changeEpisode(
     int episode, {
     required PlayerController playerController,
@@ -221,12 +241,19 @@ abstract class _VideoPageController with Store implements Disposable {
 
     final video = videosController.videoOf(bangumiItem.id, episode);
     final PlaybackInitParams playback;
-    if (video != null && videosController.canPlay(video)) {
-      final source = videosController.playable(video);
+    _ownLink = null;
+    final source = video != null && videosController.canPlay(video)
+        ? videosController.playable(video)
+        : null;
+    if (video != null &&
+        videosController.canPlay(video) &&
+        !(modulesController.canPlay &&
+            _notVideos.contains('${source?.address}'))) {
       if (source == null) {
         _failLoading('The file is gone. Add it again');
         return;
       }
+      if (!source.isFile) _ownLink = '${source.address}';
       KazumiLogger().i('VideoPageController: changed to episode $episode: '
           '${source.address}');
       playback = _playbackOf(
