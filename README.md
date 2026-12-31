@@ -128,6 +128,8 @@ Only add videos you have the right to watch.
 
 Ctrl+F opens the search from anywhere else. Upscaling runs on the graphics card, so Quality needs one from the last few years. AirPlay and alerts for new episodes are only on the iPhone.
 
+**Known problem in 1.5.1:** the back button at the top of the player can freeze it in full screen. Press F to leave full screen first, then go back. The next version will fix this.
+
 ## Limits on iPhone
 
 - **Cast** looks for TVs with DLNA. Apple only allows that search in apps with a permission it gives to paid developer accounts, so a sideloaded build may find nothing. **Apple player and AirPlay**, in the player's menu, is the way round it.
