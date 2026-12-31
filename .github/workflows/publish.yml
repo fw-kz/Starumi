@@ -1,0 +1,45 @@
+# The button that posts a release: Actions, Publish, Run workflow. It takes the
+# apps from two runs that were looked at, so nothing is built anew.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Run of "Build Windows app"
+        default: '53020529414'
+        required: true
+      iphone:
+        description: Run of "Build iPhone app"
+        default: '53020552190'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WINDOWS: ${{ inputs.windows }}
+      IPHONE: ${{ inputs.iphone }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post the release
+        run: |
+          version=$(grep -oP '^version: \K[\d.]+' pubspec.yaml)
+          mkdir files
+          gh run download "$WINDOWS" -n Starumi-Windows -D windows
+          gh run download "$IPHONE" -n Starumi-iPhone -D iphone
+          cp windows/build/Starumi-Setup.exe files/
+          cp iphone/Starumi.ipa "files/Starumi-$version.ipa"
+          # The app of another version must not go out under this name.
+          unzip -p "files/Starumi-$version.ipa" Payload/Runner.app/Info.plist > info.plist
+          built=$(python3 -c "import plistlib; print(plistlib.load(open('info.plist','rb'))['CFBundleShortVersionString'])")
+          [ "$built" = "$version" ] || { echo "::error::The iPhone app is $built, not $version"; exit 1; }
+          (cd files && sha256sum *)
+          gh release create "$version" files/* --target "$GITHUB_SHA" \
+            --title "Starumi ${version%.0}" --notes-file tool/release_notes.md
