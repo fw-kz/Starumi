@@ -21,12 +21,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Changed for Starumi by tool/anime4k_faster.py: each pixel is read once instead
-// of twice, and the two halves of every sum are taken together. The numbers that
-// come out are the same. Flat colour is left out, see Starumi_Edges.glsl.
+//!DESC Starumi before the model
+//!HOOK MAIN
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
+//!BIND MAIN
+//!SAVE STARUMI_FIRM
+//!WIDTH MAIN.w
+//!HEIGHT MAIN.h
+//!COMPONENTS 4
+vec4 hook() {
+	return MAIN_tex(MAIN_pos);
+}
 
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x3
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND MAIN
 //!BIND STARUMI_EDGES
@@ -63,7 +71,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x3
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND MAIN
 //!BIND STARUMI_EDGES
@@ -100,7 +108,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_tf
 //!BIND conv2d_tf1
@@ -174,7 +182,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_tf
 //!BIND conv2d_tf1
@@ -248,7 +256,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_1_tf
 //!BIND conv2d_1_tf1
@@ -322,7 +330,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_1_tf
 //!BIND conv2d_1_tf1
@@ -396,7 +404,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
@@ -470,7 +478,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_2_tf
 //!BIND conv2d_2_tf1
@@ -544,7 +552,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_3_tf
 //!BIND conv2d_3_tf1
@@ -618,7 +626,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_3_tf
 //!BIND conv2d_3_tf1
@@ -692,7 +700,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_4_tf
 //!BIND conv2d_4_tf1
@@ -766,7 +774,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_4_tf
 //!BIND conv2d_4_tf1
@@ -840,7 +848,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_5_tf
 //!BIND conv2d_5_tf1
@@ -914,7 +922,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_5_tf
 //!BIND conv2d_5_tf1
@@ -988,7 +996,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_6_tf
 //!BIND conv2d_6_tf1
@@ -1062,7 +1070,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND conv2d_6_tf
 //!BIND conv2d_6_tf1
@@ -1136,7 +1144,7 @@ vec4 hook() {
     return result;
 }
 //!DESC Anime4K-v4.0-Restore-CNN-(VL)-Conv-3x1x1x112
-//!WHEN MAIN.w MAIN.h * 1500000 > !
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
 //!HOOK MAIN
 //!BIND MAIN
 //!BIND conv2d_1_tf
@@ -1203,4 +1211,17 @@ vec4 hook() {
     result += mat4(0.053108715, 0.066052176, 0.06391042, 0.0, 0.008068777, 0.016052378, 0.015837451, 0.0, -0.02052851, -0.02770245, -0.024804387, 0.0, -0.030490393, -0.009746716, -0.00754349, 0.0) * c;
     result += mat4(-0.030230636, -0.032129835, -0.030852426, 0.0, -0.025623318, -0.030206632, -0.029960064, 0.0, -0.028105583, -0.025462179, -0.023184383, 0.0, -0.027511785, -0.030475251, -0.026481522, 0.0) * abs(c);
     return result + MAIN_tex(MAIN_pos);
+}
+
+//!DESC Starumi firm lines as they were
+//!HOOK MAIN
+//!WHEN MAIN.w MAIN.h * 1100000 > MAIN.w MAIN.h * 4000000 < *
+//!BIND MAIN
+//!BIND STARUMI_FIRM
+//!BIND STARUMI_EDGES
+// The model draws a ring inside a line that is firm already. It has no input
+// left to look that up, so this puts those lines back.
+vec4 hook() {
+	float blurred = smoothstep(0.02, 0.42, STARUMI_EDGES_tex(STARUMI_EDGES_pos).y);
+	return mix(STARUMI_FIRM_tex(STARUMI_FIRM_pos), MAIN_tex(MAIN_pos), blurred);
 }

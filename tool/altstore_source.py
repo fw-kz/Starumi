@@ -53,7 +53,7 @@ OUT.write_text(json.dumps({
         'localizedDescription': (
             'Browse anime, keep track of what you watch, and play your own videos with live upscaling.\n\n'
             '• Live Anime4K upscaling, made for the exact size of your screen\n'
-            '• 19 colour looks, or one of your own\n'
+            '• 24 colour looks, or one of your own\n'
             '• Skips openings and endings\n'
             '• Several sound tracks and subtitles\n'
             '• Watch Together with Syncplay\n'

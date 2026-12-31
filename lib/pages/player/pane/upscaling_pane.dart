@@ -47,7 +47,7 @@ class _UpscalingPaneState extends State<UpscalingPane> {
             children: [
               PaneSection(
                 children: [
-                  for (final level in SuperResolutionMode.values)
+                  for (final level in SuperResolutionMode.offered)
                     PaneRow(
                       title: level.label,
                       note: level.description,

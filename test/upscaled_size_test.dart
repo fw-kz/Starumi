@@ -57,4 +57,31 @@ void main() {
     expect(size(const Size(1280, 720), const Size(1290, double.infinity)),
         isNull);
   });
+
+  group('in 4K', () {
+    const screen = Size(1920, 1080);
+    Size? in4K(Size video, Size shown) => upscaledSize(
+        video: video, shown: shown, fit: BoxFit.contain, in4K: true);
+
+    test('whatever the screen has', () {
+      expect(in4K(const Size(1920, 1080), screen), fourK);
+      expect(in4K(const Size(1280, 720), screen), fourK);
+      expect(in4K(const Size(1920, 1080), const Size(2560, 1440)), fourK);
+      expect(in4K(const Size(1920, 1080), fourK), fourK);
+    });
+
+    test('keeps the shape of the video', () {
+      expect(in4K(const Size(1920, 800), screen), const Size(3840, 1600));
+      expect(in4K(const Size(1440, 1080), screen), const Size(2880, 2160));
+    });
+
+    test('only twice as large as a small window', () {
+      expect(in4K(const Size(1920, 1080), const Size(1360, 765)),
+          const Size(2720, 1530));
+    });
+
+    test('leaves a video in 4K alone', () {
+      expect(in4K(fourK, screen), isNull);
+    });
+  });
 }

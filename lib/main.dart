@@ -12,6 +12,7 @@ import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:kazumi/services/deep_links/app_deep_links.dart';
 import 'package:kazumi/services/platform/app_window.dart';
+import 'package:kazumi/services/platform/smooth_wheel.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:kazumi/services/network/metered_network_service.dart';
@@ -23,10 +24,15 @@ import 'package:kazumi/pages/error/storage_error_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/navigation.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/utils/theme.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  if (isDesktop) {
+    SmoothWheelBinding.ensureInitialized();
+  } else {
+    WidgetsFlutterBinding.ensureInitialized();
+  }
   AppDeepLinks().start();
   registerEchHttpLicenses();
   MediaKit.ensureInitialized();

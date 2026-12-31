@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/utils/platform.dart';
+
+part 'desk_motion.dart';
 
 /// Moves between pages as Apple's own apps do: in one piece, on a short
 /// spring, and following a finger from the left edge.
@@ -50,6 +53,7 @@ class _MotionPage extends Page<void> {
     return _MotionRoute(
       this,
       motion: still ? PageMotion.fade : motion,
+      still: still,
       origin: still || card?._box == null ? null : _Origin(card!),
     );
   }
@@ -202,8 +206,10 @@ class _MotionRoute extends PageRoute<void> {
   _MotionRoute(
     _MotionPage page, {
     required PageMotion motion,
+    required bool still,
     required _Origin? origin,
   })  : _motion = motion,
+        _isStill = still,
         _origin = origin,
         _lender = origin?.state,
         _child = page.child,
@@ -213,6 +219,15 @@ class _MotionRoute extends PageRoute<void> {
   /// change, so taking later copies would only rebuild it for nothing.
   final Widget _child;
   final PageMotion _motion;
+
+  /// Reduce Motion is on.
+  final bool _isStill;
+
+  /// Whether the page moves as pages do on a computer, see [DeskMotion].
+  final bool _isDesk = isDesktop;
+
+  /// Where the card's picture goes on this page.
+  _ZoomTargetState? _target;
 
   _Origin? _origin;
   _ZoomCardState? _lender;
@@ -246,6 +261,15 @@ class _MotionRoute extends PageRoute<void> {
 
   @override
   Simulation createSimulation({required bool forward}) {
+    if (_isDesk) {
+      final at = controller!.value;
+      // The picture is far away soon after it set off, so the way back from
+      // there takes nearly as long as from the end.
+      return _Clock(at, forward ? 1 : 0,
+          forward
+              ? DeskMotion.opening
+              : DeskMotion.closing * ((0.6 + 0.4 * at) / math.max(at, 0.01)));
+    }
     final velocity = _velocity;
     _velocity = 0;
     return _Arrival(
@@ -310,7 +334,9 @@ class _MotionRoute extends PageRoute<void> {
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
-      _Moving(route: this, value: animation.value, child: child);
+      _isDesk
+          ? _DeskMoving(route: this, child: child)
+          : _Moving(route: this, value: animation.value, child: child);
 
   // Where the page is.
 
@@ -369,8 +395,71 @@ class _MotionRoute extends PageRoute<void> {
   double get _flight => _origin == null ? 1 : _frame.flight;
   late final Animation<double> _opened = _Opened(this);
 
+  /// Where a page on a computer is, and where it was when it began to close.
+  _DeskPose? _poseLeft;
+  double _timeLeft = 1;
+
+  _DeskPose get _pose {
+    final t = animation!.value;
+    final left = _poseLeft;
+    if (left != null) {
+      final u = _timeLeft <= 0 ? 1.0 : (1 - t / _timeLeft).clamp(0.0, 1.0);
+      final flight = 1 - DeskMotion.settle.transform(u);
+      return _DeskPose(
+        flight: left.flight * flight,
+        shown: left.shown *
+            (1 -
+                Curves.easeInOut.transform(
+                    DeskMotion.part(u, 0, _origin == null ? 0.6 : 0.34))),
+        near: left.near * flight,
+      );
+    }
+    if (t >= 1) return _DeskPose.arrived;
+    final glide = DeskMotion.glide.transform(t);
+    return _DeskPose(
+      flight: _bounce(t),
+      shown: Curves.easeOut.transform(DeskMotion.part(t, 0, 0.36)),
+      near: glide,
+    );
+  }
+
+  /// How far the page came. What is on it stays as it is while it closes.
+  double get _arrived => _leaving ? _timeLeft : animation!.value;
+
+  /// Goes a touch too far and comes back.
+  static double _bounce(double t) {
+    final x = 1 - math.exp(-7.2 * t) * math.cos(4.6 * t) -
+        math.exp(-7.2 * t) * 0.9 * math.sin(4.6 * t);
+    // Ends exactly where it should.
+    return x + (1 - _bounceEnd) * t * t * t;
+  }
+
+  static final _bounceEnd = 1 -
+      math.exp(-7.2) * math.cos(4.6) -
+      math.exp(-7.2) * 0.9 * math.sin(4.6);
+
   /// Remembers where the page is as it changes direction.
   void _setOff({required bool leaving}) {
+    if (_isDesk) {
+      if (!leaving || _leaving) return;
+      final pose = _pose;
+      final origin = _origin;
+      if (origin != null) {
+        // The picture goes home if both its places can be seen. Otherwise the
+        // page just leaves, and the card is back at once.
+        final home = origin.state._box != null &&
+            origin.placeOn(_screen!).overlaps(Offset.zero & _size);
+        final target = _target;
+        if (!home || (target != null && !target._isInSight)) {
+          _origin = null;
+          _returnCard();
+        }
+      }
+      _poseLeft = pose;
+      _timeLeft = animation!.value;
+      _leaving = true;
+      return;
+    }
     final value = animation!.value;
     _from = value > 0 && value < 1 ? (frame: _frame, value: value) : null;
     _finger = null;
@@ -403,6 +492,7 @@ class _MotionRoute extends PageRoute<void> {
   // Swiping back.
 
   bool get _canSwipe =>
+      !_isDesk &&
       isCurrent &&
       !isFirst &&
       !willHandlePopInternally &&
@@ -467,7 +557,10 @@ class _Opened extends Animation<double> with AnimationWithParentMixin<double> {
   Animation<double> get parent => route.animation!;
 
   @override
-  double get value => (route._flight * 2 - 1).clamp(0.0, 1.0);
+  double get value => route._isDesk
+      ? route._pose.shown *
+          DeskMotion.part(route._arrived, 0.3, 0.7)
+      : (route._flight * 2 - 1).clamp(0.0, 1.0);
 }
 
 /// A spring that is done as soon as it gets there.
@@ -767,7 +860,9 @@ class ZoomPicture extends StatelessWidget {
       builder: (context, box) {
         final size = box.biggest;
         final card = route?._origin?.size;
-        if (route == null || card == null) return builder(context, size, null);
+        if (route == null || card == null || route._isDesk) {
+          return builder(context, size, null);
+        }
         route._pictureHeight = size.height;
         return AnimatedBuilder(
           animation: route.animation!,

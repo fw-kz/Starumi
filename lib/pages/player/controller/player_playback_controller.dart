@@ -104,6 +104,7 @@ abstract class _PlayerPlaybackController with Store {
   Size _upscaledFrom = Size.zero;
   bool _redrawn = false;
   Timer? _drawTimer;
+  Timer? _paceTimer;
   Timer? _pictureTimer;
   StreamSubscription<VideoParams>? _videoParams;
 
@@ -471,7 +472,15 @@ abstract class _PlayerPlaybackController with Store {
     });
   }
 
+  /// This computer couldn't keep up with drawing in 4K.
+  bool _tooSlowFor4K = false;
+
+  bool _in4K(SuperResolutionMode mode) =>
+      mode == SuperResolutionMode.ultra && !_tooSlowFor4K;
+
   Future<void> setShader(SuperResolutionMode mode, {Player? player}) async {
+    // Chosen by hand, so it may try again. The next episode doesn't.
+    if (player == null) _tooSlowFor4K = false;
     final currentPlayer = player ?? mediaPlayer;
     if (currentPlayer == null) return;
     try {
@@ -500,9 +509,67 @@ abstract class _PlayerPlaybackController with Store {
         ]);
       }
       superResolutionMode = mode;
+      _watchPace(mode);
     } catch (e) {
       KazumiLogger().w('PlayerController: failed to set shader', error: e);
     }
+  }
+
+  /// Goes down a level when the graphics card can't keep up with the strongest,
+  /// so that the video stays smooth.
+  void _watchPace(SuperResolutionMode mode) {
+    _paceTimer?.cancel();
+    _paceTimer = null;
+    if (mode != SuperResolutionMode.ultra) return;
+    const pause = Duration(seconds: 4);
+    int? before;
+    var slow = 0;
+    _paceTimer = Timer.periodic(pause, (timer) async {
+      final player = mediaPlayer;
+      if (player == null || superResolutionMode != mode) {
+        timer.cancel();
+        return;
+      }
+      // The first frames take long, as the steps have to be prepared.
+      if (!playing || isBuffering || _upscaled == null) {
+        before = null;
+        return;
+      }
+      int dropped;
+      try {
+        dropped = int.parse(await (player.platform as NativePlayer)
+            .getProperty('frame-drop-count'));
+      } catch (_) {
+        return;
+      }
+      if (!isCurrentPlayer(player) || !timer.isActive) return;
+      final last = before;
+      before = dropped;
+      if (last == null) return;
+      // One in ten of a usual video.
+      slow = dropped - last > pause.inSeconds * 2.4 * playerSpeed ? slow + 1 : 0;
+      if (slow < 2) return;
+      if (!_tooSlowFor4K) {
+        _tooSlowFor4K = true;
+        slow = 0;
+        before = null;
+        final from = _upscaled;
+        _drawAsShownAfter(Duration.zero);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        // A screen in 4K leaves nothing to save.
+        if (_upscaled != from) {
+          KazumiDialog.showToast(
+              message:
+                  '4K is too much for this computer, so Ultra now draws at the size of your screen');
+          return;
+        }
+      }
+      if (!timer.isActive) return;
+      timer.cancel();
+      await setShader(SuperResolutionMode.quality);
+      KazumiDialog.showToast(
+          message: 'Ultra is too much for this computer, so upscaling is now on Quality');
+    });
   }
 
   /// The size each frame is drawn at, as the player reports it.
@@ -562,7 +629,12 @@ abstract class _PlayerPlaybackController with Store {
     // Without hardware decoding the frames never reach the graphics chip, and
     // the shaders don't run.
     final size = hAenable && mode.isOn
-        ? upscaledSize(video: video, shown: _shown, fit: _shownFit)
+        ? upscaledSize(
+            video: video,
+            shown: _shown,
+            fit: _shownFit,
+            in4K: _in4K(mode),
+          )
         : null;
     if (size == _upscaled && (size == null || video == _upscaledFrom)) {
       return;
@@ -605,9 +677,12 @@ abstract class _PlayerPlaybackController with Store {
         video: video,
         shown: Size(screen.longestSide, screen.shortestSide),
         fit: _shownFit,
+        in4K: _in4K(superResolutionMode),
       );
       return fullScreen == null
-          ? 'This video is already as sharp as your screen'
+          ? superResolutionMode.offersMore
+              ? 'This video already has as many pixels as your screen. Ultra draws it in 4K'
+              : 'This video already has as many pixels as your screen'
           : 'Upscaling starts when you go full screen';
     }
     // The player reports the new size with the next frame it draws.
@@ -615,11 +690,13 @@ abstract class _PlayerPlaybackController with Store {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     return drawnSize == wanted
-        ? 'Upscaled from ${pixels(video)} to ${pixels(wanted)}'
+        ? 'Upscaled from ${pixels(video)} to ${is4K(wanted) ? '4K, ' : ''}${pixels(wanted)}'
         : null;
   }
 
   void _forgetDrawnSize() {
+    _paceTimer?.cancel();
+    _paceTimer = null;
     _drawTimer?.cancel();
     _drawTimer = null;
     unawaited(_videoParams?.cancel());

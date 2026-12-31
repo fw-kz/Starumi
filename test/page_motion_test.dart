@@ -5,6 +5,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
+import 'package:kazumi/utils/platform.dart';
 
 const _screen = Size(400, 800);
 const _cardKey = ValueKey('card');
@@ -184,11 +185,44 @@ class _Show extends StatelessWidget {
       );
 }
 
+const _posterKey = ValueKey('poster');
+
+/// A show on a computer, with its poster at the right.
+class _Wide extends StatelessWidget {
+  const _Wide();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Stack(
+          children: [
+            const Positioned(
+              left: 200,
+              top: 100,
+              width: 160,
+              height: 240,
+              child: ZoomTarget(
+                radius: 16,
+                child: ColoredBox(key: _posterKey, color: Colors.blue),
+              ),
+            ),
+            Arrive(
+              step: 1,
+              child: TextButton(
+                onPressed: () => context.maybePop(),
+                child: const Text('back'),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
 final _module = createModule(
   register: (c) => c
     ..route('/',
         transition: PageMotion.fade, child: (_, _) => const _Home())
-    ..route('/show', child: (_, _) => const _Show())
+    ..route('/show',
+        child: (_, _) => isDesktop ? const _Wide() : const _Show())
     ..route('/story', child: (_, _) => const _Story())
     ..route('/tabs', child: (_, _) => const _Tabs())
     ..route('/notes',
@@ -241,6 +275,81 @@ double _opacityOf(WidgetTester tester, Finder finder) => tester
 
 void main() {
   const place = Rect.fromLTWH(40, 300, 100, 150);
+
+  group('on a computer', () {
+    setUp(() => isDesktop = true);
+    tearDown(() => isDesktop = false);
+
+    // The picture on its way is the last one drawn.
+    Rect flying(WidgetTester tester) => tester.getRect(find
+        .ancestor(of: find.text('face').last, matching: find.byType(FittedBox))
+        .last);
+
+    testWidgets('the picture of the card flies to its place and back',
+        (tester) async {
+      await _start(tester);
+      await tester.tap(find.byKey(_cardKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 8));
+      expect(flying(tester).left, closeTo(place.left, 12));
+      expect(flying(tester).width, closeTo(place.width, 8));
+      await tester.pump(const Duration(milliseconds: 100));
+      final between = flying(tester);
+      expect(between.left, inExclusiveRange(60, 220));
+      // It keeps its shape all the way.
+      expect(between.width / between.height, closeTo(100 / 150, 0.01));
+      expect(_opacityOf(tester, find.byKey(_cardKey)), 0);
+      expect(tester.widget<Opacity>(find
+          .ancestor(of: find.byKey(_posterKey), matching: find.byType(Opacity))
+          .first).opacity, 0);
+
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(_posterKey)),
+          const Rect.fromLTWH(200, 100, 160, 240));
+      expect(tester.widget<Opacity>(find
+          .ancestor(of: find.byKey(_posterKey), matching: find.byType(Opacity))
+          .first).opacity, 1);
+
+      await tester.tap(find.text('back'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(flying(tester).left, inExclusiveRange(40, 200));
+      await tester.pump(const Duration(milliseconds: 210));
+      expect(flying(tester).left, closeTo(place.left, 8));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_posterKey), findsNothing);
+      expect(_opacityOf(tester, find.byKey(_cardKey)), 1);
+      expect(tester.getRect(find.byKey(_cardKey)), place);
+    });
+
+    testWidgets('closing while it still opens doesn\'t jump', (tester) async {
+      await _start(tester);
+      await tester.tap(find.byKey(_cardKey));
+      await tester.pump();
+      for (var i = 0; i < 9; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final before = flying(tester);
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 8));
+      expect((flying(tester).center - before.center).distance, lessThan(24));
+      await tester.pumpAndSettle();
+      expect(_opacityOf(tester, find.byKey(_cardKey)), 1);
+    });
+
+    testWidgets('nothing flies with Reduce Motion', (tester) async {
+      await _start(tester, still: true);
+      await tester.tap(find.byKey(_cardKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(FittedBox), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byKey(_posterKey), findsOneWidget);
+    });
+  });
 
   testWidgets('a page grows out of the card and shrinks back into it',
       (tester) async {

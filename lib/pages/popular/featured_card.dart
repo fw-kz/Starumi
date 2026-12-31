@@ -44,6 +44,9 @@ class _FeaturedCardState extends State<FeaturedCard> {
   int _index = 0;
   bool _menuOpen = false;
 
+  /// The mouse is on the card, which holds still then.
+  bool _isOver = false;
+
   @override
   void initState() {
     super.initState();
@@ -91,6 +94,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
     _pause();
     if (!mounted) return;
     if (_menuOpen ||
+        _isOver ||
         MediaQuery.disableAnimationsOf(context) ||
         RouteVisibility.isHiddenOf(context)) {
       return;
@@ -99,7 +103,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
       if (!_pages.hasClients) return;
       _pages.animateToPage(
         (_index + 1) % _items.length,
-        duration: const Duration(milliseconds: 500),
+        duration: Duration(milliseconds: isDesktop ? 900 : 500),
         curve: Curves.easeInOutCubic,
       );
     });
@@ -125,11 +129,30 @@ class _FeaturedCardState extends State<FeaturedCard> {
             _card(_FeaturedShow(item: _items[_index], still: true)),
         // Holds still under a finger and while the library menu is open.
         child: _card(
-          Listener(
+          MouseRegion(
+            opaque: false,
+            onEnter: (_) {
+              _isOver = true;
+              _pause();
+            },
+            onExit: (_) {
+              _isOver = false;
+              _restart();
+            },
+            child: Listener(
             onPointerDown: (_) => _pause(),
             onPointerUp: (_) => _restart(),
             onPointerCancel: (_) => _restart(),
-            child: PageView.builder(
+            // While the shows slide they don't take clicks, so the card does.
+            child: GestureDetector(
+              onTap: !isDesktop
+                  ? null
+                  : () {
+                      final item = _items[_index];
+                      _open(() =>
+                          context.pushNamed('/info/', arguments: item));
+                    },
+              child: PageView.builder(
               controller: _pages,
               itemCount: _items.length,
               onPageChanged: (index) {
@@ -139,7 +162,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
               },
               itemBuilder: (context, index) {
                 final item = _items[index];
-                return _FeaturedShow(
+                final show = _FeaturedShow(
                   item: item,
                   still: RouteVisibility.isCoveredOf(context),
                   onOpen: () => _open(() =>
@@ -150,8 +173,29 @@ class _FeaturedCardState extends State<FeaturedCard> {
                     _restart();
                   },
                 );
+                if (!isDesktop) return show;
+                // One picture slides over the other, which moves more slowly.
+                return ClipRect(
+                  child: AnimatedBuilder(
+                    animation: _pages,
+                    child: show,
+                    builder: (context, child) {
+                      final at = _pages.hasClients &&
+                              _pages.position.hasContentDimensions
+                          ? _pages.page!
+                          : index.toDouble();
+                      final off = (at - index).clamp(-1.0, 1.0);
+                      return FractionalTranslation(
+                        translation: Offset(off * 0.4, 0),
+                        child: child,
+                      );
+                    },
+                  ),
+                );
               },
             ),
+            ),
+          ),
           ),
         ),
       );

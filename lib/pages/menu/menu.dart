@@ -5,6 +5,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/hover.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
@@ -211,7 +212,7 @@ class _KeptTab extends StatelessWidget {
               child: RouteVisibility(
                 isCovered: covered && shown,
                 isAside: !shown,
-                child: child,
+                child: ShownFade(isShown: shown, child: child),
               ),
             ),
           ),

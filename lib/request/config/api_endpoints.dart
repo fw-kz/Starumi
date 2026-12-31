@@ -12,16 +12,8 @@ class ApiEndpoints {
   /// 图标作者
   static const String iconUrl = "https://www.pixiv.net/users/66219277";
 
-  /// 在线升级
-  static const String latestApp =
-      'https://api.github.com/repos/Predidit/Kazumi/releases/latest';
-
   /// Bangumi 镜像测试后端
   static const String bangumiMirrorDomain = 'https://api.kazumi.fyi';
-
-  /// Kazumi 镜像后端应用更新
-  static const String latestAppMirror =
-      '$bangumiMirrorDomain/kazumi/v1/app/latest';
 
   /// Bangumi 官网
   static const String bangumiIndex = 'https://bangumi.tv/';

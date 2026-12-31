@@ -48,5 +48,21 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignore
 Name: "{autoprograms}\Starumi"; Filename: "{app}\Starumi.exe"
 Name: "{autodesktop}\Starumi"; Filename: "{app}\Starumi.exe"; Tasks: desktopicon
 
+[Registry]
+; The app sets this itself when it is to open with Windows.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Starumi"; Flags: uninsdeletevalue dontcreatekey
+
 [Run]
 Filename: "{app}\Starumi.exe"; Description: "{cm:LaunchProgram,Starumi}"; Flags: nowait postinstall skipifsilent
+; An update that the app has started itself, see lib/services/app_updater.dart.
+Filename: "{app}\Starumi.exe"; Flags: nowait; Check: OpenAfterwards
+
+[UninstallRun]
+; It may be waiting beside the clock.
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Starumi.exe"; Flags: runhidden; RunOnceId: "Close"
+
+[Code]
+function OpenAfterwards: Boolean;
+begin
+  Result := ExpandConstant('{param:OPENAFTER|0}') = '1';
+end;

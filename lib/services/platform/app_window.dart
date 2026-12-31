@@ -24,7 +24,13 @@ class AppWindow with WindowListener {
 
   final fullscreen = ValueNotifier(false);
   final maximised = ValueNotifier(false);
+
+  /// Waits as an icon beside the clock.
+  final hidden = ValueNotifier(false);
   Timer? _remembering;
+
+  /// What Windows has no plugin for, see windows/runner/desktop_shell.cpp.
+  static const _shell = MethodChannel('starumi/desktop');
 
   /// Before the first frame, so that the window opens as it was left.
   static Future<void> prepare() async {
@@ -36,6 +42,14 @@ class AppWindow with WindowListener {
   Future<void> _prepare() async {
     try {
       await windowManager.ensureInitialized();
+      final startMaximised = GStorage.getSetting(SettingsKeys.windowMaximised);
+      if (Platform.isWindows) {
+        _shell.setMethodCallHandler(_onShell);
+        hidden.value = await _shell.invokeMethod<bool>(
+                'waits', {'maximised': startMaximised}) ??
+            false;
+        await _applyCloseToTray();
+      }
       final stored = GStorage.getSetting(SettingsKeys.windowSize).split('x');
       final width = double.tryParse(stored.first);
       final height = double.tryParse(stored.last);
@@ -60,7 +74,9 @@ class AppWindow with WindowListener {
         ),
       );
       windowManager.addListener(this);
-      if (GStorage.getSetting(SettingsKeys.windowMaximised)) {
+      // Someone opens it from there, and it gets its size then.
+      if (hidden.value) return;
+      if (startMaximised) {
         await windowManager.maximize();
         maximised.value = true;
       }
@@ -99,11 +115,67 @@ class AppWindow with WindowListener {
     }
   }
 
+  Future<void> _onShell(MethodCall call) async {
+    switch (call.method) {
+      case 'hidden':
+        hidden.value = true;
+      case 'shown':
+        hidden.value = false;
+    }
+  }
+
   Future<void> setFullscreen(bool value) async {
     if (fullscreen.value == value) return;
     fullscreen.value = value;
-    await windowManager.setFullScreen(value);
+    if (!Platform.isWindows) return windowManager.setFullScreen(value);
+    // The one of window_manager leaves the title bar of Windows on top of a
+    // window that was maximised.
+    await _shell.invokeMethod<void>('setFullscreen', {'on': value});
+    if (!value) maximised.value = await windowManager.isMaximized();
   }
+
+  /// Done at once, unless the app waits beside the clock.
+  Future<void> whenShown() {
+    if (!hidden.value) return Future.value();
+    final shown = Completer<void>();
+    void look() {
+      if (hidden.value || shown.isCompleted) return;
+      hidden.removeListener(look);
+      shown.complete();
+    }
+
+    hidden.addListener(look);
+    return shown.future;
+  }
+
+  Future<void> _applyCloseToTray() => _shell.invokeMethod<void>(
+      'setCloseToTray', {'on': GStorage.getSetting(SettingsKeys.closeToTray)});
+
+  /// Whether closing the window leaves the app running beside the clock.
+  Future<void> setCloseToTray(bool value) async {
+    await GStorage.putSetting(SettingsKeys.closeToTray, value);
+    await _applyCloseToTray();
+  }
+
+  /// Whether the app opens with Windows, and then waits beside the clock. Only
+  /// Windows knows, as people can also change it there.
+  Future<({bool on, bool inBackground})> openedAtLaunch() async {
+    final answer =
+        await _shell.invokeMapMethod<String, bool>('openedAtLaunch');
+    return (
+      on: answer?['on'] ?? false,
+      inBackground: answer?['inBackground'] ?? false,
+    );
+  }
+
+  /// False when Windows doesn't allow it.
+  Future<bool> setOpenedAtLaunch(bool on, {required bool inBackground}) async =>
+      await _shell.invokeMethod<bool>(
+          'setOpenedAtLaunch', {'on': on, 'inBackground': inBackground}) ??
+      false;
+
+  /// Ends the app, even when closing it would only hide it.
+  Future<void> quit() => _shell.invokeMethod<void>('quit');
 
   Future<void> minimise() => windowManager.minimize();
 
@@ -119,16 +191,22 @@ class AppWindow with WindowListener {
   void onWindowUnmaximize() => _maximised(false);
 
   void _maximised(bool value) {
+    // A window that fills the screen is neither, and goes back to what it was.
+    if (fullscreen.value) return;
     maximised.value = value;
     unawaited(GStorage.putSetting(SettingsKeys.windowMaximised, value));
   }
 
-  // Windows can also do these by itself.
+  // The desktop can also do these by itself, though Windows doesn't.
   @override
-  void onWindowEnterFullScreen() => fullscreen.value = true;
+  void onWindowEnterFullScreen() {
+    if (!Platform.isWindows) fullscreen.value = true;
+  }
 
   @override
-  void onWindowLeaveFullScreen() => fullscreen.value = false;
+  void onWindowLeaveFullScreen() {
+    if (!Platform.isWindows) fullscreen.value = false;
+  }
 
   @override
   void onWindowResize() {

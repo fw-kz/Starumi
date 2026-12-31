@@ -100,31 +100,42 @@ String chosenDecoder() {
 /// The models that double the picture skip a video that is nearly large enough
 /// already, such as one in 1080p.
 const List<String> mpvShadersSharpen = [
-  'Starumi_Clean.glsl',
-  'Anime4K_Clamp_Highlights.glsl',
+  ..._mpvShadersBefore,
   'Anime4K_Restore_CNN_S.glsl',
   'Starumi_Outlines.glsl',
 ];
 
 const List<String> mpvShadersEfficient = [
-  'Starumi_Clean.glsl',
-  'Anime4K_Clamp_Highlights.glsl',
-  'Anime4K_Restore_CNN_M.glsl',
-  'Anime4K_Upscale_CNN_x2_M.glsl',
+  ..._mpvShadersBefore,
+  'Anime4K_Restore_CNN_S.glsl',
+  'Anime4K_Upscale_CNN_x2_L.glsl',
   'Starumi_Outlines.glsl',
 ];
 
 const List<String> mpvShadersQuality = [
+  ..._mpvShadersBefore,
+  'Anime4K_Restore_CNN_L.glsl',
+  'Anime4K_Upscale_CNN_x2_VL.glsl',
+  'Starumi_Finish.glsl',
+];
+
+/// Only for computers.
+const List<String> mpvShadersUltra = [
+  ..._mpvShadersBefore,
+  // One of each two runs, by the size of the video.
+  'Anime4K_Restore_CNN_L_Small.glsl',
+  'Anime4K_Restore_CNN_VL_Large.glsl',
+  'Anime4K_Upscale_GAN_x3_VL.glsl',
+  'Anime4K_Upscale_CNN_x2_VL_Large.glsl',
+  'Starumi_Finish_Ultra.glsl',
+];
+
+/// Cleans the picture, and finds out where the models after it have something
+/// to do. They leave out the rest.
+const List<String> _mpvShadersBefore = [
   'Starumi_Clean.glsl',
   'Anime4K_Clamp_Highlights.glsl',
-  // Lets the two large models after it leave out flat colour.
   'Starumi_Edges.glsl',
-  // One of these two runs. A video in 1080p has few pixels left to win, and takes
-  // the one that is half the work. The conditions are in the files.
-  'Anime4K_Restore_CNN_L.glsl',
-  'Anime4K_Restore_CNN_VL.glsl',
-  'Anime4K_Upscale_CNN_x2_L.glsl',
-  'Starumi_Finish.glsl',
 ];
 
 /// 可选播放倍速

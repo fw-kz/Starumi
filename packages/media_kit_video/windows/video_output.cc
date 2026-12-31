@@ -186,7 +186,10 @@ void VideoOutput::Render() {
         d3d11_renderer_->ProducerCommit();
         // The first frame of a size takes longer, and nothing else may follow
         // it, as the video can be paused.
-        d3d11_renderer_->ProducerSettle(is_new_texture_ ? 2000 : 250);
+        const bool settled =
+            d3d11_renderer_->ProducerSettle(is_new_texture_ ? 8000 : 250);
+        // A graphics card that is slower than that would show black.
+        if (is_new_texture_ && !settled) return;
       }
     }
     // S/W

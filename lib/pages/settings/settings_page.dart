@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
@@ -32,21 +33,21 @@ class _SettingsGroup {
   final List<_SettingsCategory> categories;
 }
 
-const List<_SettingsGroup> _settingsGroups = [
+final List<_SettingsGroup> _settingsGroups = [
   _SettingsGroup(
     title: 'Player',
     categories: [
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Playback',
         icon: SF.playCircle,
         path: '/settings/player',
       ),
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Modules',
         icon: SF.modules,
         path: '/settings/modules',
       ),
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Downloads',
         icon: SF.downloads,
         path: '/settings/download-settings',
@@ -56,22 +57,28 @@ const List<_SettingsGroup> _settingsGroups = [
   _SettingsGroup(
     title: 'App',
     categories: [
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Appearance',
         icon: SF.palette,
         path: '/settings/theme',
       ),
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Interface',
         icon: SF.grid,
         path: '/settings/interface',
       ),
-      _SettingsCategory(
+      if (isDesktop)
+        const _SettingsCategory(
+          label: 'Desktop',
+          icon: SF.devices,
+          path: '/settings/desktop',
+        ),
+      const _SettingsCategory(
         label: 'Sync',
         icon: SF.cloud,
         path: '/settings/sync',
       ),
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Network',
         icon: SF.network,
         path: '/settings/proxy',
@@ -81,12 +88,12 @@ const List<_SettingsGroup> _settingsGroups = [
   _SettingsGroup(
     title: 'Other',
     categories: [
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'Storage and logs',
         icon: SF.storage,
         path: '/settings/storage',
       ),
-      _SettingsCategory(
+      const _SettingsCategory(
         label: 'About',
         icon: SF.info,
         path: '/settings/about',

@@ -55,6 +55,7 @@ class _MyPageState extends State<MyPage> {
         MyDestination.theme => '/settings/theme',
         MyDestination.player => '/settings/player',
         MyDestination.modules => '/settings/modules/',
+        MyDestination.desktop => '/settings/desktop',
         MyDestination.history => '/settings/history/',
         MyDestination.videos => '/settings/videos/',
         MyDestination.sync => '/settings/sync',

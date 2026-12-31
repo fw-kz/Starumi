@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/hover.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/star_logo.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/navigation.dart';
@@ -124,25 +126,39 @@ class _DesktopFrameState extends State<DesktopFrame> {
               child: ClipRect(child: widget.child),
             ),
           ),
-          if (hasSide) ...[
-            Positioned(
-              left: DesktopFrame._sideInset,
-              width: _Sidebar.width,
-              top: 14,
-              child: const Center(child: _Brand()),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: DesktopFrame._sideInset + _Sidebar.width,
+            // The names of the buttons are beside it.
+            child: _SideIn(
+              child: !hasSide
+                  ? null
+                  : Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: DesktopFrame._sideInset,
+                          width: _Sidebar.width,
+                          top: 14,
+                          child: const Center(child: _Brand()),
+                        ),
+                        Positioned(
+                          left: DesktopFrame._sideInset,
+                          top: bar,
+                          bottom: 0,
+                          child: const Center(
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: _Sidebar(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
-            Positioned(
-              left: DesktopFrame._sideInset,
-              top: bar,
-              bottom: 0,
-              child: const Center(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: _Sidebar(),
-                ),
-              ),
-            ),
-          ],
+          ),
           if (!fullscreen)
             Positioned(
               left: 0,
@@ -168,26 +184,74 @@ class Immersive extends StatefulWidget {
 }
 
 class _ImmersiveState extends State<Immersive> {
+  Animation<double>? _coming;
+  bool _isTold = false;
+
   @override
-  void initState() {
-    super.initState();
-    _tell(true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final coming = ModalRoute.of(context)?.animation;
+    if (_coming == null && coming == null) return _tell(true);
+    if (coming == _coming) return;
+    _coming?.removeListener(_follow);
+    _coming = coming?..addListener(_follow);
+    _follow();
+  }
+
+  /// The frame changes while this page hides the one below, which would be seen
+  /// moving aside otherwise.
+  void _follow() {
+    final coming = _coming!;
+    _tell(coming.value > 0.4 && coming.status != AnimationStatus.reverse);
   }
 
   @override
   void dispose() {
+    _coming?.removeListener(_follow);
     _tell(false);
     super.dispose();
   }
 
   // The frame is above this page, and can't change while that is built.
   void _tell(bool wanted) {
-    if (!isDesktop) return;
+    if (!isDesktop || wanted == _isTold) return;
+    _isTold = wanted;
     scheduleMicrotask(() => DesktopFrame._want(this, wanted));
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Lets the sidebar slide in from the edge, and out again. What is out isn't
+/// there, since its glass would be work for nothing beside a video.
+class _SideIn extends StatelessWidget {
+  const _SideIn({required this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 320),
+    switchInCurve: DeskMotion.glide,
+    switchOutCurve: Curves.easeIn,
+    layoutBuilder: (current, previous) => Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [...previous, ?current],
+    ),
+    transitionBuilder: (child, way) => AnimatedBuilder(
+      animation: way,
+      child: child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(-90 * (1 - way.value), 0),
+        child: child,
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// Moves the window, and has the three buttons of Windows.
@@ -515,7 +579,18 @@ class _SidebarState extends State<_Sidebar> {
               left: _Sidebar.width + 10,
               top: topOf(over),
               height: _button,
-              child: Center(child: _Name(entries[over].label)),
+              child: Center(
+                child: TweenAnimationBuilder(
+                  tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 200),
+                  curve: DeskMotion.glide,
+                  builder: (_, way, child) => Transform.translate(
+                    offset: Offset(-10 * (1 - way), 0),
+                    child: Opacity(opacity: way.clamp(0, 1), child: child),
+                  ),
+                  child: _Name(entries[over].label),
+                ),
+              ),
             ),
         ],
       ),
@@ -686,12 +761,21 @@ class _SideButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
         child: Center(
-          child: SFIcon(
-            icon,
-            size: 22,
-            color: isSelected
-                ? chosenAccent() ?? Colors.white
-                : Colors.white.withValues(alpha: isOver ? 0.95 : 0.62),
+          child: AnimatedScale(
+            scale: isOver && !MediaQuery.disableAnimationsOf(context)
+                ? 1.16
+                : 1,
+            duration: const Duration(milliseconds: 260),
+            curve: DeskMotion.glide,
+            child: TweenAnimationBuilder(
+              tween: ColorTween(
+                end: isSelected
+                    ? chosenAccent() ?? Colors.white
+                    : Colors.white.withValues(alpha: isOver ? 0.95 : 0.62),
+              ),
+              duration: const Duration(milliseconds: 220),
+              builder: (_, color, _) => SFIcon(icon, size: 22, color: color),
+            ),
           ),
         ),
       ),
@@ -743,16 +827,16 @@ class _SideArrowsState extends State<_SideArrows> {
       unawaited(
         pages.animateToPage(
           (pages.page! + way).round(),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeInOutCubic,
+          duration: const Duration(milliseconds: 700),
+          curve: DeskMotion.settle,
         ),
       );
     } else {
       unawaited(
         position.animateTo(
           to,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 650),
+          curve: DeskMotion.settle,
         ),
       );
     }
@@ -764,10 +848,15 @@ class _SideArrowsState extends State<_SideArrows> {
     onExit: (_) => setState(() => _isOver = false),
     child: Stack(
       fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
       children: [
         widget.child,
-        if (_isOver)
-          Positioned.fill(
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !_isOver,
+            child: AnimatedOpacity(
+            opacity: _isOver ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
             child: ListenableBuilder(
               listenable: widget.controller,
               builder: (context, _) {
@@ -814,7 +903,9 @@ class _SideArrowsState extends State<_SideArrows> {
                 );
               },
             ),
+            ),
           ),
+        ),
       ],
     ),
   );
@@ -843,7 +934,9 @@ class _Arrow extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: onPressed,
-          child: Container(
+          child: HoverGrow(
+            scale: 1.1,
+            child: Container(
             width: size,
             height: size,
             alignment: Alignment.center,
@@ -853,6 +946,7 @@ class _Arrow extends StatelessWidget {
               boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12)],
             ),
             child: SFIcon(icon, size: size * 0.45, color: Colors.white),
+          ),
           ),
         ),
       ),

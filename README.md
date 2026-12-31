@@ -8,7 +8,7 @@ An app for iPhone and Windows for browsing anime, keeping track of what you watc
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
 ![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
-![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-0e3a44)
+![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 [![Join the Discord](https://img.shields.io/badge/Discord-join-0e3a44?logo=discord&logoColor=white)](https://discord.gg/FgkKSFG7dV)
 
@@ -54,14 +54,15 @@ Both halves come from the same compressed 480p frame. The right one went through
 | Level | What it does |
 | --- | --- |
 | **Sharpen** | Crisper outlines |
-| **Efficient** | Anime4K, for a sharper and larger picture |
+| **Efficient** | Anime4K, for a sharper and larger picture. It only works where there are lines, so it is easy on the battery |
 | **Quality** | A larger Anime4K model, and a finish that smooths surfaces and draws lines razor sharp |
+| **Ultra** | On Windows only: draws every video in 4K (3840 × 2160) in full screen, with the largest models. A smaller monitor shows that as smoother and finer lines. It needs a strong graphics card, and steps down when the video would stutter |
 
-### 19 colour looks, or your own
+### 24 colour looks, or your own
 
-<img src="docs/site/readme-looks.webp" alt="One scene in eight looks: original, Vivid, Sunset, Dark, Neon, Pastel, Retro, and Black and white">
+<img src="docs/site/readme-looks.webp" alt="One scene in eight looks: original, Starlit, Solstice, Comet, Supernova, Moondust, Eclipse and Neon">
 
-Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one.
+Starlit and the five after it have the soft skin, deep blacks and teal skies that anime edits are known for. Set how strong a look is, then change the light, single colours, curves, glow and grain. Save the result for every show, or just for one.
 
 ### And around it
 
@@ -86,7 +87,13 @@ To add the source by hand, use `https://fw-kz.github.io/Starumi/altstore.json`. 
 2. Windows may say that it protected your PC, because the installer isn't signed. Choose **More info**, then **Run anyway**.
 3. Open a show and press **Play**. Starumi asks where its video is.
 
-**Starumi-Windows.zip** is the same without an installer: unzip it anywhere and open `Starumi.exe`.
+From 1.5.1 on, Starumi looks for a new version when it opens, and installs it when you choose **Update**. **Settings → Desktop** has a switch for that, and for these three, which are off at first:
+
+- **Open at launch** opens Starumi when Windows starts.
+- **Open in background** makes it wait as an icon beside the clock then.
+- **Close to tray** keeps it running there when you close the window. Right-click the icon to quit.
+
+**Starumi-Windows.zip** is the same without an installer, and without updating itself: unzip it anywhere and open `Starumi.exe`.
 
 ### From an older version
 
@@ -120,6 +127,8 @@ Only add videos you have the right to watch.
 | Esc | Back |
 
 Ctrl+F opens the search from anywhere else. Upscaling runs on the graphics card, so Quality needs one from the last few years. AirPlay and alerts for new episodes are only on the iPhone.
+
+**Known problem in 1.5.1:** the back button at the top of the player can freeze it in full screen. Press F to leave full screen first, then go back. The next version will fix this.
 
 ## Limits on iPhone
 
@@ -180,13 +189,13 @@ Where an opening and an ending are comes from the chapters of the video. Without
 - A tab bar that splits into two glass circles while scrolling, SF Symbols and an accent colour of your choice
 - Library and Search in the style of Apple's own apps, and pages that grow out of their poster and can be pulled back down
 - A new player with panes for upscaling, colour, speed, sound and subtitles, episodes and options
-- Colour correction with 19 looks for anime, light and colour controls, single colours, curves and effects, and looks of your own
+- Colour correction with 24 looks for anime, light and colour controls, single colours, curves and effects, and looks of your own
 - A button that skips openings and endings, or does it by itself
 - Upscaling that first cleans up compressed video, draws it at the size of the screen and sharpens the outlines
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
 - Your own videos, and modules in the format of Sora, in place of Kazumi's rules and their web views
-- No schedule, live comments, app updater, Bangumi sync or Bangumi discussions
+- No schedule, live comments, app updater on the iPhone, Bangumi sync or Bangumi discussions
 - Watch Together chat has its own message box, and messages show over the video
 - iPhone only: other devices' code, packages, settings and player controls removed
 - Needs iOS 15 or later.
@@ -195,6 +204,6 @@ Where an opening and an ending are comes from the chapters of the video. Without
 
 ## Credits and licence
 
-Starumi is made by [fw-kz](https://github.com/fw-kz). It is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out. It is not affiliated with Kazumi. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
+Starumi is made by [fw-kz](https://github.com/fw-kz). It is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone and Windows: the Android, macOS and Linux code from Kazumi has been taken out. It is not affiliated with Kazumi. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
 
 Starumi is released under the GPL-3.0 (see [LICENSE](LICENSE)), so if you share the app you must share its source code too.

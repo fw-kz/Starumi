@@ -22,8 +22,8 @@ move 640 480
 shot playing
 click 964 768
 shot upscaling
-click 1048 806
-wait 5
+click 1048 760
+wait 6
 shot quality
 key esc
 wait 1
@@ -49,9 +49,25 @@ shot fullscreen
 move 500 400
 move 540 420
 shot fullscreen controls
+tell full screen
 key f
 wait 2
 shot window again
+tell window again
+double 700 12
+wait 3
+tell maximised
+key f
+wait 3
+shot fullscreen from maximised
+tell full screen from maximised
+key f
+wait 3
+shot maximised again
+tell maximised again
+double 672 -135
+wait 3
+tell small again
 key s
 wait 2
 shot screenshot

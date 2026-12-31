@@ -3,10 +3,16 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart' show rootBundle, AssetManifest;
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 class ShaderAssetService {
+  static final _forComputers = {
+    ...mpvShadersUltra,
+  }.difference({...mpvShadersQuality});
+
   late Directory shadersDirectory;
 
   Future<void> copyShadersToExternalDirectory() async {
@@ -22,7 +28,9 @@ class ShaderAssetService {
     }
 
     final shaderFiles = assets.where((String asset) =>
-        asset.startsWith('assets/shaders/') && asset.endsWith('.glsl'));
+        asset.startsWith('assets/shaders/') &&
+        asset.endsWith('.glsl') &&
+        (isDesktop || !_forComputers.contains(asset.split('/').last)));
 
     int copiedFilesCount = 0;
 

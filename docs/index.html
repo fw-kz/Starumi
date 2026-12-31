@@ -226,7 +226,7 @@ footer p+p{margin-top:12px}
   <div>
     <h2>Old episodes look new again</h2>
     <p class="lead">Anime4K redraws the lines while you watch. Starumi cleans up compression before that and finishes the picture at the exact size of your screen.</p>
-    <ul class="levels"><li><b>Sharpen</b><span>Crisper outlines</span></li><li><b>Efficient</b><span>Sharper and larger</span></li><li><b>Quality</b><span>Smooth and razor sharp</span></li></ul>
+    <ul class="levels"><li><b>Sharpen</b><span>Crisper outlines</span></li><li><b>Efficient</b><span>Sharper and larger</span></li><li><b>Quality</b><span>Smooth and razor sharp</span></li><li><b>Ultra</b><span>In 4K, for a strong PC</span></li></ul>
   </div>
   <div>
     <div class="compare" id="compare"><img src="site/upscale-before.webp" width="1600" height="900" loading="lazy" alt="A frame of a small, compressed video: soft lines and smudged colours"><img src="site/upscale-after.webp" width="1600" height="900" loading="lazy" alt="The same frame with Quality: clean colours and sharp lines"><i></i><b class="l">480p video</b><b class="r">Quality</b><input id="slide" type="range" min="0" max="100" value="50" aria-label="Compare before and after"></div>
@@ -235,7 +235,7 @@ footer p+p{margin-top:12px}
 </div></section>
 
 <section class="band looks" id="colour"><div class="in">
-  <h2>19 looks, or one of your own</h2>
+  <h2>24 looks, or one of your own</h2>
   <p class="lead">Pick a look and set its strength. Then change the light, single colours, curves, glow and grain, and save the result for every show or just one.</p>
   <div class="frame"><img id="look" src="site/look-original.webp" width="1200" height="675" alt="A scene by the sea at night in the colours of the chosen look"></div>
   <div class="strip" id="strip" role="group" aria-label="Looks"></div>
@@ -253,13 +253,13 @@ footer p+p{margin-top:12px}
 
 <section class="band pc" id="windows"><div class="in">
   <h2>At home on your PC</h2>
-  <p class="lead">The Windows app isn't a phone in a window. Pages use the whole width, and a sidebar of glass floats over them.</p>
+  <p class="lead">The Windows app isn't a phone in a window. Pages use the whole width, and a sidebar of glass floats over them. It can open with Windows, wait beside the clock, and updates itself.</p>
   <div class="window"><img style="background-image:url(data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAADwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JYwCdABjqBu1Q4unWf+AAAP7sTeKvoMMeLJFF95vHZzJMfx8xV0mq6bmwAJ9dS5oHYyqZOgCJsZn3yvCeAe+TFegzgCZrMnkRxC1AAAA=)" src="site/app-win-show.webp" srcset="site/app-win-show-1200.webp 1200w, site/app-win-show.webp 2048w" sizes="(max-width:1140px) 92vw, 1080px" width="2048" height="1280" loading="lazy" alt="The page of a show on Windows, with a wide picture across the top, its poster and the list of episodes"></div>
   <div class="facts">
     <div><h3>Mouse and keyboard</h3><p>Click to pause, scroll for the volume, double click for full screen. Most of the rest has a key, too.</p></div>
     <div><h3>Your files stay put</h3><p>Videos play from the folders they are in. Starumi never copies, moves or deletes them.</p></div>
     <div><h3>Upscaled to your monitor</h3><p>The same levels as on the iPhone, drawn by your graphics card at the size of your window.</p></div>
-    <div><h3>Everything else, too</h3><p>All 19 looks, modules, subtitles and skipping work as they do on the iPhone.</p></div>
+    <div><h3>Everything else, too</h3><p>All 24 looks, modules, subtitles and skipping work as they do on the iPhone.</p></div>
   </div>
 </div></section>
 
@@ -582,7 +582,7 @@ footer p+p{margin-top:12px}
   const slide = document.getElementById('slide');
   slide.addEventListener('input', () => compare.style.setProperty('--at', slide.value + '%'));
 
-  const looks = [['original', 'Original'], ['natural', 'Natural'], ['clear', 'Crisp'], ['vivid', 'Vivid'], ['electric', 'Electric'], ['cartoon', 'Cartoon'], ['hdr', 'HDR'], ['dark', 'Dark'], ['night', 'Night'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['dream', 'Dream'], ['pastel', 'Pastel'], ['cinema', 'Cinema'], ['blockbuster', 'Orange and blue'], ['warm', 'Warm'], ['cool', 'Cool'], ['bright', 'Bright'], ['retro', 'Retro'], ['noir', 'Black and white']];
+  const looks = [['original', 'Original'], ['starlit', 'Starlit'], ['solstice', 'Solstice'], ['comet', 'Comet'], ['supernova', 'Supernova'], ['moondust', 'Moondust'], ['dark', 'Eclipse'], ['natural', 'Natural'], ['clear', 'Crisp'], ['vivid', 'Vivid'], ['electric', 'Electric'], ['cartoon', 'Cartoon'], ['hdr', 'HDR'], ['night', 'Night'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['dream', 'Dream'], ['pastel', 'Pastel'], ['cinema', 'Cinema'], ['blockbuster', 'Orange and blue'], ['warm', 'Warm'], ['cool', 'Cool'], ['bright', 'Bright'], ['retro', 'Retro'], ['noir', 'Black and white']];
   const strip = document.getElementById('strip');
   const big = document.getElementById('look');
   strip.innerHTML = looks.map(([id, name], i) => `<button type="button" data-look="${id}" aria-pressed="${!i}"><img src="site/look-${id}-small.webp" width="96" height="72" alt="">${name}</button>`).join('');

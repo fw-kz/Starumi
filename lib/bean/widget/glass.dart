@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:kazumi/bean/widget/hover.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/bean/widget/mouse_help.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
@@ -236,11 +237,15 @@ class _GlassPressState extends State<GlassPress> {
       onTapCancel: () => _set(false),
       onTapUp: (_) => _set(false),
       onTap: widget.onPressed,
-      child: AnimatedScale(
-        scale: _pressed && !MediaQuery.disableAnimationsOf(context) ? 1.1 : 1,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-        child: widget.child,
+      child: HoverGrow(
+        scale: 1.07,
+        child: AnimatedScale(
+          scale:
+              _pressed && !MediaQuery.disableAnimationsOf(context) ? 1.1 : 1,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutBack,
+          child: widget.child,
+        ),
       ),
     ),
     ),
@@ -263,7 +268,9 @@ class PlayPill extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
+  Widget build(BuildContext context) => HoverGrow(
+    scale: 1.04,
+    child: FilledButton.icon(
     onPressed: onPressed,
     style: FilledButton.styleFrom(
       backgroundColor: color,
@@ -275,6 +282,7 @@ class PlayPill extends StatelessWidget {
     ),
     icon: SFIcon(icon, size: 26),
     label: Text(label),
+  ),
   );
 }
 

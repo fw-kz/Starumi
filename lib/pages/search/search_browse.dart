@@ -222,7 +222,9 @@ class _GenreTileState extends State<_GenreTile> {
       label: widget.genre,
       excludeSemantics: true,
       onTap: widget.onPressed,
-      child: GestureDetector(
+      child: HoverGrow(
+        scale: 1.04,
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onPressed,
         onTapDown: (_) => _press(true),
@@ -292,6 +294,7 @@ class _GenreTileState extends State<_GenreTile> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

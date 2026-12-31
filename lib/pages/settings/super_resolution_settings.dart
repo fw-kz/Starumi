@@ -47,7 +47,7 @@ class _SuperResolutionSettingsState extends State<SuperResolutionSettings> {
               });
             },
             tiles: [
-              for (final mode in SuperResolutionMode.values)
+              for (final mode in SuperResolutionMode.offered)
                 SettingsTile<SuperResolutionMode>.radioTile(
                   title: Text(mode.label),
                   description:

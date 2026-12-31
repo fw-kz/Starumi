@@ -72,7 +72,7 @@ class D3D11Renderer {
   void ProducerCommit();
 
   // See MailboxSwapChain::ProducerSettle.
-  void ProducerSettle(DWORD timeout);
+  bool ProducerSettle(DWORD timeout);
 
   // Called from the consumer thread (Flutter GpuSurfaceTexture callback).
   // Returns the DXGI shared HANDLE of the most recent fence-confirmed frame

@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths-ignore: ['docs/**', 'ios/**', 'tool/site/**', '**.md']
   workflow_dispatch:
+    inputs:
+      version:
+        description: Pretend to be this older version, to try the updater
+        default: ''
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: flutter pub get
-      - run: flutter build windows --release
+      - run: flutter build windows --release ${{ inputs.version && format('--build-name={0}', inputs.version) || '' }}
       # The engine that runs modules is only made here.
       - run: flutter test test/module_engine_test.dart test/module_examples_test.dart
         env:
@@ -51,7 +55,11 @@ jobs:
   look:
     needs: windows
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tour: ${{ fromJSON(inputs.version && '["_update"]' || '["", "_4k", "_desktop"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -63,7 +71,7 @@ jobs:
           Start-Process -Wait $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=$pwd\app"
           Get-ChildItem app
       - run: pip install pyautogui pillow imageio-ffmpeg
-      - run: python tool/windows_tour.py app pictures
+      - run: python tool/windows_tour.py app pictures windows_tour${{ matrix.tour }}.txt
       - if: always()
         run: |
           Copy-Item -Recurse "$env:APPDATA/Starumi" pictures/data -ErrorAction SilentlyContinue
@@ -73,5 +81,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Pictures
+          name: Pictures${{ matrix.tour }}
           path: pictures
