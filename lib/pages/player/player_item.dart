@@ -21,6 +21,7 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/pages/player/player_item_surface.dart';
+import 'package:kazumi/pages/player/small_player.dart';
 import 'package:kazumi/utils/platform.dart';
 import 'package:mobx/mobx.dart' as mobx;
 import 'package:kazumi/services/platform/picture_saver.dart';
@@ -215,6 +216,7 @@ class _PlayerItemState extends State<PlayerItem>
   }
 
   void handleShortcutExitFullscreen() {
+    if (_isSmall) return handleSmallWindow();
     if (playerController.panel.pane != null) {
       playerController.panel.pane = null;
       return;
@@ -246,7 +248,7 @@ class _PlayerItemState extends State<PlayerItem>
     // One that lies still also reports itself when what is under it changes.
     if ((event.position - _mouse).distance < 2) return;
     _mouse = event.position;
-    if (playerController.panel.pane == null) showVideoController();
+    if (playerController.panel.pane == null && !_isSmall) showVideoController();
   }
 
   void _scrollVolume(PointerSignalEvent event) {
@@ -545,6 +547,7 @@ class _PlayerItemState extends State<PlayerItem>
   }
 
   void handleFullscreen() {
+    if (_isSmall) return handleSmallWindow();
     unawaited(videoPageController.fullscreen.toggle());
   }
 
@@ -740,6 +743,33 @@ class _PlayerItemState extends State<PlayerItem>
     });
   }
 
+  bool get _isSmall => AppWindow.instance.small.value;
+
+  void _smallChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_isSmall) {
+      _hideControls();
+    } else {
+      showVideoController();
+    }
+  }
+
+  /// Plays in a small window on top of the other apps.
+  void handleSmallWindow() {
+    playerController.panel.pane = null;
+    unawaited(() async {
+      if (videoPageController.isFullscreen) {
+        await videoPageController.fullscreen.setFullscreen(false);
+      }
+      final picture = playerController.playback.videoSize;
+      await AppWindow.instance.setSmall(!_isSmall,
+          shape: picture.isEmpty
+              ? 16 / 9
+              : (picture.width / picture.height).clamp(1.0, 2.4));
+    }());
+  }
+
   @override
   void initState() {
     super.initState();
@@ -764,6 +794,7 @@ class _PlayerItemState extends State<PlayerItem>
     );
     WidgetsBinding.instance.addObserver(this);
     AppWindow.instance.hidden.addListener(_pauseWhenHidden);
+    AppWindow.instance.small.addListener(_smallChanged);
     _panelVisibilityController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -805,6 +836,7 @@ class _PlayerItemState extends State<PlayerItem>
     _subtitleListener();
     WidgetsBinding.instance.removeObserver(this);
     AppWindow.instance.hidden.removeListener(_pauseWhenHidden);
+    AppWindow.instance.small.removeListener(_smallChanged);
     playerController.seeking.invalidateInteractiveSeek();
     playerTimer?.cancel();
     hideTimer?.cancel();
@@ -906,6 +938,11 @@ class _PlayerItemState extends State<PlayerItem>
                         animation: _screenshotFeedbackAnimation,
                       ),
                     ),
+                    if (_isSmall)
+                      Positioned.fill(
+                        child: SmallPlayer(playerController: playerController),
+                      )
+                    else
                     PlayerItemPanel(
                       fillsWindow: widget.fillsWindow,
                       playerController: playerController,
@@ -913,6 +950,7 @@ class _PlayerItemState extends State<PlayerItem>
                       onBackPressed: widget.onBackPressed,
                       openPane: widget.openPane,
                       handleFullscreen: handleFullscreen,
+                      handleSmallWindow: handleSmallWindow,
                       handleScreenShot: handleScreenshot,
                       handleProgressBarDragStart: handleProgressBarDragStart,
                       handleProgressBarDragEnd: handleProgressBarDragEnd,

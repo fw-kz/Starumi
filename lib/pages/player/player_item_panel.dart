@@ -32,6 +32,7 @@ class PlayerItemPanel extends StatefulWidget {
     required this.onBackPressed,
     required this.openPane,
     required this.handleFullscreen,
+    required this.handleSmallWindow,
     required this.handleScreenShot,
     required this.onNextEpisode,
     required this.handleProgressBarDragStart,
@@ -51,6 +52,9 @@ class PlayerItemPanel extends StatefulWidget {
   final VoidCallback onBackPressed;
   final ValueChanged<PlayerPane> openPane;
   final VoidCallback handleFullscreen;
+
+  /// Picture in picture.
+  final VoidCallback handleSmallWindow;
   final VoidCallback handleScreenShot;
   final VoidCallback handleProgressBarDragStart;
   final void Function(bool cancelled) handleProgressBarDragEnd;
@@ -544,6 +548,12 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   () => widget.openPane(PlayerPane.episodes),
                 ),
                 _action(SF.next, 'Next episode', widget.onNextEpisode),
+                if (isDesktop)
+                  _action(
+                    SF.pip,
+                    'Picture in picture',
+                    widget.handleSmallWindow,
+                  ),
                 if (isDesktop)
                   _action(
                     videoPageController.isFullscreen

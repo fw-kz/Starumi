@@ -31,6 +31,7 @@ import 'package:kazumi/pages/video/episodes_below.dart';
 import 'package:kazumi/pages/video/video_page_layout.dart';
 import 'package:kazumi/pages/video/video_system_bars.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
+import 'package:kazumi/services/platform/app_window.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/player/remote.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
@@ -96,7 +97,11 @@ class _VideoPageState extends State<VideoPage>
     if (failure == null || _isExiting) return;
     final next = videoPageController.skipBrokenStream(
         playerController: playerController);
-    if (next == null) return;
+    if (next == null) {
+      // The small window has no room to say why.
+      if (isDesktop) unawaited(AppWindow.instance.setSmall(false));
+      return;
+    }
     final name = videoPageController.moduleVideo!.nameOf(next);
     KazumiDialog.showToast(message: 'That stream didn\'t open. Trying $name');
   }
@@ -129,6 +134,7 @@ class _VideoPageState extends State<VideoPage>
       } catch (_) {}
     }
     unawaited(videoPageController.fullscreen.close());
+    if (isDesktop) unawaited(AppWindow.instance.setSmall(false));
     keyboardFocus.dispose();
     tabController.dispose();
     TimedShutdownService().cancel();

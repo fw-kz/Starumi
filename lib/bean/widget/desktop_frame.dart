@@ -53,8 +53,10 @@ class _DesktopFrameState extends State<DesktopFrame> {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final keys = HardwareKeyboard.instance;
     switch (event.logicalKey) {
-      case LogicalKeyboardKey.f11:
+      case LogicalKeyboardKey.f11 when !_window.small.value:
         unawaited(_window.setFullscreen(!_window.fullscreen.value));
+      case LogicalKeyboardKey.escape when _window.small.value:
+        unawaited(_window.setSmall(false));
       case LogicalKeyboardKey.escape when _window.fullscreen.value:
         unawaited(_window.setFullscreen(false));
       case LogicalKeyboardKey.escape || LogicalKeyboardKey.browserBack:
@@ -83,6 +85,7 @@ class _DesktopFrameState extends State<DesktopFrame> {
         listenable: Listenable.merge([
           DesktopFrame._immersive,
           _window.fullscreen,
+          _window.small,
           TabBarModel.instance,
         ]),
         builder: (context, _) => LayoutBuilder(builder: _build),
@@ -92,7 +95,8 @@ class _DesktopFrameState extends State<DesktopFrame> {
 
   Widget _build(BuildContext context, BoxConstraints window) {
     final media = MediaQuery.of(context);
-    final fullscreen = _window.fullscreen.value;
+    // Neither has room for a title bar.
+    final fullscreen = _window.fullscreen.value || _window.small.value;
     final immersive = _isImmersive;
     final bar = fullscreen ? 0.0 : DesktopFrame.titleBar;
     // On the pages before the tabs there is nowhere to go yet.

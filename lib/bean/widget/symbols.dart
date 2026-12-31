@@ -138,6 +138,8 @@ abstract final class SF {
   static const agree = CupertinoIcons.hand_thumbsup;
   static const fullscreen = CupertinoIcons.fullscreen;
   static const fullscreenExit = CupertinoIcons.fullscreen_exit;
+  static const pip = CupertinoIcons.rectangle_on_rectangle;
+  static const pipExit = CupertinoIcons.arrow_up_left_square;
   static const quote = CupertinoIcons.text_quote;
   static const captions = CupertinoIcons.captions_bubble;
   static const app = CupertinoIcons.app;
@@ -302,6 +304,8 @@ abstract final class SF {
     agree: 'hand.thumbsup',
     fullscreen: 'arrow.up.left.and.arrow.down.right',
     fullscreenExit: 'arrow.down.right.and.arrow.up.left',
+    pip: 'pip.enter',
+    pipExit: 'pip.exit',
     quote: 'text.quote',
     captions: 'captions.bubble',
     app: 'app',
