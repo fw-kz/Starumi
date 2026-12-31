@@ -122,6 +122,20 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
         # Counted from the corner of the screen.
         x, y = map(int, rest.split())
         click(x - 128, y - 147)
+    elif what == "drag":
+        # From one place to another, counted from the corner of the screen.
+        x, y, x2, y2 = map(int, rest.split())
+        pyautogui.moveTo(x, y, 0.2)
+        pyautogui.dragTo(x2, y2, 0.8, button="left")
+        time.sleep(1)
+    elif what == "look":
+        # A colour look that glows, opened with a double click.
+        file = pathlib.Path(r"C:\Users\runneradmin\Videos\Glowing.starlook")
+        file.write_text('{"starlook": 1, "name": "Glowing", '
+                        '"controls": {"glow": 100, "saturation": 60}}')
+        import os
+        os.startfile(file)
+        time.sleep(3)
     elif what == "right":
         pyautogui.moveTo(*map(int, rest.split()), 0.2)
         pyautogui.rightClick()

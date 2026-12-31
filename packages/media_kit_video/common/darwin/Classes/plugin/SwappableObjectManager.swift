@@ -97,6 +97,16 @@ public class SwappableObjectManager<T> {
     return body(_current?.object)
   }
 
+  // Looks at the current object without borrowing it.
+  public func latest() -> T? {
+    lock.lock()
+    defer {
+      lock.unlock()
+    }
+
+    return _current?.object
+  }
+
   private func giveBack(_ entry: Entry) {
     if entry.generation == generation {
       available.append(entry)

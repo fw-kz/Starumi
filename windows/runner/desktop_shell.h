@@ -8,13 +8,16 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 
 // Starumi: what the window does that Windows has no switch for. It fills the
 // whole screen, waits as an icon beside the clock, and opens with Windows. See
 // lib/services/platform/app_window.dart.
 class DesktopShell {
  public:
-  DesktopShell(HWND window, flutter::FlutterEngine* engine, bool in_background);
+  // |file| is one that the app was opened with, or empty.
+  DesktopShell(HWND window, flutter::FlutterEngine* engine, bool in_background,
+               std::string file);
   ~DesktopShell();
 
   // Looks at each message before the plugins do. Without a result they get it.
@@ -26,6 +29,9 @@ class DesktopShell {
 
   // What a second copy of the app sends to the first one instead of opening.
   static UINT OpenMessage();
+
+  // How such a copy passes on the file it was opened with, in WM_COPYDATA.
+  static constexpr ULONG_PTR kFile = 0x57A2;
 
  private:
   void SetFullscreen(bool fullscreen);
@@ -50,6 +56,8 @@ class DesktopShell {
   bool close_to_tray_ = false;
   bool has_icon_ = false;
   bool quitting_ = false;
+  // In UTF-8, until the app asks for it.
+  std::string file_;
   UINT taskbar_created_;
 };
 

@@ -71,9 +71,11 @@ class Coloured extends StatefulWidget {
   }
 
   /// The same colours for a [png] that is to be kept.
-  static Future<Uint8List> paint(Uint8List png, ColourLook look) async {
+  /// [bar] is how much of its height a black bar covers above and below.
+  static Future<Uint8List> paint(Uint8List png, ColourLook look,
+      {double bar = 0}) async {
     final program = _program;
-    if (program == null || look.isOriginal) return png;
+    if (program == null || (look.isOriginal && bar == 0)) return png;
     final codec = await ui.instantiateImageCodec(png);
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
@@ -85,7 +87,16 @@ class Coloured extends StatefulWidget {
       ..setImageSampler(0, image, filterQuality: FilterQuality.low);
     _set(shader, look, table);
     final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawRect(Offset.zero & size, Paint()..shader = shader);
+    final black = Paint()..color = const Color(0xFF000000);
+    final high = (size.height * bar).roundToDouble();
+    final canvas = Canvas(recorder)
+      ..drawRect(Offset.zero & size, Paint()..shader = shader);
+    if (bar > 0) {
+      canvas
+        ..drawRect(Offset.zero & Size(size.width, high), black)
+        ..drawRect(
+            Offset(0, size.height - high) & Size(size.width, high), black);
+    }
     final picture = recorder.endRecording();
     final painted = await picture.toImage(image.width, image.height);
     try {

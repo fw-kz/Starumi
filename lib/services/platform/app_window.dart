@@ -25,6 +25,14 @@ class AppWindow with WindowListener {
   final fullscreen = ValueNotifier(false);
   final maximised = ValueNotifier(false);
 
+  /// Only the video, in a small window that stays on top of the other apps.
+  final small = ValueNotifier(false);
+  static const _smallWidth = 480.0;
+  static const _smallMargin = 20.0;
+  Rect? _beforeSmall;
+  bool _wasMaximised = false;
+  Future<void> _changing = Future.value();
+
   /// Waits as an icon beside the clock.
   final hidden = ValueNotifier(false);
   Timer? _remembering;
@@ -121,8 +129,16 @@ class AppWindow with WindowListener {
         hidden.value = true;
       case 'shown':
         hidden.value = false;
+      case 'fileOpened':
+        onFileOpened?.call();
     }
   }
+
+  /// Someone has opened a file with the app, for which [takeFile] asks.
+  VoidCallback? onFileOpened;
+
+  /// The path of that file, once.
+  Future<String?> takeFile() => _shell.invokeMethod<String>('takeFile');
 
   Future<void> setFullscreen(bool value) async {
     if (fullscreen.value == value) return;
@@ -132,6 +148,58 @@ class AppWindow with WindowListener {
     // window that was maximised.
     await _shell.invokeMethod<void>('setFullscreen', {'on': value});
     if (!value) maximised.value = await windowManager.isMaximized();
+  }
+
+  /// Shrinks the window to a video of that [shape] in a corner of the screen, or
+  /// makes it what it was before.
+  Future<void> setSmall(bool value, {double shape = 16 / 9}) =>
+      _changing = _changing.then((_) async {
+        if (small.value == value) return;
+        try {
+          if (value) {
+            await setFullscreen(false);
+            _wasMaximised = await windowManager.isMaximized();
+            small.value = true;
+            if (_wasMaximised) await windowManager.unmaximize();
+            _beforeSmall = await windowManager.getBounds();
+            final screen = await _screenAt(_beforeSmall!.center);
+            final height = _smallWidth / shape;
+            await windowManager.setMinimumSize(Size(240, 240 / shape));
+            await windowManager.setBounds(Rect.fromLTWH(
+              screen.right - _smallWidth - _smallMargin,
+              screen.bottom - height - _smallMargin,
+              _smallWidth,
+              height,
+            ));
+            await windowManager.setAspectRatio(shape);
+            await windowManager.setAlwaysOnTop(true);
+          } else {
+            await windowManager.setAlwaysOnTop(false);
+            // No shape of its own again.
+            await windowManager.setAspectRatio(0);
+            await windowManager.setMinimumSize(_smallest);
+            if (_beforeSmall case final before?) {
+              await windowManager.setBounds(before);
+            }
+            if (_wasMaximised) await windowManager.maximize();
+            small.value = false;
+            maximised.value = _wasMaximised;
+          }
+        } catch (e) {
+          KazumiLogger().w('AppWindow: no small window', error: e);
+        }
+      });
+
+  /// The part of the screen under [point] that the taskbar leaves free.
+  static Future<Rect> _screenAt(Offset point) async {
+    Rect areaOf(Display display) =>
+        (display.visiblePosition ?? Offset.zero) &
+        (display.visibleSize ?? display.size);
+    for (final display in await screenRetriever.getAllDisplays()) {
+      final area = areaOf(display);
+      if (area.contains(point)) return area;
+    }
+    return areaOf(await screenRetriever.getPrimaryDisplay());
   }
 
   /// Done at once, unless the app waits beside the clock.
@@ -192,7 +260,7 @@ class AppWindow with WindowListener {
 
   void _maximised(bool value) {
     // A window that fills the screen is neither, and goes back to what it was.
-    if (fullscreen.value) return;
+    if (fullscreen.value || small.value) return;
     maximised.value = value;
     unawaited(GStorage.putSetting(SettingsKeys.windowMaximised, value));
   }
@@ -212,7 +280,11 @@ class AppWindow with WindowListener {
   void onWindowResize() {
     _remembering?.cancel();
     _remembering = Timer(const Duration(milliseconds: 600), () async {
-      if (fullscreen.value || await windowManager.isMaximized()) return;
+      if (fullscreen.value ||
+          small.value ||
+          await windowManager.isMaximized()) {
+        return;
+      }
       final size = await windowManager.getSize();
       await GStorage.putSetting(
         SettingsKeys.windowSize,

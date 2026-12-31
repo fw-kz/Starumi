@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// Which sound and which subtitles the video plays with.
 class TracksPane extends StatelessWidget {
@@ -59,6 +60,21 @@ class TracksPane extends StatelessWidget {
                 ),
               ],
             ),
+            // Only Ultra has the bars, and only a computer has Ultra.
+            if (isDesktop)
+              PaneSection(
+                title: 'Additional options',
+                children: [
+                  PaneSwitch(
+                    title: 'Subtitles in the bottom bar',
+                    detail: tracks.hasBars
+                        ? 'Below the picture, on the black bar'
+                        : 'Needs Ultra with Cinema bars',
+                    value: tracks.isBelowPicture,
+                    onChanged: tracks.hasBars ? tracks.putBelowPicture : null,
+                  ),
+                ],
+              ),
           ],
         ),
       );

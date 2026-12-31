@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
@@ -175,12 +176,40 @@ class PlayerTracksController extends ChangeNotifier {
 
   /// Puts the subtitles higher by [part] of the picture, clear of the controls.
   void lift(double part) {
+    _lifted = part;
+    _putSubtitles();
+  }
+
+  /// How much of the picture the black bar at the bottom covers.
+  set bars(double part) {
+    if (part == _bars) return;
+    _bars = part;
+    _putSubtitles();
+    notifyListeners();
+  }
+
+  bool get hasBars => _bars > 0;
+
+  /// Whether the subtitles stand on the black bar, not on the picture.
+  bool get isBelowPicture =>
+      GStorage.getSetting(SettingsKeys.subtitlesOnBar);
+
+  Future<void> putBelowPicture(bool below) async {
+    await GStorage.putSetting(SettingsKeys.subtitlesOnBar, below);
+    _putSubtitles();
+    notifyListeners();
+  }
+
+  void _putSubtitles() {
+    final part = math.max(_lifted, isBelowPicture ? 0.0 : _bars);
     final place = (100 - 100 * part).round();
     if (place == _place) return;
     _place = place;
     unawaited(_mpv?.setProperty('sub-pos', '$place'));
   }
 
+  double _lifted = 0;
+  double _bars = 0;
   int _place = 100;
 
   Future<void> chooseAudio(NamedTrack track) async {

@@ -5,6 +5,7 @@
 #include <flutter/flutter_view_controller.h>
 
 #include <memory>
+#include <string>
 
 #include "desktop_shell.h"
 #include "win32_window.h"
@@ -15,7 +16,7 @@ class FlutterWindow : public Win32Window {
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
   // With |in_background| it stays hidden until someone opens it.
   explicit FlutterWindow(const flutter::DartProject& project,
-                         bool in_background = false);
+                         bool in_background = false, std::string file = {});
   virtual ~FlutterWindow();
 
  protected:
@@ -33,6 +34,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
   bool in_background_;
+  std::string file_;
   std::unique_ptr<DesktopShell> shell_;
 };
 

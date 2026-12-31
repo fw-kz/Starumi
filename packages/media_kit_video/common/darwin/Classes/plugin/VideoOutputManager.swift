@@ -27,6 +27,10 @@ public class VideoOutputManager: NSObject {
     self.videoOutputs[handle] = videoOutput
   }
 
+  func output(of handle: Int64) -> VideoOutput? {
+    return videoOutputs[handle]
+  }
+
   public func setSize(
     handle: Int64,
     width: Int64?,

@@ -87,6 +87,13 @@ class MailboxSwapChain final {
         .shared_handle;
   }
 
+  // Starumi: the texture behind that HANDLE, for whoever has to keep it over a
+  // Resize(). Producer thread only.
+  Microsoft::WRL::ComPtr<ID3D11Texture2D> LatestTexture() const {
+    return slots_[latest_completed_slot_.load(std::memory_order_acquire)]
+        .texture;
+  }
+
   int32_t width() const { return width_; }
   int32_t height() const { return height_; }
 

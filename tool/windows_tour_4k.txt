@@ -1,27 +1,33 @@
 video 1920x1080
 click 672 816
 wait 12
-move 700 660
-click 700 300
-wait 5
-click 1313 815
+click 46 361
+wait 3
+type frieren
+key enter
+wait 6
+click 170 450
+wait 6
+click 1313 812
+wait 3
 click 640 436
 wait 3
 type C:\Users\runneradmin\Videos\Test 01.mkv
+wait 2
 key enter
 wait 4
 click 202 480
 wait 7
 move 600 500
 move 640 480
-click 964 768
+click 918 768
 key esc
 wait 1
 key space
 wait 2
 move 600 500
 move 640 480
-click 964 768
+click 918 768
 wait 1
 click 1048 803
 wait 150
@@ -36,7 +42,7 @@ shot ultra full screen
 tell full screen
 move 600 500
 move 640 480
-at 1540 997
+at 1494 997
 wait 1
 at 1624 1032
 wait 200

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'dart:typed_data';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mobx/mobx.dart' as mobx;
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/services/player/external_player.dart';
@@ -165,6 +167,7 @@ class PlayerController implements Disposable {
     panel.colour = ColourLook.decode(_showColours['$bangumiId'] ??
         GStorage.getSetting(SettingsKeys.videoColour));
     skipParts.value = const [];
+    playback.showColour(panel.colour);
 
     playback.buttonSkipTime = GStorage.getSetting(SettingsKeys.buttonSkipTime);
     playback.arrowKeySkipTime =
@@ -211,6 +214,7 @@ class PlayerController implements Disposable {
     }
     KazumiLogger().i('PlayerController: video initialized');
     playback.loading = false;
+    if (!isDesktop) unawaited(_followInPip(initialization, player));
     unawaited(_findSkipParts(initialization, player));
 
     coverUrl = params.coverUrl;
@@ -224,6 +228,41 @@ class PlayerController implements Disposable {
     }
     return true;
   }
+
+  mobx.ReactionDisposer? _pipState;
+
+  /// Keeps the small window of iOS in step with the player.
+  Future<void> _followInPip(AsyncSession initialization, Player player) async {
+    final pip = PhonePip.instance;
+    if (!pip.isSupported.value) return;
+    final handle = await player.handle;
+    if (!_ownsInitialization(initialization, player)) return;
+    pip
+      ..onPlay = ((playing) => unawaited(playing ? play() : pause()))
+      ..onSkip = seekBy
+      ..onClosed = () => unawaited(pause());
+    await pip.attach(handle,
+        starts: GStorage.getSetting(SettingsKeys.pipOnLeaving));
+    if (!_ownsInitialization(initialization, player)) return;
+    _pipState?.call();
+    _pipState = mobx.reaction(
+      (_) => (
+        playback.playing,
+        playback.isBuffering,
+        playback.duration,
+        playback.playerSpeed,
+      ),
+      (_) => _tellPip(),
+      fireImmediately: true,
+    );
+  }
+
+  void _tellPip() => unawaited(PhonePip.instance.update(
+        playing: playback.playing && !playback.isBuffering,
+        position: playback.playerPosition,
+        duration: playback.playerDuration,
+        speed: playback.playerSpeed,
+      ));
 
   /// The opening and the ending, once they are known.
   final skipParts = ValueNotifier<List<SkipPart>>(const []);
@@ -349,6 +388,7 @@ class PlayerController implements Disposable {
       seeking.seekBy(offset, enableSync: enableSync);
 
   Future<void> _onSeekCompleted(bool enableSync) async {
+    if (!isDesktop) _tellPip();
     if (syncplay.hasSession) {
       setSyncPlayCurrentPosition();
       if (enableSync) {
@@ -402,6 +442,9 @@ class PlayerController implements Disposable {
   /// removed. Immediate ownership detachment happens synchronously before this
   /// method returns.
   void beginShutdown() {
+    _pipState?.call();
+    _pipState = null;
+    if (!isDesktop) unawaited(PhonePip.instance.detach());
     _initializations.close();
     if (_shutdownFuture != null) {
       return;
@@ -455,7 +498,7 @@ class PlayerController implements Disposable {
     await _releasePlaybackResources();
   }
 
-  Future<Uint8List?> screenshotPng() => playback.screenshotPng();
+  Future<Uint8List?> screenshotPng() => playback.still();
 
   void setButtonForwardTime(int time) {
     playback.buttonSkipTime = time;

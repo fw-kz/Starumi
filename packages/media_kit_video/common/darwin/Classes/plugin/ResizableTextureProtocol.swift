@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreVideo
 
 #if canImport(Flutter)
   import Flutter
@@ -11,4 +12,6 @@ public protocol ResizableTextureProtocol: NSObject, FlutterTexture {
   func dispose()
   func resize(_ size: CGSize)
   func render(_ size: CGSize)
+  // The picture that was drawn last.
+  func latest() -> CVPixelBuffer?
 }

@@ -84,6 +84,11 @@ class D3D11Renderer {
   // the consumer thread starts.
   HANDLE ReadHandleSnapshot() const;
 
+  // See MailboxSwapChain::LatestTexture.
+  Microsoft::WRL::ComPtr<ID3D11Texture2D> LatestTexture() const {
+    return mailbox_swap_chain_ ? mailbox_swap_chain_->LatestTexture() : nullptr;
+  }
+
  private:
   bool CreateD3D11Device(IDXGIAdapter* flutter_adapter);
   bool CreateMailbox();

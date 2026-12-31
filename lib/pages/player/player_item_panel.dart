@@ -9,6 +9,7 @@ import 'package:kazumi/bean/widget/play_pause_icon.dart';
 import 'package:kazumi/bean/widget/press_dim.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
+import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/pages/player/player_buttons.dart';
@@ -18,6 +19,7 @@ import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/player/skip_times.dart';
 import 'package:kazumi/utils/platform.dart';
 
@@ -31,6 +33,7 @@ class PlayerItemPanel extends StatefulWidget {
     required this.onBackPressed,
     required this.openPane,
     required this.handleFullscreen,
+    required this.handleSmallWindow,
     required this.handleScreenShot,
     required this.onNextEpisode,
     required this.handleProgressBarDragStart,
@@ -50,6 +53,9 @@ class PlayerItemPanel extends StatefulWidget {
   final VoidCallback onBackPressed;
   final ValueChanged<PlayerPane> openPane;
   final VoidCallback handleFullscreen;
+
+  /// Picture in picture.
+  final VoidCallback handleSmallWindow;
   final VoidCallback handleScreenShot;
   final VoidCallback handleProgressBarDragStart;
   final void Function(bool cancelled) handleProgressBarDragEnd;
@@ -405,6 +411,13 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                 height: 24,
               ),
             ),
+            if (!isDesktop && PhonePip.instance.isSupported.value)
+              _action(
+                SF.pip,
+                'Picture in picture',
+                widget.handleSmallWindow,
+                width: width,
+              ),
             CollectButton.custom(
               bangumiItem: videoPageController.bangumiItem,
               onOpen: _menuOpened,
@@ -519,12 +532,17 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   'Audio and subtitles',
                   () => widget.openPane(PlayerPane.tracks),
                 ),
-                GlassMenu(
-                  onOpen: _menuOpened,
-                  onClose: _menuClosed,
-                  entries: aspectRatioEntries(playerController),
-                  builder: (context, toggle) =>
-                      _action(SF.aspect, 'Aspect ratio', toggle),
+                ListenableBuilder(
+                  listenable: playerController.playback.bars,
+                  builder: (context, _) => Observer(
+                    builder: (context) => GlassMenu(
+                      onOpen: _menuOpened,
+                      onClose: _menuClosed,
+                      entries: aspectRatioEntries(playerController),
+                      builder: (context, toggle) =>
+                          _action(SF.aspect, 'Aspect ratio', toggle),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -538,6 +556,12 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   () => widget.openPane(PlayerPane.episodes),
                 ),
                 _action(SF.next, 'Next episode', widget.onNextEpisode),
+                if (isDesktop)
+                  _action(
+                    SF.pip,
+                    'Picture in picture',
+                    widget.handleSmallWindow,
+                  ),
                 if (isDesktop)
                   _action(
                     videoPageController.isFullscreen
@@ -721,6 +745,18 @@ List<GlassMenuEntry> aspectRatioEntries(PlayerController playerController) => [
           selected: ratio == playerController.panel.aspectRatioMode,
           onPressed: () => playerController.panel.aspectRatioMode = ratio,
         ),
+      if (playerController.playback.superResolutionMode ==
+              SuperResolutionMode.ultra &&
+          playerController.playback.canHaveBars) ...[
+        const GlassMenuEntry.divider(),
+        GlassMenuEntry(
+          label: 'Cinema bars',
+          symbol: 'rectangle.arrowtriangle.2.inward',
+          selected: playerController.playback.bars.value > 0,
+          onPressed: () => playerController.playback
+              .setCinemaBars(playerController.playback.bars.value == 0),
+        ),
+      ],
     ];
 
 /// "Skip opening", in white so that it is seen without the controls.

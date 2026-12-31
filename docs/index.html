@@ -115,6 +115,7 @@ p{margin:0;text-wrap:pretty}
 
 .pc{background:var(--shore)}
 .pc .window{max-width:1080px;margin:clamp(40px,5vw,64px) auto 0}
+@media(min-width:900px){.player .facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pc .facts{margin-top:clamp(40px,5vw,60px)}
 
 .ways{background:var(--sea)}
@@ -217,8 +218,10 @@ footer p+p{margin-top:12px}
   <div class="facts">
     <div><h3>Skip openings and endings</h3><p>Press the button, or let Starumi skip them by itself. The times come from the video's chapters or from AniSkip.</p></div>
     <div><h3>Every track you need</h3><p>MKV, MP4 and WebM with several sound tracks, and SRT, ASS or VTT subtitles from the video or a file beside it.</p></div>
+    <div><h3>Picture in picture</h3><p>Keep watching in a small window while you do something else, with subtitles, on Windows and on your iPhone.</p></div>
     <div><h3>Watch together</h3><p>Open a room with Syncplay, stay in step with your friends and chat over the video.</p></div>
     <div><h3>On your TV</h3><p>Cast a video to a TV with DLNA. On an iPhone, AirPlay works through Apple's player too.</p></div>
+    <div><h3>Like at the cinema</h3><p>On Windows, Ultra draws in 4K and frames a 16:9 episode with cinema bars. One click takes them off again.</p></div>
   </div>
 </div></section>
 
@@ -236,7 +239,7 @@ footer p+p{margin-top:12px}
 
 <section class="band looks" id="colour"><div class="in">
   <h2>24 looks, or one of your own</h2>
-  <p class="lead">Pick a look and set its strength. Then change the light, single colours, curves, glow and grain, and save the result for every show or just one.</p>
+  <p class="lead">Pick a look and set its strength. Then change the light, single colours, curves, glow and grain, and save the result for every show or just one. Subtitles keep their own colours, and a look of yours can be shared as a file.</p>
   <div class="frame"><img id="look" src="site/look-original.webp" width="1200" height="675" alt="A scene by the sea at night in the colours of the chosen look"></div>
   <div class="strip" id="strip" role="group" aria-label="Looks"></div>
 </div></section>

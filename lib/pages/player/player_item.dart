@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
-import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_item_panel.dart';
 import 'package:kazumi/pages/player/player_keyboard_shortcuts.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
@@ -9,6 +9,7 @@ import 'package:kazumi/pages/player/player_screenshot_feedback_overlay.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/platform/app_window.dart';
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
@@ -22,6 +23,7 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/pages/player/player_item_surface.dart';
+import 'package:kazumi/pages/player/small_player.dart';
 import 'package:kazumi/utils/platform.dart';
 import 'package:mobx/mobx.dart' as mobx;
 import 'package:kazumi/services/platform/picture_saver.dart';
@@ -99,6 +101,17 @@ class _PlayerItemState extends State<PlayerItem>
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused && !backgroundPlayback) {
+      final pip = PhonePip.instance;
+      if (pip.isActive.value || pip.opensOnLeaving) {
+        // iOS may not open the small window after all, as in a call.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!mounted ||
+            pip.isActive.value ||
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          return;
+        }
+      }
       if (playerController.playback.mediaPlayer != null &&
           playerController.playback.playerPlaying) {
         try {
@@ -216,6 +229,7 @@ class _PlayerItemState extends State<PlayerItem>
   }
 
   void handleShortcutExitFullscreen() {
+    if (_isSmall) return handleSmallWindow();
     if (playerController.panel.pane != null) {
       playerController.panel.pane = null;
       return;
@@ -247,7 +261,7 @@ class _PlayerItemState extends State<PlayerItem>
     // One that lies still also reports itself when what is under it changes.
     if ((event.position - _mouse).distance < 2) return;
     _mouse = event.position;
-    if (playerController.panel.pane == null) showVideoController();
+    if (playerController.panel.pane == null && !_isSmall) showVideoController();
   }
 
   void _scrollVolume(PointerSignalEvent event) {
@@ -522,8 +536,7 @@ class _PlayerItemState extends State<PlayerItem>
         return;
       }
       final failure = await savePicture(
-        // As it is on the screen.
-        await Coloured.paint(screenshot, playerController.panel.colour),
+        screenshot,
         name: 'Starumi ${DateTime.timestamp().millisecondsSinceEpoch}',
       );
       if (!mounted) return;
@@ -547,6 +560,7 @@ class _PlayerItemState extends State<PlayerItem>
   }
 
   void handleFullscreen() {
+    if (_isSmall) return handleSmallWindow();
     unawaited(videoPageController.fullscreen.toggle());
   }
 
@@ -742,6 +756,41 @@ class _PlayerItemState extends State<PlayerItem>
     });
   }
 
+  Future<void> _openPhonePip() async {
+    if (!await PhonePip.instance.start()) {
+      KazumiDialog.showToast(
+          message: 'Picture in picture isn\'t ready. Try again in a moment');
+    }
+  }
+
+  bool get _isSmall => AppWindow.instance.small.value;
+
+  void _smallChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_isSmall) {
+      _hideControls();
+    } else {
+      showVideoController();
+    }
+  }
+
+  /// Plays in a small window on top of the other apps.
+  void handleSmallWindow() {
+    if (!isDesktop) return unawaited(_openPhonePip());
+    playerController.panel.pane = null;
+    unawaited(() async {
+      if (videoPageController.isFullscreen) {
+        await videoPageController.fullscreen.setFullscreen(false);
+      }
+      final picture = playerController.playback.videoSize;
+      await AppWindow.instance.setSmall(!_isSmall,
+          shape: picture.isEmpty
+              ? 16 / 9
+              : (picture.width / picture.height).clamp(1.0, 2.4));
+    }());
+  }
+
   @override
   void initState() {
     super.initState();
@@ -766,6 +815,7 @@ class _PlayerItemState extends State<PlayerItem>
     );
     WidgetsBinding.instance.addObserver(this);
     AppWindow.instance.hidden.addListener(_pauseWhenHidden);
+    AppWindow.instance.small.addListener(_smallChanged);
     _panelVisibilityController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -807,6 +857,7 @@ class _PlayerItemState extends State<PlayerItem>
     _subtitleListener();
     WidgetsBinding.instance.removeObserver(this);
     AppWindow.instance.hidden.removeListener(_pauseWhenHidden);
+    AppWindow.instance.small.removeListener(_smallChanged);
     playerController.seeking.invalidateInteractiveSeek();
     playerTimer?.cancel();
     hideTimer?.cancel();
@@ -908,6 +959,13 @@ class _PlayerItemState extends State<PlayerItem>
                         animation: _screenshotFeedbackAnimation,
                       ),
                     ),
+                    if (!isDesktop)
+                      const Positioned.fill(child: _InSmallWindow()),
+                    if (_isSmall)
+                      Positioned.fill(
+                        child: SmallPlayer(playerController: playerController),
+                      )
+                    else
                     PlayerItemPanel(
                       fillsWindow: widget.fillsWindow,
                       playerController: playerController,
@@ -915,6 +973,7 @@ class _PlayerItemState extends State<PlayerItem>
                       onBackPressed: widget.onBackPressed,
                       openPane: widget.openPane,
                       handleFullscreen: handleFullscreen,
+                      handleSmallWindow: handleSmallWindow,
                       handleScreenShot: handleScreenshot,
                       handleProgressBarDragStart: handleProgressBarDragStart,
                       handleProgressBarDragEnd: handleProgressBarDragEnd,
@@ -1027,4 +1086,39 @@ class _PlayerItemState extends State<PlayerItem>
       },
     );
   }
+}
+
+/// Lies on the picture while that is in the small window of the phone.
+class _InSmallWindow extends StatelessWidget {
+  const _InSmallWindow();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: PhonePip.instance.isActive,
+        builder: (context, isActive, child) =>
+            isActive ? child! : const SizedBox.shrink(),
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SFIcon(SF.pip, size: 34, color: Colors.white70),
+                const SizedBox(height: 10),
+                Text(
+                  'Playing in picture in picture',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: Colors.white70),
+                ),
+                TextButton(
+                  onPressed: PhonePip.instance.stop,
+                  child: const Text('Bring it back'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

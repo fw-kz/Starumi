@@ -1,0 +1,112 @@
+video 1920x1080
+click 672 816
+wait 12
+click 46 361
+wait 3
+type frieren
+key enter
+wait 6
+click 170 450
+wait 6
+click 1313 812
+wait 3
+click 640 436
+wait 3
+type C:\Users\runneradmin\Videos\Test 01.mkv
+wait 2
+key enter
+wait 4
+click 202 480
+wait 7
+key f
+wait 3
+move 600 500
+move 640 480
+shot full screen
+at 35 37
+wait 3
+tell back from full screen
+shot back from full screen
+click 202 480
+wait 7
+shot plays again
+double 700 12
+wait 3
+key f
+wait 3
+move 600 500
+move 640 480
+at 35 37
+wait 3
+tell back from full screen when maximised
+shot back from full screen when maximised
+double 700 -135
+wait 3
+click 202 480
+wait 6
+key space
+wait 1
+look
+shot look opened
+click 782 489
+shot look added
+command reg query HKCU\Software\Classes\.starlook /ve
+move 600 500
+move 640 480
+click 964 768
+wait 2
+click 1157 800
+wait 3
+type C:\Users\runneradmin\Videos\Glowing.starlook
+wait 2
+key enter
+wait 15
+shot look imported
+key esc
+wait 2
+move 600 500
+move 640 480
+click 1258 768
+wait 3
+tell small
+shot small
+at 1300 1000
+shot small with controls
+drag 1160 1000 700 500
+tell small moved
+shot small moved
+double 580 350
+wait 3
+tell large again
+shot large again
+move 600 500
+move 640 480
+click 918 768
+wait 1
+click 1048 803
+wait 200
+key esc
+wait 2
+shot ultra with bars
+move 600 500
+move 640 480
+click 1057 768
+wait 2
+click 1273 800
+wait 20
+shot subtitles in the bar
+key esc
+wait 1
+move 600 500
+move 640 480
+click 1103 768
+wait 1
+shot aspect ratio
+click 1175 698
+wait 200
+shot ultra without bars
+move 600 500
+move 640 480
+click 34 75
+wait 3
+shot back

@@ -4,12 +4,17 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/painting.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/player/controller/player_tracks_controller.dart';
+import 'package:kazumi/bean/widget/coloured.dart';
+import 'package:kazumi/services/player/cinema_bars.dart';
+import 'package:kazumi/services/player/colour_look.dart';
+import 'package:kazumi/services/player/colour_steps.dart';
 import 'package:kazumi/services/modules/module_client.dart'
     show ModuleSubtitles;
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
@@ -103,6 +108,21 @@ abstract class _PlayerPlaybackController with Store {
   Size? _upscaled;
   Size _upscaledFrom = Size.zero;
   bool _redrawn = false;
+
+  /// The colours of the picture, which the player draws below the subtitles.
+  ColourLook _colour = ColourLook.original;
+  late final ColourSteps _colourSteps =
+      ColourSteps(shaderAssetService.shadersDirectory);
+
+  /// The step for [_drawnColour], null for the original.
+  String? _colourStep;
+  ColourLook _drawnColour = ColourLook.original;
+  bool _isRough = false;
+  bool _isColouring = false;
+  Timer? _fineTimer;
+
+  /// How much of the height each black bar covers, 0 without them.
+  final bars = ValueNotifier<double>(0);
   Timer? _drawTimer;
   Timer? _paceTimer;
   Timer? _pictureTimer;
@@ -415,7 +435,11 @@ abstract class _PlayerPlaybackController with Store {
             error: shown);
       });
 
-      if (superResolutionMode != SuperResolutionMode.off) {
+      if (drawsColours && _drawnColour != _colour) {
+        await _writeColour(_colour, rough: false);
+      }
+      if (superResolutionMode != SuperResolutionMode.off ||
+          _colourStep != null) {
         await setShader(superResolutionMode, player: player);
         if (!isCurrentPlayer(player)) {
           return await _discardIfNotCurrent(candidate);
@@ -478,6 +502,89 @@ abstract class _PlayerPlaybackController with Store {
   bool _in4K(SuperResolutionMode mode) =>
       mode == SuperResolutionMode.ultra && !_tooSlowFor4K;
 
+  /// Whether the player can draw the colours itself. Without the graphics chip
+  /// it can't, and the app has to colour the whole picture afterwards.
+  bool get drawsColours => hAenable;
+
+  /// Shows the picture in the colours of [look]. A slider calls this with every
+  /// step it passes, so only the latest one counts.
+  void showColour(ColourLook look) {
+    if (look == _colour) return;
+    // The next change so soon is a slider on its way.
+    final rough = _fineTimer?.isActive ?? false;
+    _colour = look;
+    _fineTimer?.cancel();
+    _fineTimer = Timer(const Duration(milliseconds: 220), () {
+      if (_isRough) unawaited(_drawColour(rough: false));
+    });
+    unawaited(_drawColour(rough: rough));
+  }
+
+  Future<void> _drawColour({required bool rough}) async {
+    if (_isColouring || !drawsColours) return;
+    _isColouring = true;
+    try {
+      do {
+        final look = _colour;
+        await _writeColour(look, rough: rough);
+        final player = mediaPlayer;
+        if (player == null) return;
+        await _applySteps(player, superResolutionMode);
+      } while (_drawnColour != _colour);
+    } catch (e) {
+      KazumiLogger().w('PlayerController: failed to colour', error: e);
+    } finally {
+      _isColouring = false;
+    }
+  }
+
+  Future<void> _writeColour(ColourLook look, {required bool rough}) async {
+    _colourStep =
+        look.isOriginal ? null : await _colourSteps.write(look, rough: rough);
+    _drawnColour = look;
+    _isRough = rough && !look.isOriginal;
+  }
+
+  /// Everything that is done to the picture: upscaling, colours and bars.
+  Future<void> _applySteps(Player player, SuperResolutionMode mode) async {
+    final steps = [
+      if (mode.isOn) ...mode.shaders,
+      ?_colourStep,
+      if (bars.value > 0) 'Starumi_Bars.glsl',
+    ];
+    final mpv = player.platform as NativePlayer;
+    await mpv.command(steps.isEmpty
+        ? ['change-list', 'glsl-shaders', 'clr', '']
+        : [
+            'change-list',
+            'glsl-shaders',
+            'set',
+            buildShadersAbsolutePath(
+                shaderAssetService.shadersDirectory.path, steps),
+          ]);
+  }
+
+  /// The bars belong to Ultra, and can be turned off.
+  void _measureBars(SuperResolutionMode mode) {
+    bars.value = drawsColours &&
+            mode == SuperResolutionMode.ultra &&
+            GStorage.getSetting(SettingsKeys.cinemaBars)
+        ? CinemaBars.partOf(videoSize)
+        : 0;
+    tracks.bars = bars.value;
+  }
+
+  /// Whether the video isn't as wide as in the cinema already.
+  bool get canHaveBars => drawsColours && CinemaBars.partOf(videoSize) > 0;
+
+  Future<void> setCinemaBars(bool on) async {
+    await GStorage.putSetting(SettingsKeys.cinemaBars, on);
+    final player = mediaPlayer;
+    if (player == null) return;
+    _measureBars(superResolutionMode);
+    await _applySteps(player, superResolutionMode);
+  }
+
   Future<void> setShader(SuperResolutionMode mode, {Player? player}) async {
     // Chosen by hand, so it may try again. The next episode doesn't.
     if (player == null) _tooSlowFor4K = false;
@@ -495,19 +602,8 @@ abstract class _PlayerPlaybackController with Store {
       if (!identical(mediaPlayer, currentPlayer)) {
         return;
       }
-      if (!mode.isOn) {
-        await pp.command(['change-list', 'glsl-shaders', 'clr', '']);
-      } else {
-        await pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          buildShadersAbsolutePath(
-            shaderAssetService.shadersDirectory.path,
-            mode.shaders,
-          ),
-        ]);
-      }
+      _measureBars(mode);
+      await _applySteps(currentPlayer, mode);
       superResolutionMode = mode;
       _watchPace(mode);
     } catch (e) {
@@ -610,6 +706,12 @@ abstract class _PlayerPlaybackController with Store {
     _drawTimer = Timer(delay, () async {
       try {
         await _drawAsShown(superResolutionMode);
+        final before = bars.value;
+        _measureBars(superResolutionMode);
+        final player = mediaPlayer;
+        if (bars.value != before && player != null) {
+          await _applySteps(player, superResolutionMode);
+        }
       } catch (e) {
         KazumiLogger()
             .w('PlayerController: failed to resize the picture', error: e);
@@ -813,6 +915,16 @@ abstract class _PlayerPlaybackController with Store {
       ownedPlayer?.dispose() ?? Future<void>.value(),
       _cancelDebugInfo(),
     ]);
+  }
+
+  /// The picture as it is on the screen, in the size of the video and without
+  /// subtitles.
+  Future<Uint8List?> still() async {
+    final look = _colour, bar = bars.value;
+    final picture = await screenshotPng();
+    return picture == null || picture.isEmpty
+        ? picture
+        : await Coloured.paint(picture, look, bar: bar);
   }
 
   Future<Uint8List?> screenshotPng() async {

@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
+import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/pane/colour_pane.dart';
@@ -173,6 +174,33 @@ class _AspectPage extends StatelessWidget {
                         playerController.panel.aspectRatioMode = ratio,
                   ),
               ],
+            ),
+            if (playerController.playback.superResolutionMode ==
+                SuperResolutionMode.ultra)
+              _BarsSection(playerController: playerController),
+          ],
+        ),
+      );
+}
+
+/// The black bars that come with Ultra.
+class _BarsSection extends StatelessWidget {
+  const _BarsSection({required this.playerController});
+
+  final PlayerController playerController;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: playerController.playback.bars,
+        builder: (context, bar, _) => PaneSection(
+          children: [
+            PaneSwitch(
+              title: 'Cinema bars',
+              detail: 'As wide as in the cinema',
+              value: bar > 0,
+              onChanged: playerController.playback.canHaveBars
+                  ? playerController.playback.setCinemaBars
+                  : null,
             ),
           ],
         ),

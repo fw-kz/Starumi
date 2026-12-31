@@ -302,6 +302,9 @@ class _MotionRoute extends PageRoute<void> {
 
   @override
   bool didPop(void result) {
+    // Only something on the page closes, such as the player's full screen. A
+    // page that takes that for its own end no longer takes clicks.
+    if (willHandlePopInternally) return super.didPop(result);
     if (_finger != null) navigator!.didStopUserGesture();
     _setOff(leaving: true);
     return super.didPop(result);

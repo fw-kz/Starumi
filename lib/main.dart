@@ -10,6 +10,7 @@ import 'package:kazumi/app_widget.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/deep_links/app_deep_links.dart';
 import 'package:kazumi/services/platform/app_window.dart';
 import 'package:kazumi/services/platform/smooth_wheel.dart';
@@ -66,6 +67,7 @@ void main() async {
     SymbolStore.load(),
     EdgeBlur.load(),
     Coloured.load(),
+    PhonePip.instance.prepare(),
   ]);
   runApp(
     ModularApp(

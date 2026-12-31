@@ -9,6 +9,8 @@ final class StarumiNative: NSObject {
     static let shared = StarumiNative()
     private var tabBar: AnyObject?
     private var channels: [FlutterMethodChannel] = []
+    private var system: FlutterMethodChannel?
+    private var openedLook: String?
     private let phoneWeb = PhoneWeb()
 
     /// How the phone was last held, apart from lying flat.
@@ -56,15 +58,56 @@ final class StarumiNative: NSObject {
             case "heldUpright":
                 self?.waiting.append(result)
                 self?.phoneTurned()
+            case "share":
+                let file = call.arguments as? [String: String]
+                self?.share(file?["text"] ?? "", as: file?["name"] ?? "Look.starlook")
+                result(nil)
+            case "takeLook":
+                result(self?.openedLook)
+                self?.openedLook = nil
             default: result(FlutterMethodNotImplemented)
             }
         }
+        self.system = system
 
         let web = FlutterMethodChannel(name: "starumi/web", binaryMessenger: messenger)
         web.setMethodCallHandler { [phoneWeb] call, result in phoneWeb.handle(call, result: result) }
 
         channels = [symbols, bar, system, web]
         followPhone()
+    }
+
+    // MARK: Looks
+
+    /// Reads a look that was opened outside the app. Only this address of the
+    /// file, as iOS has given it, may be read.
+    func open(look file: URL) -> Bool {
+        guard file.pathExtension.lowercased() == "starlook" else { return false }
+        let mayRead = file.startAccessingSecurityScopedResource()
+        defer { if mayRead { file.stopAccessingSecurityScopedResource() } }
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        // Whatever isn't a look says so in the app.
+        openedLook = size > 64 * 1024 ? "" : (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        system?.invokeMethod("lookOpened", arguments: nil)
+        return true
+    }
+
+    /// Opens the share sheet with a file.
+    private func share(_ text: String, as name: String) {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent((name as NSString).lastPathComponent)
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
+        guard (try? text.write(to: file, atomically: true, encoding: .utf8)) != nil,
+              var top = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController
+        else { return }
+        while let next = top.presentedViewController { top = next }
+        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        // An iPad wants to know where it comes from.
+        sheet.popoverPresentationController?.sourceView = top.view
+        sheet.popoverPresentationController?.sourceRect =
+            CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
+        top.present(sheet, animated: true)
     }
 
     // MARK: Symbols

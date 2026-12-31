@@ -33,6 +33,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+ChangesAssociations=yes
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"
@@ -51,6 +52,12 @@ Name: "{autodesktop}\Starumi"; Filename: "{app}\Starumi.exe"; Tasks: desktopicon
 [Registry]
 ; The app sets this itself when it is to open with Windows.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Starumi"; Flags: uninsdeletevalue dontcreatekey
+
+; A double click on a look opens it in the app.
+Root: HKCU; Subkey: "Software\Classes\.starlook"; ValueType: string; ValueData: "Starumi.Look"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Starumi.Look"; ValueType: string; ValueData: "Starumi look"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Starumi.Look\DefaultIcon"; ValueType: string; ValueData: "{app}\Starumi.exe,0"
+Root: HKCU; Subkey: "Software\Classes\Starumi.Look\shell\open\command"; ValueType: string; ValueData: """{app}\Starumi.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\Starumi.exe"; Description: "{cm:LaunchProgram,Starumi}"; Flags: nowait postinstall skipifsilent

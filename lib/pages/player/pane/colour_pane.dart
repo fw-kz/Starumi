@@ -14,8 +14,10 @@ import 'package:kazumi/bean/widget/connected_button_group.dart';
 import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/player/colour_look.dart';
-import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/services/player/own_looks.dart';
+import 'package:kazumi/utils/platform.dart';
 
 /// The colours of the picture: a look to begin with, how much of it there is,
 /// and everything that can be changed about it.
@@ -32,18 +34,40 @@ class _ColourPaneState extends State<ColourPane> {
   PlayerController get _player => widget.playerController;
   ColourLook get _look => _player.panel.colour;
 
-  List<OwnLook> _own =
-      OwnLook.decodeAll(GStorage.getSetting(SettingsKeys.ownLooks));
+  final _looks = OwnLooks.instance;
+  List<OwnLook> get _own => _looks.all;
 
   void _set(ColourLook look) {
     _player.panel.colour = look;
     unawaited(_player.keepColours());
   }
 
-  Future<void> _keepOwn(List<OwnLook> looks) async {
-    setState(() => _own = looks);
-    await GStorage.putSetting(
-        SettingsKeys.ownLooks, OwnLook.encodeAll(looks));
+  Future<void> _keepOwn(List<OwnLook> looks) => _looks.keep(looks);
+
+  Future<void> _export(OwnLook own) async {
+    try {
+      // As it is on the screen.
+      final saved = await _looks
+          .export(own.copyWith(strength: math.max(1, _look.strength)));
+      if (saved) KazumiDialog.showToast(message: '${own.name} saved');
+    } catch (e) {
+      KazumiLogger().w('ColourPane: failed to export a look', error: e);
+      KazumiDialog.showToast(message: 'Couldn\'t save the look');
+    }
+  }
+
+  Future<void> _import() async {
+    try {
+      final look = await _looks.import();
+      if (look == null || !mounted) return;
+      _set(look.look);
+      KazumiDialog.showToast(message: '${look.name} added');
+    } on FormatException {
+      KazumiDialog.showToast(message: 'This file isn\'t a Starumi look');
+    } catch (e) {
+      KazumiLogger().w('ColourPane: failed to import a look', error: e);
+      KazumiDialog.showToast(message: 'Couldn\'t read the file');
+    }
   }
 
   /// What is on the screen as a grade of its own, with the strength in it.
@@ -64,7 +88,7 @@ class _ColourPaneState extends State<ColourPane> {
   }
 
   Future<void> _update(OwnLook own) async {
-    final next = OwnLook(id: own.id, name: own.name, grade: _look.grade);
+    final next = own.copyWith(grade: _look.grade, strength: 100);
     await _keepOwn([for (final look in _own) look.id == own.id ? next : look]);
     _set(next.look.copyWith(strength: _look.strength));
     KazumiDialog.showToast(message: '${own.name} updated');
@@ -76,7 +100,7 @@ class _ColourPaneState extends State<ColourPane> {
     await _keepOwn([
       for (final look in _own)
         look.id == own.id
-            ? OwnLook(id: own.id, name: name, grade: own.grade)
+            ? own.copyWith(name: name)
             : look,
     ]);
   }
@@ -97,7 +121,10 @@ class _ColourPaneState extends State<ColourPane> {
   }
 
   @override
-  Widget build(BuildContext context) => Observer(
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: _looks, builder: (_, _) => _page());
+
+  Widget _page() => Observer(
         builder: (context) {
           final look = _look;
           final own =
@@ -205,6 +232,10 @@ class _ColourPaneState extends State<ColourPane> {
                       ),
                     if (own != null) ...[
                       PaneRow(
+                        title: isDesktop ? 'Save as a file' : 'Share look',
+                        onPressed: () => unawaited(_export(own)),
+                      ),
+                      PaneRow(
                         title: 'Rename',
                         onPressed: () => unawaited(_rename(own)),
                       ),
@@ -215,6 +246,15 @@ class _ColourPaneState extends State<ColourPane> {
                     ],
                   ],
                 ),
+              PaneSection(
+                children: [
+                  PaneRow(
+                    title: 'Import a look',
+                    detail: 'A .starlook file from someone else',
+                    onPressed: () => unawaited(_import()),
+                  ),
+                ],
+              ),
             ],
           );
         },
