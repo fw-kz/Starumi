@@ -165,6 +165,7 @@ class PlayerController implements Disposable {
     panel.colour = ColourLook.decode(_showColours['$bangumiId'] ??
         GStorage.getSetting(SettingsKeys.videoColour));
     skipParts.value = const [];
+    playback.showColour(panel.colour);
 
     playback.buttonSkipTime = GStorage.getSetting(SettingsKeys.buttonSkipTime);
     playback.arrowKeySkipTime =
@@ -455,7 +456,7 @@ class PlayerController implements Disposable {
     await _releasePlaybackResources();
   }
 
-  Future<Uint8List?> screenshotPng() => playback.screenshotPng();
+  Future<Uint8List?> screenshotPng() => playback.still();
 
   void setButtonForwardTime(int time) {
     playback.buttonSkipTime = time;

@@ -168,6 +168,16 @@ class SettingsKeys {
     group: SettingGroup.misc,
   );
   /// Closing the window leaves the app running beside the clock of Windows.
+  static const cinemaBars = SettingKey<bool>(
+    'cinemaBars',
+    true,
+    group: SettingGroup.misc,
+  );
+  static const subtitlesOnBar = SettingKey<bool>(
+    'subtitlesOnBar',
+    false,
+    group: SettingGroup.misc,
+  );
   static const closeToTray = SettingKey<bool>(
     'closeToTray',
     false,
@@ -441,6 +451,8 @@ class SettingsKeys {
     playerVolume,
     windowSize,
     windowMaximised,
+    cinemaBars,
+    subtitlesOnBar,
     closeToTray,
     checkForUpdates,
     updatePutOff,

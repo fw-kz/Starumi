@@ -60,10 +60,14 @@ class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
       final frameAspectRatio = aspectRatioMode.frameAspectRatio;
       return ValueListenableBuilder(
         valueListenable: playerController.showsOriginal,
-        builder: (context, showsOriginal, child) => Coloured(
-          look: showsOriginal ? ColourLook.original : look,
-          child: child!,
-        ),
+        builder: (context, showsOriginal, child) {
+          final shown = showsOriginal ? ColourLook.original : look;
+          final playback = playerController.playback;
+          playback.showColour(shown);
+          return playback.drawsColours
+              ? child!
+              : Coloured(look: shown, child: child!);
+        },
         child: frameAspectRatio == null
             ? video
             : AspectRatio(aspectRatio: frameAspectRatio, child: video),

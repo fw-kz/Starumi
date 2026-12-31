@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoSwitch;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
@@ -616,6 +616,41 @@ class PaneRow extends StatelessWidget {
 ///
 /// The thumb moves with the finger from wherever it was put down, so it is
 /// never hidden under it.
+/// Something that is on or off. Without [onChanged] it can't be changed now.
+class PaneSwitch extends StatelessWidget {
+  const PaneSwitch({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.detail,
+  });
+
+  final String title;
+  final String? detail;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Semantics(
+          toggled: value,
+          enabled: onChanged != null,
+          child: Opacity(
+            opacity: onChanged == null ? 0.45 : 1,
+            child: PaneRow(
+              title: title,
+              detail: detail,
+              trailing: ExcludeSemantics(
+                child: CupertinoSwitch(value: value, onChanged: onChanged),
+              ),
+              onPressed: () => onChanged?.call(!value),
+            ),
+          ),
+        ),
+      );
+}
+
 class PaneSlider extends StatefulWidget {
   const PaneSlider({
     super.key,

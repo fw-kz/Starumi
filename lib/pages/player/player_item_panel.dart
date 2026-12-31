@@ -9,6 +9,7 @@ import 'package:kazumi/bean/widget/play_pause_icon.dart';
 import 'package:kazumi/bean/widget/press_dim.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/bean/widget/coloured.dart';
+import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/pages/player/player_buttons.dart';
@@ -519,12 +520,17 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   'Audio and subtitles',
                   () => widget.openPane(PlayerPane.tracks),
                 ),
-                GlassMenu(
-                  onOpen: _menuOpened,
-                  onClose: _menuClosed,
-                  entries: aspectRatioEntries(playerController),
-                  builder: (context, toggle) =>
-                      _action(SF.aspect, 'Aspect ratio', toggle),
+                ListenableBuilder(
+                  listenable: playerController.playback.bars,
+                  builder: (context, _) => Observer(
+                    builder: (context) => GlassMenu(
+                      onOpen: _menuOpened,
+                      onClose: _menuClosed,
+                      entries: aspectRatioEntries(playerController),
+                      builder: (context, toggle) =>
+                          _action(SF.aspect, 'Aspect ratio', toggle),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -721,6 +727,18 @@ List<GlassMenuEntry> aspectRatioEntries(PlayerController playerController) => [
           selected: ratio == playerController.panel.aspectRatioMode,
           onPressed: () => playerController.panel.aspectRatioMode = ratio,
         ),
+      if (playerController.playback.superResolutionMode ==
+              SuperResolutionMode.ultra &&
+          playerController.playback.canHaveBars) ...[
+        const GlassMenuEntry.divider(),
+        GlassMenuEntry(
+          label: 'Cinema bars',
+          symbol: 'rectangle.arrowtriangle.2.inward',
+          selected: playerController.playback.bars.value > 0,
+          onPressed: () => playerController.playback
+              .setCinemaBars(playerController.playback.bars.value == 0),
+        ),
+      ],
     ];
 
 /// "Skip opening", in white so that it is seen without the controls.
