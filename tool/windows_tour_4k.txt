@@ -14,14 +14,14 @@ click 202 480
 wait 7
 move 600 500
 move 640 480
-click 964 768
+click 918 768
 key esc
 wait 1
 key space
 wait 2
 move 600 500
 move 640 480
-click 964 768
+click 918 768
 wait 1
 click 1048 803
 wait 150
@@ -36,7 +36,7 @@ shot ultra full screen
 tell full screen
 move 600 500
 move 640 480
-at 1540 997
+at 1494 997
 wait 1
 at 1624 1032
 wait 200

@@ -24,6 +24,17 @@ class KazumiMenuButton extends StatelessWidget {
     this.style,
   });
 
+  static MenuController? _open;
+
+  /// Closes the menu that is open, for the Escape key and the like. False when
+  /// there is none.
+  static bool closeOpen() {
+    final menu = _open;
+    if (menu == null || !menu.isOpen) return false;
+    menu.close();
+    return true;
+  }
+
   final KazumiMenuBuilder builder;
   final List<Widget> menuChildren;
   final MenuController? controller;
@@ -56,7 +67,11 @@ class KazumiMenuButton extends StatelessWidget {
         builder: (context, controller, _) => builder(
           context,
           enabled && menuChildren.isNotEmpty
-              ? () => controller.isOpen ? controller.close() : controller.open()
+              ? () {
+                  if (controller.isOpen) return controller.close();
+                  _open = controller;
+                  controller.open();
+                }
               : null,
         ),
       ),

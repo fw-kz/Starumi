@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tour: ${{ fromJSON(inputs.version && '["_update"]' || '["", "_4k", "_desktop"]') }}
+        tour: ${{ fromJSON(inputs.version && '["_update"]' || '["", "_4k", "_desktop", "_new"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

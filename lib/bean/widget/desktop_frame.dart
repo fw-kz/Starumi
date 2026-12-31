@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/bean/widget/hover.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
@@ -47,11 +48,18 @@ class _DesktopFrameState extends State<DesktopFrame> {
 
   bool get _isImmersive => DesktopFrame._immersive.value.isNotEmpty;
 
-  void _back() => unawaited(rootNavigatorKey.currentState?.maybePop());
+  void _back() {
+    if (KazumiMenuButton.closeOpen()) return;
+    unawaited(rootNavigatorKey.currentState?.maybePop());
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final keys = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        KazumiMenuButton.closeOpen()) {
+      return KeyEventResult.handled;
+    }
     switch (event.logicalKey) {
       case LogicalKeyboardKey.f11 when !_window.small.value:
         unawaited(_window.setFullscreen(!_window.fullscreen.value));
