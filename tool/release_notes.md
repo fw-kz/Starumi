@@ -1,5 +1,5 @@
 ## New on Windows and iPhone
-- Subtitle style: size, height, colours, outline, shadow, glow or a box, under Audio and subtitles. Signs in the picture keep their own look
+- Subtitle style: size, height, colours, outline, shadow, glow or a box, under Audio and subtitles. Signs placed in the picture keep their own look
 - Remove a saved link or video with the three dots beside its episode, or right where it doesn't play
 - A module's link pasted under Use a link now opens Add a module
 - When a saved link doesn't play, Starumi asks your modules for the episode
