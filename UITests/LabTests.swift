@@ -725,6 +725,44 @@ final class LabTests: XCTestCase {
         shot("after-levels"); beside()
     }
 
+    /// The small window of iOS: from its button, and by itself on the way out.
+    /// Only a simulated iPad has one.
+    func test24Small() {
+        n = 2000; guard openShow() else { return }
+        addThree(); wake(); shot("upright-controls"); tree("tree-upright")
+        tap("Picture in picture", wait: 4, exact: true); sleep(4); shot("small"); tree("tree-small")
+        XCUIDevice.shared.press(.home); sleep(4); shot("small-at-home"); sleep(4); shot("small-at-home-later")
+        app.activate(); sleep(5); shot("back-in-the-app")
+        if named("Bring it back").exists { tap("Bring it back", exact: true); sleep(4) }
+        shot("large"); wake(); shot("large-controls")
+        if named("Play").exists { tap("Play", exact: true); sleep(1) }
+        XCUIDevice.shared.press(.home); sleep(4); shot("by-itself"); sleep(5); shot("by-itself-later")
+        app.activate(); sleep(5); shot("returned"); sleep(3); shot("returned-later")
+        wake(); tap("Next episode", wait: 3, exact: true); sleep(7); shot("next")
+        XCUIDevice.shared.press(.home); sleep(5); shot("next-by-itself"); app.activate(); sleep(4)
+        intoFullScreen(); shot("wide"); wake(); shot("wide-controls")
+    }
+
+    /// Bringing a look in from a file, and sharing it.
+    func test25Looks() {
+        n = 2100; guard openShow() else { return }
+        addThree(); wake(); shot("upright"); intoFullScreen(); wake(); shot("wide")
+        control("Colour"); shot("looks"); tree("tree-looks")
+        drag(0.8, 0.3); sleep(1); tapHolding("Import a look"); sleep(5); shot("files"); tree("tree-files")
+        if named("Browse").exists { tap("Browse", exact: true, last: true); sleep(3); shot("browse") }
+        if holding("On My iPhone") { tapHolding("On My iPhone"); sleep(3); shot("on-my-iphone") }
+        if !holding("Glowing") { tapHolding("Starumi"); sleep(3); shot("folder") }
+        tapHolding("Glowing"); sleep(5); shot("imported"); tree("tree-imported")
+        tapHolding("Share look"); sleep(5); shot("share"); tree("tree-share")
+        for name in ["Close", "Cancel"] where named(name).exists { tap(name, wait: 2, exact: true); break }
+        sleep(2); shot("shared"); beside(); shot("glows")
+        settingsOfPlayer()
+    }
+
+    private func settingsOfPlayer() {
+        XCUIDevice.shared.press(.home); sleep(3); shot("left"); app.activate(); sleep(5); shot("came-back"); sleep(3); shot("came-back-later")
+    }
+
     /// With videos of one's own, so without any module.
     func test17Own() {
         n = 1200; guard openShow() else { return }
