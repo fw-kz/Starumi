@@ -12,7 +12,17 @@ final class LabTests: XCTestCase {
         add(a)
     }
     private func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        if onPad {
+            let f = app.windows.firstMatch.frame
+            return onScreen(f.minX + x * f.width, f.minY + y * f.height)
+        }
+        return app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+    /// There the app is in a window, and what counts from its corner misses.
+    private let onPad = UIDevice.current.userInterfaceIdiom == .pad
+    private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private func onScreen(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        home.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
     private func drag(_ a: CGFloat, _ b: CGFloat) {
         at(0.5, a).press(forDuration: 0.05, thenDragTo: at(0.5, b))
@@ -35,6 +45,8 @@ final class LabTests: XCTestCase {
             shot("gone-\(label)")
             return false
         }
+        if n < 2100 { print("NOTE tap \(label) at \(f), window \(app.windows.firstMatch.frame), app \(app.frame)") }
+        if onPad { onScreen(f.midX, f.midY).tap(); return true }
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
         return true
@@ -740,7 +752,7 @@ final class LabTests: XCTestCase {
         app.activate(); sleep(5); shot("returned"); sleep(3); shot("returned-later")
         wake(); tap("Next episode", wait: 3, exact: true); sleep(7); shot("next")
         XCUIDevice.shared.press(.home); sleep(5); shot("next-by-itself"); app.activate(); sleep(4)
-        intoFullScreen(); shot("wide"); wake(); shot("wide-controls")
+        wake(); tap("Full screen", wait: 2, exact: true); sleep(4); shot("wide")
     }
 
     /// Bringing a look in from a file, and sharing it.
@@ -748,12 +760,14 @@ final class LabTests: XCTestCase {
         n = 2100; guard openShow() else { return }
         addThree(); wake(); shot("upright"); intoFullScreen(); wake(); shot("wide")
         control("Colour"); shot("looks"); tree("tree-looks")
-        drag(0.8, 0.3); sleep(1); tapHolding("Import a look"); sleep(5); shot("files"); tree("tree-files")
+        for _ in 0..<2 { at(0.75, 0.85).press(forDuration: 0.05, thenDragTo: at(0.75, 0.3)); sleep(1) }
+        shot("looks-end"); tapHolding("Import a look"); sleep(5); shot("files"); tree("tree-files")
         if named("Browse").exists { tap("Browse", exact: true, last: true); sleep(3); shot("browse") }
         if holding("On My iPhone") { tapHolding("On My iPhone"); sleep(3); shot("on-my-iphone") }
         if !holding("Glowing") { tapHolding("Starumi"); sleep(3); shot("folder") }
         tapHolding("Glowing"); sleep(5); shot("imported"); tree("tree-imported")
-        tapHolding("Share look"); sleep(5); shot("share"); tree("tree-share")
+        for _ in 0..<2 { at(0.75, 0.85).press(forDuration: 0.05, thenDragTo: at(0.75, 0.3)); sleep(1) }
+        shot("own-look"); tapHolding("Share look"); sleep(5); shot("share"); tree("tree-share")
         for name in ["Close", "Cancel"] where named(name).exists { tap(name, wait: 2, exact: true); break }
         sleep(2); shot("shared"); beside(); shot("glows")
         settingsOfPlayer()
@@ -924,6 +938,7 @@ final class LabTests: XCTestCase {
             shot("missing-\(words.joined(separator: "-"))")
             return false
         }
+        if onPad { onScreen(f.midX, f.midY).tap(); return true }
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
         return true
