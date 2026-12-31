@@ -1,10 +1,15 @@
 video 1920x1080
 click 672 816
 wait 12
-move 700 660
-click 700 300
-wait 5
-click 1313 815
+click 46 361
+wait 3
+type frieren
+key enter
+wait 6
+click 170 330
+wait 6
+click 202 480
+wait 3
 click 640 436
 wait 3
 type C:\Users\runneradmin\Videos\Test 01.mkv
