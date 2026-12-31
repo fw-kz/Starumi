@@ -145,6 +145,7 @@ VideoOutput::~VideoOutput() {
             texture_variants_.clear();
             // H/W
             textures_.clear();
+            kept_frames_.clear();
             // S/W
             pixel_buffer_textures_.clear();
             // Free D3D11Renderer through the thread pool
@@ -186,10 +187,15 @@ void VideoOutput::Render() {
         d3d11_renderer_->ProducerCommit();
         // The first frame of a size takes longer, and nothing else may follow
         // it, as the video can be paused.
-        const bool settled =
-            d3d11_renderer_->ProducerSettle(is_new_texture_ ? 8000 : 250);
-        // A graphics card that is slower than that would show black.
-        if (is_new_texture_ && !settled) return;
+        if (!d3d11_renderer_->ProducerSettle(is_new_texture_ ? 8000 : 250)) {
+          // A graphics card that is slower than that would show black, or keep
+          // the frame before when nothing else follows.
+          if (!is_following_) {
+            is_following_ = true;
+            thread_pool_ref_->Post(std::bind(&VideoOutput::Follow, this));
+          }
+          if (is_new_texture_) return;
+        }
       }
     }
     // S/W
@@ -216,6 +222,24 @@ void VideoOutput::Render() {
     }
     Announce();
   }
+}
+
+// Starumi: comes back to a frame that wasn't finished in time.
+void VideoOutput::Follow() {
+  is_following_ = false;
+  if (destroyed_ || !texture_id_ || d3d11_renderer_ == nullptr) return;
+  if (!d3d11_renderer_->ProducerSettle(250)) {
+    // Between two tries other work gets its turn.
+    is_following_ = true;
+    thread_pool_ref_->Post(std::bind(&VideoOutput::Follow, this));
+    return;
+  }
+  try {
+    registrar_->texture_registrar()->MarkTextureFrameAvailable(texture_id_);
+  } catch (...) {
+    // As in Render().
+  }
+  Announce();
 }
 
 // Starumi: a texture of another size is only made known once there is a frame
@@ -246,6 +270,7 @@ void VideoOutput::FreeTexture(int64_t texture_id) {
         }
         texture_variants_.erase(id);
         textures_.erase(id);
+        kept_frames_.erase(id);
         pixel_buffer_textures_.erase(id);
       });
 }
@@ -326,6 +351,12 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
   std::lock_guard<std::mutex> lock(textures_mutex_);
   // H/W
   if (d3d11_renderer_ != nullptr) {
+    // The size before stays on the screen until there is a frame of the new
+    // one, so its last frame has to outlive the others.
+    if (texture_id_) {
+      textures_.at(texture_id_)->handle = d3d11_renderer_->ReadHandleSnapshot();
+      kept_frames_[texture_id_] = d3d11_renderer_->LatestTexture();
+    }
     // Resize the D3D11 texture.
     d3d11_renderer_->SetSize(static_cast<int32_t>(required_width),
                             static_cast<int32_t>(required_height));
@@ -343,10 +374,13 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
 
     auto texture_variant =
         std::make_unique<flutter::TextureVariant>(flutter::GpuSurfaceTexture(
-            kFlutterDesktopGpuSurfaceTypeDxgiSharedHandle, [&](auto, auto) {
+            kFlutterDesktopGpuSurfaceTypeDxgiSharedHandle,
+            [this, own = texture.get()](auto, auto) {
               std::lock_guard<std::mutex> lock(textures_mutex_);
               if (texture_id_) {
                 auto* desc = textures_.at(texture_id_).get();
+                // An earlier size has its last frame.
+                if (desc != own) return own;
                 // ConsumerAcquire() is lock-free.  texture_id_ != 0 implies
                 // d3d11_renderer_ is valid: UnregisterTexture guarantees that
                 // Flutter stops invoking this callback before the destructor

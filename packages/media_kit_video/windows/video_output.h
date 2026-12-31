@@ -83,6 +83,8 @@ class VideoOutput {
 
   void Announce();
 
+  void Follow();
+
   void FreeTexture(int64_t texture_id);
 
   void CheckAndResize();
@@ -112,6 +114,7 @@ class VideoOutput {
   std::vector<int64_t> retired_textures_ = {};
   bool is_new_texture_ = false;
   int frames_since_new_ = 0;
+  bool is_following_ = false;
 
   std::unordered_map<int64_t, std::unique_ptr<flutter::TextureVariant>>
       texture_variants_ = {};
@@ -122,6 +125,9 @@ class VideoOutput {
   std::unordered_map<int64_t,
                      std::unique_ptr<FlutterDesktopGpuSurfaceDescriptor>>
       textures_ = {};
+  // The last frame of each earlier size.
+  std::unordered_map<int64_t, Microsoft::WRL::ComPtr<ID3D11Texture2D>>
+      kept_frames_ = {};
 
   // S/W rendering.
 
