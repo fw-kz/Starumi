@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
@@ -55,7 +54,7 @@ class MySpaceView extends StatelessWidget {
                 _entry('Appearance', SF.palette, MyDestination.theme),
                 _entry('Playback', SF.playCircle, MyDestination.player),
                 _entry('Modules', SF.modules, MyDestination.modules),
-                if (Platform.isWindows)
+                if (isDesktop)
                   _entry('Desktop', SF.devices, MyDestination.desktop),
               ],
             ),

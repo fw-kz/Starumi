@@ -121,9 +121,9 @@ void MailboxSwapChain::PromotePending() {
   }
 }
 
-void MailboxSwapChain::ProducerSettle(DWORD timeout) {
+bool MailboxSwapChain::ProducerSettle(DWORD timeout) {
   const uint32_t snap = mailbox_state_.load(std::memory_order_acquire);
-  if (!(snap & (1u << 6))) return;
+  if (!(snap & (1u << 6))) return true;
   const auto& slot = slots_[(snap >> 4) & 0x3u];
   if (slot.fence && slot.fence->GetCompletedValue() < slot.fence_value) {
     context4_->Flush();
@@ -135,6 +135,7 @@ void MailboxSwapChain::ProducerSettle(DWORD timeout) {
     }
   }
   PromotePending();
+  return !(mailbox_state_.load(std::memory_order_acquire) & (1u << 6));
 }
 
 HANDLE MailboxSwapChain::ConsumerAcquire() {

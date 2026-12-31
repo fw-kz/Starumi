@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import 'package:kazumi/utils/platform.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
@@ -68,7 +67,7 @@ final List<_SettingsGroup> _settingsGroups = [
         icon: SF.grid,
         path: '/settings/interface',
       ),
-      if (Platform.isWindows)
+      if (isDesktop)
         const _SettingsCategory(
           label: 'Desktop',
           icon: SF.devices,

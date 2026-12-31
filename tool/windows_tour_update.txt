@@ -1,3 +1,14 @@
-wait 3
+click 672 816
+wait 9
 shot offered
 tell before
+click 744 580
+wait 2
+shot updating
+wait 6
+shot installing
+wait 40
+shot after
+tell after
+command powershell -c "(Get-Item app\Starumi.exe).VersionInfo.FileVersion"
+command tasklist /FI "IMAGENAME eq Starumi.exe" /NH

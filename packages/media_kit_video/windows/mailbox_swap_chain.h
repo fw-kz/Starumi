@@ -68,7 +68,7 @@ class MailboxSwapChain final {
   // makes it the one that is shown. Starumi: without this each frame waited for
   // the next one, so a paused video that was drawn anew stayed black.
   // Producer thread only.
-  void ProducerSettle(DWORD timeout);
+  bool ProducerSettle(DWORD timeout);
 
   // Called from the consumer thread (Flutter GpuSurfaceTexture callback).
   // Returns the DXGI shared HANDLE of the most recent fence-confirmed frame.
