@@ -34,3 +34,10 @@ key f
 wait 150
 shot ultra full screen
 tell full screen
+move 600 500
+move 640 480
+at 1540 997
+wait 1
+at 1624 1032
+wait 200
+shot ultra in 4K
