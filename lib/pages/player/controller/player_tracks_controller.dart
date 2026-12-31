@@ -48,11 +48,28 @@ class PlayerTracksController extends ChangeNotifier {
     if (style == _style) return;
     final before = _style.properties;
     _style = style;
-    for (final MapEntry(:key, :value) in style.properties.entries) {
-      if (before[key] != value) unawaited(_mpv?.setProperty(key, value));
-    }
+    unawaited(_dress({
+      for (final MapEntry(:key, :value) in style.properties.entries)
+        if (before[key] != value) key: value,
+    }));
     _putSubtitles();
     notifyListeners();
+  }
+
+  Future<void> _dress(Map<String, String> changed) async {
+    final mpv = _mpv;
+    if (mpv == null) return;
+    for (final MapEntry(:key, :value) in changed.entries) {
+      await mpv.setProperty(key, value);
+    }
+    // For this one mpv begins anew, and forgets the line that is on the screen.
+    // It reads it again for a track that is turned on.
+    final track = subtitleId;
+    if (!changed.containsKey('sub-ass-override') || track == off) return;
+    await mpv.setProperty('sid', off);
+    if (identical(_mpv, mpv) && subtitleId == track) {
+      await mpv.setProperty('sid', track);
+    }
   }
 
   void keepStyle() => unawaited(
