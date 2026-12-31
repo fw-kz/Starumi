@@ -246,7 +246,11 @@ void Win32Window::SetChildContent(HWND content) {
   MoveWindow(content, frame.left, frame.top, frame.right - frame.left,
              frame.bottom - frame.top, true);
 
-  SetFocus(child_content_);
+  // Starumi: the window gets it when it is shown. A hidden one would take the
+  // keyboard away from whatever someone is typing in.
+  if (IsWindowVisible(window_handle_)) {
+    SetFocus(child_content_);
+  }
 }
 
 RECT Win32Window::GetClientArea() {
