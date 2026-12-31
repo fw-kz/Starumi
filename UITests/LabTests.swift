@@ -773,6 +773,23 @@ final class LabTests: XCTestCase {
         settingsOfPlayer()
     }
 
+    /// The style of the subtitles, upright and in full screen.
+    func test26Style() {
+        n = 2200; guard openShow() else { return }
+        addThree(); hold()
+        control("More options"); tap("Audio and subtitles", last: true); sleep(2)
+        tapHolding("Subtitle style"); sleep(2); shot("upright-style"); tree("tree-style")
+        tap("Glow", exact: true); sleep(2); shot("upright-glow")
+        tap("Yellow", exact: true); sleep(2); shot("upright-yellow")
+        tap("Close", exact: true, last: true); sleep(3); shot("upright-closed")
+        intoFullScreen(); control("Audio and subtitles")
+        at(0.75, 0.85).press(forDuration: 0.05, thenDragTo: at(0.75, 0.3)); sleep(1)
+        tapHolding("Subtitle style"); sleep(2); shot("wide-style")
+        tap("Shadow", exact: true); sleep(2); shot("wide-shadow"); beside(); sleep(5); shot("wide")
+        toShow(); drag(0.75, 0.35); sleep(2); shot("episodes")
+        tap("More for episode 1", exact: true); sleep(2); shot("episode-menu")
+    }
+
     private func settingsOfPlayer() {
         XCUIDevice.shared.press(.home); sleep(3); shot("left"); app.activate(); sleep(5); shot("came-back"); sleep(3); shot("came-back-later")
     }
