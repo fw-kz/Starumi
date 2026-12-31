@@ -5,6 +5,7 @@ import 'package:kazumi/pages/history/history_module.dart';
 import 'package:kazumi/pages/logs/logs_page.dart';
 import 'package:kazumi/pages/modules/modules_module.dart';
 import 'package:kazumi/pages/settings/decoder_settings.dart';
+import 'package:kazumi/pages/settings/desktop_settings.dart';
 import 'package:kazumi/pages/settings/download_settings.dart';
 import 'package:kazumi/pages/settings/interface_settings.dart';
 import 'package:kazumi/pages/settings/player_settings.dart';
@@ -50,6 +51,10 @@ final settingsModule = createModule(
           ..route(
             '/interface',
             child: (context, state) => const InterfaceSettingsPage(),
+          )
+          ..route(
+            '/desktop',
+            child: (context, state) => const DesktopSettingsPage(),
           )
           ..module(proxyModule)
           ..module(modulesModule)

@@ -167,6 +167,23 @@ class SettingsKeys {
     false,
     group: SettingGroup.misc,
   );
+  /// Closing the window leaves the app running beside the clock of Windows.
+  static const closeToTray = SettingKey<bool>(
+    'closeToTray',
+    false,
+    group: SettingGroup.misc,
+  );
+  static const checkForUpdates = SettingKey<bool>(
+    'checkForUpdates',
+    true,
+    group: SettingGroup.misc,
+  );
+  /// The version someone said Later to, and on which day.
+  static const updatePutOff = SettingKey<String>(
+    'updatePutOff',
+    '',
+    group: SettingGroup.misc,
+  );
   static const episodeAlerts = SettingKey<bool>(
     'episodeAlerts',
     false,
@@ -424,6 +441,9 @@ class SettingsKeys {
     playerVolume,
     windowSize,
     windowMaximised,
+    closeToTray,
+    checkForUpdates,
+    updatePutOff,
     episodeAlerts,
     seenEpisodeNews,
     titleLogos,

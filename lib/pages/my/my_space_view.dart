@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
@@ -9,6 +11,7 @@ enum MyDestination {
   theme,
   player,
   modules,
+  desktop,
   history,
   videos,
   sync,
@@ -52,6 +55,8 @@ class MySpaceView extends StatelessWidget {
                 _entry('Appearance', SF.palette, MyDestination.theme),
                 _entry('Playback', SF.playCircle, MyDestination.player),
                 _entry('Modules', SF.modules, MyDestination.modules),
+                if (Platform.isWindows)
+                  _entry('Desktop', SF.devices, MyDestination.desktop),
               ],
             ),
             ContentSection.group(

@@ -122,8 +122,9 @@ const List<String> mpvShadersQuality = [
 /// Only for computers.
 const List<String> mpvShadersUltra = [
   ..._mpvShadersBefore,
-  'Anime4K_Restore_CNN_L.glsl',
-  // One of these two runs, by the size of the video.
+  // One of each two runs, by the size of the video.
+  'Anime4K_Restore_CNN_L_Small.glsl',
+  'Anime4K_Restore_CNN_VL_Large.glsl',
   'Anime4K_Upscale_GAN_x3_VL.glsl',
   'Anime4K_Upscale_CNN_x2_VL_Large.glsl',
   'Starumi_Finish_Ultra.glsl',

@@ -29,7 +29,7 @@ enum SuperResolutionMode {
   ultra(
     storageValue: 5,
     label: 'Ultra',
-    description: 'Finest, for a strong PC',
+    description: 'In 4K, for a strong PC',
     shaders: mpvShadersUltra,
   );
 
@@ -48,6 +48,9 @@ enum SuperResolutionMode {
   final List<String> shaders;
 
   bool get isOn => this != off;
+
+  /// There is a stronger one to choose, which draws in 4K.
+  bool get offersMore => isDesktop && this != ultra;
 
   /// The levels this device can choose from. The last one is far too much for a
   /// phone.

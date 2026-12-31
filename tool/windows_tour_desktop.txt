@@ -1,0 +1,11 @@
+tell open
+click 46 585
+wait 2
+shot settings
+click 300 570
+wait 2
+shot desktop
+click 1318 20
+wait 2
+tell closed
+command tasklist /FI "IMAGENAME eq Starumi.exe" /NH

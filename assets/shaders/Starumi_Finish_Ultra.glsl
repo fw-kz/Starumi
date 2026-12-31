@@ -130,9 +130,10 @@ vec4 hook() {
 // x takes the finest grain away, y is wide enough to compare an edge with.
 vec4 hook() {
 	float s = max(1.0, HOOKED_size.y / NATIVE_size.y);
+	if (NATIVE_size.x * NATIVE_size.y > 1100000.0 && s > 1.5) s *= 1.3; // Videos in 1080p are rarely as sharp as that.
 	vec2 sum = vec2(STARUMI_LIGHT_tex(HOOKED_pos).x);
 	vec2 all = vec2(1.0);
-	for (int i = 1; i <= 4; i++) {
+	for (int i = 1; i <= 6; i++) {
 		float d = float(i);
 		vec2 o = vec2(d * HOOKED_pt.x, 0.0);
 		vec2 w = exp(-d * d / (2.0 * s * s * vec2(0.09, 0.55)));
@@ -152,9 +153,10 @@ vec4 hook() {
 // x takes the finest grain away, y is wide enough to compare an edge with.
 vec4 hook() {
 	float s = max(1.0, HOOKED_size.y / NATIVE_size.y);
+	if (NATIVE_size.x * NATIVE_size.y > 1100000.0 && s > 1.5) s *= 1.3; // Videos in 1080p are rarely as sharp as that.
 	vec2 sum = STARUMI_BLUR_tex(HOOKED_pos).xy;
 	vec2 all = vec2(1.0);
-	for (int i = 1; i <= 4; i++) {
+	for (int i = 1; i <= 6; i++) {
 		float d = float(i);
 		vec2 o = vec2(0.0, d * HOOKED_pt.y);
 		vec2 w = exp(-d * d / (2.0 * s * s * vec2(0.09, 0.55)));
@@ -172,6 +174,7 @@ vec4 hook() {
 //!BIND STARUMI_BLUR
 vec4 hook() {
 	float s = max(1.0, HOOKED_size.y / NATIVE_size.y);
+	if (NATIVE_size.x * NATIVE_size.y > 1100000.0 && s > 1.5) s *= 1.3; // Videos in 1080p are rarely as sharp as that.
 	vec3 c = HOOKED_tex(HOOKED_pos).rgb;
 	float light = STARUMI_LIGHT_tex(HOOKED_pos).x;
 	vec2 blur = STARUMI_BLUR_tex(HOOKED_pos).xy;
@@ -197,7 +200,7 @@ vec4 hook() {
 	// Steeper edges, but never past what lies on either side of them.
 	float fine = light - blur.y;
 	fine *= smoothstep(0.003, 0.02, abs(fine));
-	float to = clamp(light + fine * 3.6, lo - 0.03, hi + 0.035);
+	float to = clamp(light + fine * 4.6, lo - 0.03, hi + 0.035);
 	line *= smoothstep(0.014, 0.06, line);
 	crest *= smoothstep(0.02, 0.08, crest);
 	to = clamp(max(to - line * 1.7, light * 0.28) + crest * 0.6, 0.0, 1.0);
@@ -213,7 +216,7 @@ vec4 hook() {
 		vec2 o = vec2(cos(angle), sin(angle)) * reach * min(s, 1.4) * HOOKED_pt;
 		shape += clamp(blur.y - STARUMI_BLUR_tex(HOOKED_pos + o).y, -0.11, 0.11);
 	}
-	shape *= 1.05 / 16.0;
+	shape *= 1.15 / 16.0;
 	// Dark places show it most, and need it least.
 	if (shape < 0.0) shape *= smoothstep(0.05, 0.6, blur.y);
 	// Bright things may only get a little brighter, or white would run out.

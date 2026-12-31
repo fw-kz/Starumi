@@ -8,6 +8,7 @@ import 'package:kazumi/pages/player/player_gesture_detector.dart';
 import 'package:kazumi/pages/player/player_screenshot_feedback_overlay.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/services/platform/app_window.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
@@ -104,6 +105,14 @@ class _PlayerItemState extends State<PlayerItem>
           await playerController.pause(enableSync: false);
         } catch (_) {}
       }
+    }
+  }
+
+  /// Closed to the icon beside the clock, where nobody could pause it.
+  void _pauseWhenHidden() {
+    if (AppWindow.instance.hidden.value &&
+        playerController.playback.playerPlaying) {
+      unawaited(playerController.pause(enableSync: false));
     }
   }
 
@@ -756,6 +765,7 @@ class _PlayerItemState extends State<PlayerItem>
       (_) => _placeSubtitles(),
     );
     WidgetsBinding.instance.addObserver(this);
+    AppWindow.instance.hidden.addListener(_pauseWhenHidden);
     _panelVisibilityController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -796,6 +806,7 @@ class _PlayerItemState extends State<PlayerItem>
     _paneListener();
     _subtitleListener();
     WidgetsBinding.instance.removeObserver(this);
+    AppWindow.instance.hidden.removeListener(_pauseWhenHidden);
     playerController.seeking.invalidateInteractiveSeek();
     playerTimer?.cancel();
     hideTimer?.cancel();

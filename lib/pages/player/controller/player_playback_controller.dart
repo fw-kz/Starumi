@@ -472,7 +472,15 @@ abstract class _PlayerPlaybackController with Store {
     });
   }
 
+  /// This computer couldn't keep up with drawing in 4K.
+  bool _tooSlowFor4K = false;
+
+  bool _in4K(SuperResolutionMode mode) =>
+      mode == SuperResolutionMode.ultra && !_tooSlowFor4K;
+
   Future<void> setShader(SuperResolutionMode mode, {Player? player}) async {
+    // Chosen by hand, so it may try again. The next episode doesn't.
+    if (player == null) _tooSlowFor4K = false;
     final currentPlayer = player ?? mediaPlayer;
     if (currentPlayer == null) return;
     try {
@@ -541,6 +549,22 @@ abstract class _PlayerPlaybackController with Store {
       // One in ten of a usual video.
       slow = dropped - last > pause.inSeconds * 2.4 * playerSpeed ? slow + 1 : 0;
       if (slow < 2) return;
+      if (!_tooSlowFor4K) {
+        _tooSlowFor4K = true;
+        slow = 0;
+        before = null;
+        final from = _upscaled;
+        _drawAsShownAfter(Duration.zero);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        // A screen in 4K leaves nothing to save.
+        if (_upscaled != from) {
+          KazumiDialog.showToast(
+              message:
+                  '4K is too much for this computer, so Ultra now draws at the size of your screen');
+          return;
+        }
+      }
+      if (!timer.isActive) return;
       timer.cancel();
       await setShader(SuperResolutionMode.quality);
       KazumiDialog.showToast(
@@ -605,7 +629,12 @@ abstract class _PlayerPlaybackController with Store {
     // Without hardware decoding the frames never reach the graphics chip, and
     // the shaders don't run.
     final size = hAenable && mode.isOn
-        ? upscaledSize(video: video, shown: _shown, fit: _shownFit)
+        ? upscaledSize(
+            video: video,
+            shown: _shown,
+            fit: _shownFit,
+            in4K: _in4K(mode),
+          )
         : null;
     if (size == _upscaled && (size == null || video == _upscaledFrom)) {
       return;
@@ -648,9 +677,12 @@ abstract class _PlayerPlaybackController with Store {
         video: video,
         shown: Size(screen.longestSide, screen.shortestSide),
         fit: _shownFit,
+        in4K: _in4K(superResolutionMode),
       );
       return fullScreen == null
-          ? 'This video is already as sharp as your screen'
+          ? superResolutionMode.offersMore
+              ? 'This video already has as many pixels as your screen. Ultra draws it in 4K'
+              : 'This video already has as many pixels as your screen'
           : 'Upscaling starts when you go full screen';
     }
     // The player reports the new size with the next frame it draws.
@@ -658,7 +690,7 @@ abstract class _PlayerPlaybackController with Store {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     return drawnSize == wanted
-        ? 'Upscaled from ${pixels(video)} to ${pixels(wanted)}'
+        ? 'Upscaled from ${pixels(video)} to ${is4K(wanted) ? '4K, ' : ''}${pixels(wanted)}'
         : null;
   }
 

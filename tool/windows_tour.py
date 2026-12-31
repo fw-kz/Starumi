@@ -1,6 +1,8 @@
 """Walks through the app on a Windows machine and takes pictures.
 
-    python tool/windows_tour.py <folder of Starumi.exe> <folder for pictures>
+    python tool/windows_tour.py <folder of Starumi.exe> <folder for pictures> [tour]
+
+The tour is a file beside this one, windows_tour.txt without a name.
 """
 import ctypes
 import pathlib
@@ -12,6 +14,7 @@ import pyautogui
 
 pyautogui.FAILSAFE = False
 app, out = (pathlib.Path(a).resolve() for a in sys.argv[1:3])
+tour = sys.argv[3] if len(sys.argv) > 3 else "windows_tour.txt"
 out.mkdir(parents=True, exist_ok=True)
 count = 0
 
@@ -52,13 +55,43 @@ def screen(width, height):
     print("screen", result, pyautogui.size())
 
 
-screen(1600, 1200) if len(sys.argv) < 4 else None
+def tell(name):
+    """Writes down where the window is, how much of it the app draws on, and
+    whether Windows draws a title bar on it."""
+    user = ctypes.windll.user32
+    window = user.FindWindowW("FLUTTER_RUNNER_WIN32_WINDOW", "Starumi")
+
+    class Rect(ctypes.Structure):
+        _fields_ = [(n, ctypes.c_long) for n in ("left", "top", "right", "bottom")]
+    whole, inside, view = Rect(), Rect(), Rect()
+    user.GetWindowRect(window, ctypes.byref(whole))
+    user.GetClientRect(window, ctypes.byref(inside))
+    child = user.FindWindowExW(window, 0, "FLUTTERVIEW", None)
+    user.GetWindowRect(child, ctypes.byref(view))
+    area = lambda r: (r.left, r.top, r.right, r.bottom)
+    style = user.GetWindowLongW(window, -16) & 0xFFFFFFFF
+    line = (f"{name}: window {area(whole)} inside {area(inside)} picture {area(view)} "
+            f"title bar {bool(style & 0xC00000 == 0xC00000)} visible {bool(user.IsWindowVisible(window))} "
+            f"maximised {bool(user.IsZoomed(window))} in front {user.GetForegroundWindow() == window}")
+    print(line, flush=True)
+    with open(out / "windows.txt", "a") as notes:
+        notes.write(line + "\n")
+
+
+def command(line):
+    result = subprocess.run(line, shell=True, capture_output=True, text=True)
+    print(line, "->", (result.stdout + result.stderr).strip(), flush=True)
+    with open(out / "windows.txt", "a") as notes:
+        notes.write(f"{line} -> {(result.stdout + result.stderr).strip()}\n")
+
+
+screen(1600, 1200)
 time.sleep(2)
 log = open(out / "log.txt", "w")
 run = subprocess.Popen([str(app / "Starumi.exe")], cwd=app, stdout=log, stderr=log)
 shot("start", 6)
 shot("later", 10)
-steps = pathlib.Path(__file__).with_name("windows_tour.txt")
+steps = pathlib.Path(__file__).with_name(tour)
 for line in steps.read_text().splitlines() if steps.exists() else []:
     what, *rest = line.split(maxsplit=1)
     rest = rest[0] if rest else ""
@@ -76,13 +109,29 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
         pyautogui.write(rest, 0.03)
     elif what == "wait":
         time.sleep(float(rest))
+    elif what == "tell":
+        tell(rest)
+    elif what == "at":
+        # Counted from the corner of the screen.
+        x, y = map(int, rest.split())
+        click(x - 128, y - 147)
+    elif what == "right":
+        pyautogui.moveTo(*map(int, rest.split()), 0.2)
+        pyautogui.rightClick()
+        time.sleep(1)
+    elif what == "open":
+        # Another copy, as from the icon on the desktop.
+        subprocess.Popen([str(app / "Starumi.exe"), *rest.split()], cwd=app)
+        time.sleep(3)
+    elif what == "command":
+        command(rest)
     elif what == "video":
         # A test picture with sound, and subtitles beside it.
         import imageio_ffmpeg
         videos = pathlib.Path(r"C:\Users\runneradmin\Videos")
         videos.mkdir(exist_ok=True)
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y",
-                        "-f", "lavfi", "-i", "testsrc2=s=640x360:r=24:d=40",
+                        "-f", "lavfi", "-i", f"testsrc2=s={rest or '640x360'}:r=24:d=40",
                         "-f", "lavfi", "-i", "sine=f=440:d=40", "-c:v", "libx264",
                         "-pix_fmt", "yuv420p", "-c:a", "aac",
                         str(videos / "Test 01.mkv")], check=True)

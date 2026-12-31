@@ -2,8 +2,39 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "desktop_shell.h"
 #include "flutter_window.h"
 #include "utils.h"
+
+namespace {
+
+// Starumi: true when the app is open already. That copy comes to the front
+// then, unless Windows only wanted this one to wait in the background.
+bool IsOpenAlready(bool in_background) {
+  // Windows lets go of it when the app ends.
+  HANDLE only = ::CreateMutexW(nullptr, TRUE, L"Local\\app.starumi.player");
+  if (!only || ::GetLastError() != ERROR_ALREADY_EXISTS) return false;
+  HWND window = nullptr;
+  for (int i = 0; i < 50 && !window; i++) {
+    // The other one may be on its way out, or not have a window yet.
+    const DWORD wait = ::WaitForSingleObject(only, 100);
+    if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) return false;
+    window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Starumi");
+  }
+  if (window && !in_background) {
+    DWORD process = 0;
+    ::GetWindowThreadProcessId(window, &process);
+    ::AllowSetForegroundWindow(process);
+    ::PostMessageW(window, DesktopShell::OpenMessage(), 0, 0);
+  }
+  return true;
+}
+
+}  // namespace
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
@@ -17,14 +48,21 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-  flutter::DartProject project(L"data");
-
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
+  const bool in_background =
+      std::find(command_line_arguments.begin(), command_line_arguments.end(),
+                "--background") != command_line_arguments.end();
+  if (IsOpenAlready(in_background)) {
+    ::CoUninitialize();
+    return EXIT_SUCCESS;
+  }
+
+  flutter::DartProject project(L"data");
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project);
+  FlutterWindow window(project, in_background);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"Starumi", origin, size)) {
