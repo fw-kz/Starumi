@@ -44,8 +44,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
   int _index = 0;
   bool _menuOpen = false;
 
-  /// The mouse is on the card. A click on a show that slides away would go
-  /// nowhere.
+  /// The mouse is on the card, which holds still then.
   bool _isOver = false;
 
   @override
@@ -144,7 +143,16 @@ class _FeaturedCardState extends State<FeaturedCard> {
             onPointerDown: (_) => _pause(),
             onPointerUp: (_) => _restart(),
             onPointerCancel: (_) => _restart(),
-            child: PageView.builder(
+            // While the shows slide they don't take clicks, so the card does.
+            child: GestureDetector(
+              onTap: !isDesktop
+                  ? null
+                  : () {
+                      final item = _items[_index];
+                      _open(() =>
+                          context.pushNamed('/info/', arguments: item));
+                    },
+              child: PageView.builder(
               controller: _pages,
               itemCount: _items.length,
               onPageChanged: (index) {
@@ -185,6 +193,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
                   ),
                 );
               },
+            ),
             ),
           ),
           ),
