@@ -56,7 +56,7 @@ Both halves come from the same compressed 480p frame. The right one went through
 | **Sharpen** | Crisper outlines |
 | **Efficient** | Anime4K, for a sharper and larger picture. It only works where there are lines, so it is easy on the battery |
 | **Quality** | A larger Anime4K model, and a finish that smooths surfaces and draws lines razor sharp |
-| **Ultra** | On Windows only: the largest model, for the finest lines and detail. It needs a strong graphics card, and steps down to Quality when the video would stutter |
+| **Ultra** | On Windows only: draws every video in 4K (3840 × 2160) in full screen, with the largest models. A smaller monitor shows that as smoother and finer lines. It needs a strong graphics card, and steps down when the video would stutter |
 
 ### 24 colour looks, or your own
 
@@ -87,7 +87,13 @@ To add the source by hand, use `https://fw-kz.github.io/Starumi/altstore.json`. 
 2. Windows may say that it protected your PC, because the installer isn't signed. Choose **More info**, then **Run anyway**.
 3. Open a show and press **Play**. Starumi asks where its video is.
 
-**Starumi-Windows.zip** is the same without an installer: unzip it anywhere and open `Starumi.exe`.
+From 1.5.1 on, Starumi looks for a new version when it opens, and installs it when you choose **Update**. **Settings → Desktop** has a switch for that, and for these three, which are off at first:
+
+- **Open at launch** opens Starumi when Windows starts.
+- **Open in background** makes it wait as an icon beside the clock then.
+- **Close to tray** keeps it running there when you close the window. Right-click the icon to quit.
+
+**Starumi-Windows.zip** is the same without an installer, and without updating itself: unzip it anywhere and open `Starumi.exe`.
 
 ### From an older version
 
@@ -187,7 +193,7 @@ Where an opening and an ending are comes from the chapters of the video. Without
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
 - Your own videos, and modules in the format of Sora, in place of Kazumi's rules and their web views
-- No schedule, live comments, app updater, Bangumi sync or Bangumi discussions
+- No schedule, live comments, app updater on the iPhone, Bangumi sync or Bangumi discussions
 - Watch Together chat has its own message box, and messages show over the video
 - iPhone only: other devices' code, packages, settings and player controls removed
 - Needs iOS 15 or later.
@@ -196,6 +202,6 @@ Where an opening and an ending are comes from the chapters of the video. Without
 
 ## Credits and licence
 
-Starumi is made by [fw-kz](https://github.com/fw-kz). It is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone only: the Android, Windows, macOS and Linux code from Kazumi has been taken out. It is not affiliated with Kazumi. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
+Starumi is made by [fw-kz](https://github.com/fw-kz). It is based on [Kazumi](https://github.com/Predidit/Kazumi) (GPL-3.0) and was changed in December 2026. This version is for iPhone and Windows: the Android, macOS and Linux code from Kazumi has been taken out. It is not affiliated with Kazumi. Upscaling builds on [Anime4K](https://github.com/bloc97/Anime4K) (MIT), and show info comes from [AniList](https://anilist.co).
 
 Starumi is released under the GPL-3.0 (see [LICENSE](LICENSE)), so if you share the app you must share its source code too.
