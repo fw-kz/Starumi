@@ -285,8 +285,13 @@ class _VideoPageState extends State<VideoPage>
         ),
       );
 
-  void _onBackPressed() {
-    unawaited(Navigator.of(context).maybePop());
+  Future<void> _onBackPressed() async {
+    // On a computer Escape leaves full screen, so this button goes all the way.
+    if (isDesktop && videoPageController.isFullscreen) {
+      await videoPageController.fullscreen.setFullscreen(false);
+      if (!mounted) return;
+    }
+    await Navigator.of(context).maybePop();
   }
 
   void pauseForTimedShutdown() {

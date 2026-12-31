@@ -340,6 +340,23 @@ void main() {
       expect(_opacityOf(tester, find.byKey(_cardKey)), 1);
     });
 
+    testWidgets('a page stays usable when only something on it closes',
+        (tester) async {
+      await _start(tester);
+      await tester.tap(find.byKey(_cardKey));
+      await tester.pumpAndSettle();
+      // As the player does when it fills the screen.
+      final page = tester.element(find.text('back'));
+      ModalRoute.of(page)!.addLocalHistoryEntry(LocalHistoryEntry());
+      await Navigator.of(page).maybePop();
+      await tester.pumpAndSettle();
+      expect(find.text('back').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('back'));
+      await tester.pumpAndSettle();
+      expect(find.text('back'), findsNothing);
+      expect(_opacityOf(tester, find.byKey(_cardKey)), 1);
+    });
+
     testWidgets('nothing flies with Reduce Motion', (tester) async {
       await _start(tester, still: true);
       await tester.tap(find.byKey(_cardKey));
