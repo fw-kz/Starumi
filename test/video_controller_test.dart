@@ -44,6 +44,9 @@ class _Player extends Fake implements PlayerController {
 
 class _Playback extends Fake implements PlayerPlaybackController {
   @override
+  String? failure;
+
+  @override
   int startOffset = 0;
 
   @override
@@ -117,6 +120,26 @@ void main() {
 
     await video.changeEpisode(3, playerController: player);
     expect(video.moduleVideo!.streams, hasLength(1));
+  });
+
+  test('asks a module when the saved link isn\'t a video', () async {
+    await video.videosController.addLink(
+        _frieren, 1, Uri.parse('https://media.example/page'));
+    await open(1);
+    expect(player.opened.single.videoUrl, 'https://media.example/page');
+    expect(player.opened.single.isPrivate, isFalse);
+
+    player.playback.failure = 'This link doesn\'t lead to a video';
+    expect(video.skipBrokenLink(playerController: player), isTrue);
+    await pumpEventQueue();
+    expect(player.playback.failure, isNull);
+    expect(player.opened.last.videoUrl, 'https://media.example/e1/SUB');
+    // The module's own streams have another way to go on.
+    expect(video.skipBrokenLink(playerController: player), isFalse);
+
+    // It isn't tried again, until the app is opened anew.
+    await video.changeEpisode(1, playerController: player);
+    expect(player.opened.last.videoUrl, 'https://media.example/e1/SUB');
   });
 
   test('goes on where it was with another stream', () async {

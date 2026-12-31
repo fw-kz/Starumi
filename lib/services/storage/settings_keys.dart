@@ -299,6 +299,12 @@ class SettingsKeys {
     group: SettingGroup.player,
   );
   /// The looks that people have made, as `OwnLook` writes them.
+  /// How subtitles look, as [SubtitleStyle] writes it.
+  static const subtitleStyle = SettingKey<String>(
+    'subtitleStyle',
+    '',
+    group: SettingGroup.player,
+  );
   static const ownLooks = SettingKey<String>(
     'ownLooks',
     '',
@@ -481,6 +487,7 @@ class SettingsKeys {
     defaultSuperResolutionMode,
     videoColour,
     showColours,
+    subtitleStyle,
     ownLooks,
     skipOpenings,
     audioTrack,

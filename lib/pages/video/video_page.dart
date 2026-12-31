@@ -31,6 +31,8 @@ import 'package:kazumi/pages/video/episodes_below.dart';
 import 'package:kazumi/pages/video/video_page_layout.dart';
 import 'package:kazumi/pages/video/video_system_bars.dart';
 import 'package:kazumi/pages/videos/play_episode.dart';
+import 'package:kazumi/pages/videos/remove_video.dart';
+import 'package:kazumi/pages/videos/videos_controller.dart';
 import 'package:kazumi/services/platform/app_window.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/player/remote.dart';
@@ -98,6 +100,13 @@ class _VideoPageState extends State<VideoPage>
     final next = videoPageController.skipBrokenStream(
         playerController: playerController);
     if (next == null) {
+      if (videoPageController.skipBrokenLink(
+          playerController: playerController)) {
+        KazumiDialog.showToast(
+            message: 'The link saved for this episode isn\'t a video. '
+                'Asking your modules');
+        return;
+      }
       // The small window has no room to say why.
       if (isDesktop) unawaited(AppWindow.instance.setSmall(false));
       return;
@@ -256,6 +265,21 @@ class _VideoPageState extends State<VideoPage>
     if (added.contains(selected) || isThere) await changeEpisode(selected);
   }
 
+  /// Without it, a module may have the episode.
+  Future<void> _removeOwn(ShowVideo video) async {
+    if (!await removeVideo(
+        context, videoPageController.videosController, video)) {
+      return;
+    }
+    if (!mounted) return;
+    if (videoPageController.canPlay(video.number) ||
+        videoPageController.modulesController.canPlay) {
+      await changeEpisode(video.number);
+    } else {
+      await Navigator.of(context).maybePop();
+    }
+  }
+
   /// Subtitles from a file stay with the video for the next time.
   Future<void> _chooseSubtitles() async {
     final videos = videoPageController.videosController;
@@ -377,6 +401,10 @@ class _VideoPageState extends State<VideoPage>
   Widget _buildFailure(String failure, int episode) {
     final isThere = videoPageController.canPlay(episode);
     final streams = _streams;
+    final own = streams == null && videoPageController.moduleVideo == null
+        ? videoPageController.videosController
+            .videoOf(videoPageController.bangumiItem.id, episode)
+        : null;
     return MediaErrorWidget(
       title: isThere ? 'Can\'t play this video' : 'No video',
       errMsg: failure,
@@ -397,6 +425,13 @@ class _VideoPageState extends State<VideoPage>
           text: isThere ? 'Choose another video' : 'Add a video',
           onPressed: () => _addVideos(episode: episode),
         ),
+        if (own != null)
+          StateActionButton.tonal(
+            text: isOnlyLink(videoPageController.videosController, own)
+                ? 'Remove link'
+                : 'Remove video',
+            onPressed: () => _removeOwn(own),
+          ),
       ],
     );
   }

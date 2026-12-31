@@ -158,6 +158,19 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
                         str(videos / "Test 01.mkv")], check=True)
         (videos / "Test 01.srt").write_text(
             "1\n00:00:01,000 --> 00:00:39,000\nSubtitles from the file beside it\n")
+    elif what == "styled":
+        # The same video with subtitles that have a style of their own, and a
+        # sign in the picture.
+        videos = pathlib.Path(r"C:\Users\runneradmin\Videos")
+        (videos / "Test 01.srt").unlink(missing_ok=True)
+        (videos / "Test 01.ass").write_text(
+            "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n"
+            "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, "
+            "BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
+            "Style: Talk,Arial,48,&H00FFFFFF,&H00602000,&H80000000,-1,1,3,1,2,20,20,36\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Text\n"
+            "Dialogue: 0,0:00:01.00,0:00:39.00,Talk,Styled words with {\\i1}leaning{\\i0} ones\n"
+            "Dialogue: 0,0:00:01.00,0:00:39.00,Talk,{\\pos(320,160)\\c&H00FFFF&}A SIGN\n")
     elif what == "shot":
         shot(rest)
 print("still running" if run.poll() is None else f"ended with {run.returncode}")

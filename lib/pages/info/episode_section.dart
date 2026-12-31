@@ -18,6 +18,7 @@ class SliverEpisodes extends StatefulWidget {
     required this.onPlay,
     required this.onSort,
     required this.onAdd,
+    this.menuOf,
   });
 
   /// Null while loading.
@@ -33,6 +34,9 @@ class SliverEpisodes extends StatefulWidget {
   final ValueChanged<int> onPlay;
   final VoidCallback onSort;
   final VoidCallback onAdd;
+
+  /// The button at the end of an episode, for what can be done with its video.
+  final Widget? Function(int episode)? menuOf;
 
   @override
   State<SliverEpisodes> createState() => _SliverEpisodesState();
@@ -174,7 +178,7 @@ class _SliverEpisodesState extends State<SliverEpisodes> {
               itemBuilder: (_, index) {
                 final episode = episodes[
                     newestFirst ? episodes.length - 1 - index : index];
-                return _EpisodeRow(
+                final row = _EpisodeRow(
                   episode: episode,
                   watched:
                       history?.progresses.containsKey(episode.number) ?? false,
@@ -182,6 +186,10 @@ class _SliverEpisodesState extends State<SliverEpisodes> {
                   playable: playable.contains(episode.number),
                   onPlay: () => onPlay(episode.number),
                 );
+                final menu = widget.menuOf?.call(episode.number);
+                return menu == null
+                    ? row
+                    : Row(children: [Expanded(child: row), menu]);
               },
             ),
         ],

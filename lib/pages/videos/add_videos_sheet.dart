@@ -11,6 +11,7 @@ import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
+import 'package:kazumi/pages/modules/add_module_sheet.dart';
 import 'package:kazumi/pages/modules/modules_controller.dart';
 import 'package:kazumi/pages/modules/play_from_sheet.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
@@ -242,6 +243,7 @@ class _AddVideosPageState extends State<AddVideosPage> {
       episode: _episode,
       next: next,
       onAdd: _addLink,
+      modules: widget.modules,
     ));
   }
 
@@ -590,7 +592,7 @@ class _LinkPage extends StatefulWidget {
   const _LinkPage({
     required this.episode,
     required this.next,
-    required this.onAdd,
+    required this.onAdd, required this.modules,
   });
 
   /// Null to ask for it.
@@ -599,6 +601,7 @@ class _LinkPage extends StatefulWidget {
   /// What it is taken for when its address doesn't say.
   final int next;
   final Future<bool> Function(int episode, Uri address) onAdd;
+  final ModulesController modules;
 
   @override
   State<_LinkPage> createState() => _LinkPageState();
@@ -659,11 +662,20 @@ class _LinkPageState extends State<_LinkPage> {
       return;
     }
     if (!mounted) return;
+    if (found == LinkCheck.module) {
+      // It goes where it belongs.
+      setState(() => _busy = false);
+      PaneNavigator.of(context)
+          .push(AddModulePage(modules: widget.modules, link: address));
+      return;
+    }
     setState(() {
       _busy = false;
       switch (found) {
-        case LinkCheck.fine:
+        case LinkCheck.fine || LinkCheck.module:
           break;
+        case LinkCheck.notVideo:
+          _problem = 'This link doesn\'t lead to a video';
         case LinkCheck.webPage:
           _problem = 'This is a web page. Use the address of the video itself';
         case LinkCheck.unreachable:

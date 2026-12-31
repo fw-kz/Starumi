@@ -373,6 +373,17 @@ class _PlayerItemState extends State<PlayerItem>
     KazumiDialog.showToast(message: part.kind.done);
   }
 
+  /// The small window has no controls that they would have to make room for. No
+  /// frame is drawn on the way out of the app, so nothing may wait for one.
+  void _phonePipChanged() {
+    if (!mounted) return;
+    if (PhonePip.instance.isActive.value) {
+      playerController.playback.tracks.lift(0);
+    } else {
+      _placeSubtitles();
+    }
+  }
+
   /// Keeps the subtitles clear of the controls.
   void _placeSubtitles() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -382,6 +393,7 @@ class _PlayerItemState extends State<PlayerItem>
       final picture = playerController.playback.videoController?.rect.value;
       if (!panel.showVideoController ||
           panel.lockPanel ||
+          PhonePip.instance.isActive.value ||
           picture == null ||
           picture.isEmpty) {
         playerController.playback.tracks.lift(0);
@@ -816,6 +828,7 @@ class _PlayerItemState extends State<PlayerItem>
     WidgetsBinding.instance.addObserver(this);
     AppWindow.instance.hidden.addListener(_pauseWhenHidden);
     AppWindow.instance.small.addListener(_smallChanged);
+    PhonePip.instance.isActive.addListener(_phonePipChanged);
     _panelVisibilityController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -858,6 +871,7 @@ class _PlayerItemState extends State<PlayerItem>
     WidgetsBinding.instance.removeObserver(this);
     AppWindow.instance.hidden.removeListener(_pauseWhenHidden);
     AppWindow.instance.small.removeListener(_smallChanged);
+    PhonePip.instance.isActive.removeListener(_phonePipChanged);
     playerController.seeking.invalidateInteractiveSeek();
     playerTimer?.cancel();
     hideTimer?.cancel();

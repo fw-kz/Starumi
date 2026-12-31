@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/modules/module_client.dart'
     show ModuleSubtitles;
+import 'package:kazumi/services/player/subtitle_style.dart';
 import 'package:kazumi/services/player/track_names.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/platform.dart';
@@ -31,16 +32,48 @@ class PlayerTracksController extends ChangeNotifier {
 
   static const off = 'no';
 
-  /// White with a dark edge, for subtitles that don't bring a style. The sizes
-  /// are for a picture 720 high.
-  static const _style = {
+  /// For subtitles that don't bring a style, in a picture 720 high.
+  static const _basics = {
     'sub-font': 'Helvetica Neue',
-    'sub-bold': 'yes',
     'sub-font-size': '42',
-    'sub-outline-size': '2.2',
-    'sub-shadow-offset': '0.8',
     'sub-margin-y': '34',
   };
+
+  SubtitleStyle _style =
+      SubtitleStyle.decode(GStorage.getSetting(SettingsKeys.subtitleStyle));
+  SubtitleStyle get style => _style;
+
+  /// A slider calls this with every step it passes, and [keepStyle] at the end.
+  void showStyle(SubtitleStyle style) {
+    if (style == _style) return;
+    final before = _style.properties;
+    _style = style;
+    unawaited(_dress({
+      for (final MapEntry(:key, :value) in style.properties.entries)
+        if (before[key] != value) key: value,
+    }));
+    _putSubtitles();
+    notifyListeners();
+  }
+
+  Future<void> _dress(Map<String, String> changed) async {
+    final mpv = _mpv;
+    if (mpv == null) return;
+    for (final MapEntry(:key, :value) in changed.entries) {
+      await mpv.setProperty(key, value);
+    }
+    // For this one mpv begins anew, and forgets the line that is on the screen.
+    // It reads it again for a track that is turned on.
+    final track = subtitleId;
+    if (!changed.containsKey('sub-ass-override') || track == off) return;
+    await mpv.setProperty('sid', off);
+    if (identical(_mpv, mpv) && subtitleId == track) {
+      await mpv.setProperty('sid', track);
+    }
+  }
+
+  void keepStyle() => unawaited(
+      GStorage.putSetting(SettingsKeys.subtitleStyle, _style.encode()));
 
   static TrackWish get _audioWish =>
       TrackWish.decode(GStorage.getSetting(SettingsKeys.audioTrack));
@@ -63,8 +96,9 @@ class PlayerTracksController extends ChangeNotifier {
     _changes = player.stream.tracks.listen((tracks) => _update(mpv, tracks));
     final wanted = _subtitleWish;
     for (final MapEntry(:key, :value) in {
-      ..._style,
-      'sub-pos': '$_place',
+      ..._basics,
+      ..._style.properties,
+      'sub-pos': '${_place = _wantedPlace}',
       // The app has a folder for each video, but people keep a whole season in
       // one.
       'sub-auto': isDesktop ? 'fuzzy' : 'all',
@@ -201,11 +235,16 @@ class PlayerTracksController extends ChangeNotifier {
   }
 
   void _putSubtitles() {
-    final part = math.max(_lifted, isBelowPicture ? 0.0 : _bars);
-    final place = (100 - 100 * part).round();
+    final place = _wantedPlace;
     if (place == _place) return;
     _place = place;
     unawaited(_mpv?.setProperty('sub-pos', '$place'));
+  }
+
+  int get _wantedPlace {
+    final own = (isBelowPicture ? 0.0 : _bars) + _style.height / 100;
+    final part = math.max(_style.movesUp ? _lifted : 0.0, own);
+    return (100 - 100 * part.clamp(0.0, 0.9)).round();
   }
 
   double _lifted = 0;

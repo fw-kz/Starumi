@@ -10,6 +10,7 @@ import 'package:kazumi/app_widget.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:kazumi/services/network/trusted_roots.dart';
 import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/deep_links/app_deep_links.dart';
 import 'package:kazumi/services/platform/app_window.dart';
@@ -61,6 +62,7 @@ void main() async {
   }
   await AppWindow.prepare();
   await MeteredNetworkService.refresh();
+  await TrustedRoots.load();
   ProxyManager.applyProxy();
   await Future.wait([
     GlassSupport.load(),

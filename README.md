@@ -8,7 +8,7 @@ An app for iPhone and Windows for browsing anime, keeping track of what you watc
 
 ![iOS 15 or later](https://img.shields.io/badge/iOS-15%20or%20later-0e3a44?logo=apple&logoColor=white)
 ![Windows 10 or later](https://img.shields.io/badge/Windows-10%20or%20later-0e3a44)
-![Version 1.6.0](https://img.shields.io/badge/version-1.6.0-0e3a44)
+![Version 1.6.1](https://img.shields.io/badge/version-1.6.1-0e3a44)
 [![GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0e3a44)](LICENSE)
 [![Join the Discord](https://img.shields.io/badge/Discord-join-0e3a44?logo=discord&logoColor=white)](https://discord.gg/FgkKSFG7dV)
 
@@ -41,7 +41,7 @@ Liquid Glass, everything in reach of a thumb, and the rest of the season right b
 <img src="docs/site/readme-player.webp" alt="The player in a window on a PC, and in full screen on an iPhone with a Skip opening button">
 
 - Skips openings and endings when you press the button, or by itself
-- Several sound tracks, and subtitles that move out of the way of the buttons
+- Several sound tracks, and subtitles in a style of your own: size, height, colours, outline, shadow or a box
 - Picture in picture with subtitles, on Windows and on the iPhone
 - DLNA for TVs, and AirPlay through Apple's player on the iPhone
 - Watch Together with Syncplay, with a chat over the video
