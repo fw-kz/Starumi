@@ -17,7 +17,7 @@
       "bundleIdentifier": "app.starumi.player",
       "developerName": "fw-kz",
       "subtitle": "Your anime, beautifully played.",
-      "localizedDescription": "Browse anime, keep track of what you watch, and play your own videos with live upscaling.\n\n• Live Anime4K upscaling, made for the exact size of your screen\n• 19 colour looks, or one of your own\n• Skips openings and endings\n• Several sound tracks and subtitles\n• Watch Together with Syncplay\n• Show pages in the colours of their cover\n\nStarumi comes with no videos. Add the ones you have the right to watch: from Files, Photos, a link or your own server.\n\nFree and open source under the GPL-3.0, and based on Kazumi. The pictures are mock-ups with made-up shows.",
+      "localizedDescription": "Browse anime, keep track of what you watch, and play your own videos with live upscaling.\n\n• Live Anime4K upscaling, made for the exact size of your screen\n• 24 colour looks, or one of your own\n• Skips openings and endings\n• Several sound tracks and subtitles\n• Watch Together with Syncplay\n• Show pages in the colours of their cover\n\nStarumi comes with no videos. Add the ones you have the right to watch: from Files, Photos, a link or your own server.\n\nFree and open source under the GPL-3.0, and based on Kazumi. The pictures are mock-ups with made-up shows.",
       "iconURL": "https://fw-kz.github.io/Starumi/site/store-icon.png",
       "tintColor": "#FF5B77",
       "category": "entertainment",
@@ -49,6 +49,16 @@
         }
       ],
       "versions": [
+        {
+          "version": "1.5.1",
+          "buildVersion": "1510",
+          "date": "2026-12-31",
+          "localizedDescription": "Better Efficient and Quality upscaling for about the same work. All 24 colour looks redesigned, including the new Starlit, Solstice, Comet, Supernova and Moondust, and a control for soft skin.",
+          "downloadURL": "https://github.com/fw-kz/Starumi/releases/download/1.5.1/Starumi-1.5.1.ipa",
+          "size": 23155212,
+          "sha256": "8cabc16a78069d7fe73414bc6e591931d245dc2da0396c18de445e5df7c1c904",
+          "minOSVersion": "15.0"
+        },
         {
           "version": "1.0.1",
           "buildVersion": "1001",
