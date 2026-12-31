@@ -70,7 +70,8 @@ click 1258 768
 wait 3
 tell small
 shot small
-at 1300 1000
+move 1100 800
+move 1172 853
 shot small with controls
 drag 1160 1000 700 500
 tell small moved
