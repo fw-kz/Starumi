@@ -50,6 +50,16 @@
       ],
       "versions": [
         {
+          "version": "1.6.0",
+          "buildVersion": "1600",
+          "date": "2026-12-31",
+          "localizedDescription": "Picture in picture with subtitles, which opens by itself when you leave the app during a video. Colour looks no longer change the subtitles. Share your own colour looks as .starlook files, for iPhone and Windows.",
+          "downloadURL": "https://github.com/fw-kz/Starumi/releases/download/1.6.0/Starumi-1.6.0.ipa",
+          "size": 23221399,
+          "sha256": "d0b3d88be8fc3d7267e41b45d8043b1724e32bddcb2b848db98ef700bfedee28",
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "1.5.1",
           "buildVersion": "1510",
           "date": "2026-12-31",
