@@ -50,6 +50,10 @@ public class TextureHW: NSObject, FlutterTexture, ResizableTextureProtocol {
     }
   }
 
+  public func latest() -> CVPixelBuffer? {
+    return textureContexts.latest()?.pixelBuffer
+  }
+
   public func dispose() {
     disposeMPV()
   }

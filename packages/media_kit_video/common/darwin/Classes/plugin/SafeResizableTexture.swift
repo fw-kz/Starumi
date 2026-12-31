@@ -15,7 +15,9 @@ public class SafeResizableTexture:
   ResizableTextureProtocol
 {
   private let lock = NSRecursiveLock()
-  private let child: ResizableTextureProtocol
+  private var child: ResizableTextureProtocol
+  // Flutter must not wait for a picture that is being drawn.
+  private let childLock = NSLock()
 
   init(_ child: ResizableTextureProtocol) {
     self.child = child
@@ -40,7 +42,31 @@ public class SafeResizableTexture:
   }
 
   public func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
+    childLock.lock()
+    let child = child
+    childLock.unlock()
     return child.copyPixelBuffer()
+  }
+
+  // Starumi: puts another way of drawing in the place of this one, once the
+  // picture that is being drawn is done.
+  func replace(_ make: (ResizableTextureProtocol) -> ResizableTextureProtocol) {
+    locked {
+      let next = make(child)
+      childLock.lock()
+      let old = child
+      child = next
+      childLock.unlock()
+      withExtendedLifetime(old) {}
+    }
+  }
+
+  // The picture that was drawn last.
+  public func latest() -> CVPixelBuffer? {
+    childLock.lock()
+    let child = child
+    childLock.unlock()
+    return child.latest()
   }
 
   private func locked<T>(do block: () -> T) -> T {

@@ -8,6 +8,7 @@ import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/settings/low_memory_mode_settings.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
@@ -37,6 +38,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   late bool autoPlayNext;
   late bool skipOpenings;
   late bool backgroundPlayback;
+  late bool pipOnLeaving;
   late bool brightnessVolumeGesture;
   late int playerButtonSkipTime;
   late int playerLogLevel;
@@ -65,6 +67,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     skipOpenings = GStorage.getSetting(SettingsKeys.skipOpenings);
     backgroundPlayback =
         GStorage.getSetting<bool>(SettingsKeys.backgroundPlayback);
+    pipOnLeaving = GStorage.getSetting(SettingsKeys.pipOnLeaving);
     playerDisableAnimations =
         GStorage.getSetting<bool>(SettingsKeys.playerDisableAnimations);
     playerLogLevel = GStorage.getSetting<int>(SettingsKeys.playerLogLevel);
@@ -232,6 +235,20 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 title: Text('Background playback'),
                 initialValue: backgroundPlayback,
               ),
+              if (PhonePip.instance.isSupported.value)
+                SettingsTile.switchTile(
+                  leading: SF.pip,
+                  onToggle: (value) async {
+                    pipOnLeaving = value ?? !pipOnLeaving;
+                    await GStorage.putSetting(
+                        SettingsKeys.pipOnLeaving, pipOnLeaving);
+                    setState(() {});
+                  },
+                  title: const Text('Picture in picture'),
+                  description:
+                      const Text('Starts by itself when you leave the app'),
+                  initialValue: pipOnLeaving,
+                ),
               SettingsTile.switchTile(
                 leading: SF.history,
                 onToggle: (value) async {

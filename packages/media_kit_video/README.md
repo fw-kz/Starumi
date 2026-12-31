@@ -9,6 +9,8 @@ It is kept here because of these changes, in how each picture gets to the screen
 - `TextureSW.swift`: the same for the simulator.
 - `VideoOutput.swift`: several redraws that wait for the main thread become one.
 
+- `PictureInPicture.swift` is Starumi's own: it hands each picture to AVKit as well. `VideoOutput.useGraphics` changes to drawing on the processor while the app is in the background, where iOS doesn't let it use the graphics chip.
+
 The code for iOS and Windows is here. Two things are changed on Windows, for the same reason:
 
 - `mailbox_swap_chain.cc`: a finished frame is shown at once. It used to wait for the one after it, so a paused video that was drawn anew stayed black.

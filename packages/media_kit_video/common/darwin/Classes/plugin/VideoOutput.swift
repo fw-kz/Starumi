@@ -34,7 +34,25 @@ public class VideoOutput: NSObject {
   private let worker: Worker = .init()
   private var width: Int64?
   private var height: Int64?
-  private var texture: ResizableTextureProtocol!
+  private var texture: SafeResizableTexture!
+  // Starumi: each picture once it is drawn, for picture in picture.
+  private let pictureLock = NSLock()
+  private var _onPicture: ((CVPixelBuffer) -> Void)?
+  var onPicture: ((CVPixelBuffer) -> Void)? {
+    get {
+      pictureLock.lock()
+      defer { pictureLock.unlock() }
+      return _onPicture
+    }
+    set {
+      pictureLock.lock()
+      _onPicture = newValue
+      pictureLock.unlock()
+    }
+  }
+  // Whether the graphics chip draws. Only the main thread changes it.
+  private var hasGraphics = true
+  private var decoder: String?
   private var textureId: Int64 = -1
   private var currentSize: CGSize = CGSize.zero
   private var disposed: Bool = false
@@ -110,7 +128,10 @@ public class VideoOutput: NSObject {
       self?.updateCallback()
     }
     var hardwareTexture: ResizableTextureProtocol?
-    if enableHardwareAcceleration {
+    // The next episode can begin while the app is in the background.
+    let isInBackground = PictureInPicture.shared.isInBackground
+    if isInBackground { hasGraphics = false }
+    if enableHardwareAcceleration && !isInBackground {
       hardwareTexture = TextureHW(
         handle: handle,
         updateCallback: update
@@ -159,6 +180,39 @@ public class VideoOutput: NSObject {
     }
   }
 
+  /// Changes between the graphics chip, which only an app on the screen may
+  /// use, and the processor. Call it on the main thread. It is done when this
+  /// returns, as iOS ends an app that uses the chip any later.
+  func useGraphics(_ allowed: Bool) {
+    guard allowed != hasGraphics, !disposed, let texture = texture else { return }
+    hasGraphics = allowed
+    let graphics = allowed && enableHardwareAcceleration && !VideoOutput.isSimulator
+    // mpv puts the video track away with whatever draws it.
+    let track = MPVHelpers.getInt(handle, "vid")
+    if !allowed {
+      decoder = MPVHelpers.getString(handle, "hwdec")
+    }
+    let update: () -> Void = { [weak self] in
+      self?.updateCallback()
+    }
+    texture.replace { old in
+      old.dispose()
+      return graphics
+        ? TextureHW(handle: handle, updateCallback: update)
+        : TextureSW(handle: handle, updateCallback: update, atOnce: true)
+    }
+    if !allowed, decoder != "no" {
+      // The pictures have to come out of the decoder's own memory.
+      MPVHelpers.set(handle, "hwdec", "videotoolbox-copy")
+    } else if let decoder = decoder {
+      MPVHelpers.set(handle, "hwdec", decoder)
+    }
+    if let track = track {
+      MPVHelpers.set(handle, "vid", String(track))
+    }
+    worker.enqueue { self.currentSize = .zero }
+  }
+
   public func updateCallback() {
     // After a pause of the main thread, several of these arrive at once. All of
     // them would draw the same picture, so one is enough.
@@ -201,6 +255,9 @@ public class VideoOutput: NSObject {
     }
 
     texture.render(size)
+    if let onPicture = onPicture, let picture = texture.latest() {
+      onPicture(picture)
+    }
     DispatchQueue.main.sync { [weak self] in
       guard let that = self else { return }
       // Textures must be marked as available from the main thread
@@ -209,6 +266,26 @@ public class VideoOutput: NSObject {
   }
 
     private var videoSize: CGSize {
+        // On the processor, as large as the small window and no larger.
+        if !hasGraphics {
+            let params = MPVHelpers.getVideoOutParams(handle)
+            let turned = params.rotate == 90 || params.rotate == 270
+            let video = CGSize(
+                width: Double(turned ? params.dh : params.dw),
+                height: Double(turned ? params.dw : params.dh)
+            )
+            guard video.width > 0, video.height > 0 else { return .zero }
+            let window = PictureInPicture.shared.windowSize
+            let scale = min(
+                1,
+                min(1280, max(640, window.width)) / video.width,
+                min(1280, max(360, window.height)) / video.height
+            )
+            return CGSize(
+                width: (video.width * scale / 2).rounded() * 2,
+                height: (video.height * scale / 2).rounded() * 2
+            )
+        }
         // fixed size
         if width != nil && height != nil {
             return CGSize(

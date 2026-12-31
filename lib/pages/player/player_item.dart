@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/pages/player/player_item_panel.dart';
 import 'package:kazumi/pages/player/player_keyboard_shortcuts.dart';
@@ -8,6 +9,7 @@ import 'package:kazumi/pages/player/player_screenshot_feedback_overlay.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/platform/app_window.dart';
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
@@ -99,6 +101,17 @@ class _PlayerItemState extends State<PlayerItem>
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused && !backgroundPlayback) {
+      final pip = PhonePip.instance;
+      if (pip.isActive.value || pip.opensOnLeaving) {
+        // iOS may not open the small window after all, as in a call.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!mounted ||
+            pip.isActive.value ||
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          return;
+        }
+      }
       if (playerController.playback.mediaPlayer != null &&
           playerController.playback.playerPlaying) {
         try {
@@ -743,6 +756,13 @@ class _PlayerItemState extends State<PlayerItem>
     });
   }
 
+  Future<void> _openPhonePip() async {
+    if (!await PhonePip.instance.start()) {
+      KazumiDialog.showToast(
+          message: 'Picture in picture isn\'t ready. Try again in a moment');
+    }
+  }
+
   bool get _isSmall => AppWindow.instance.small.value;
 
   void _smallChanged() {
@@ -757,6 +777,7 @@ class _PlayerItemState extends State<PlayerItem>
 
   /// Plays in a small window on top of the other apps.
   void handleSmallWindow() {
+    if (!isDesktop) return unawaited(_openPhonePip());
     playerController.panel.pane = null;
     unawaited(() async {
       if (videoPageController.isFullscreen) {
@@ -938,6 +959,8 @@ class _PlayerItemState extends State<PlayerItem>
                         animation: _screenshotFeedbackAnimation,
                       ),
                     ),
+                    if (!isDesktop)
+                      const Positioned.fill(child: _InSmallWindow()),
                     if (_isSmall)
                       Positioned.fill(
                         child: SmallPlayer(playerController: playerController),
@@ -1063,4 +1086,39 @@ class _PlayerItemState extends State<PlayerItem>
       },
     );
   }
+}
+
+/// Lies on the picture while that is in the small window of the phone.
+class _InSmallWindow extends StatelessWidget {
+  const _InSmallWindow();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: PhonePip.instance.isActive,
+        builder: (context, isActive, child) =>
+            isActive ? child! : const SizedBox.shrink(),
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SFIcon(SF.pip, size: 34, color: Colors.white70),
+                const SizedBox(height: 10),
+                Text(
+                  'Playing in picture in picture',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: Colors.white70),
+                ),
+                TextButton(
+                  onPressed: PhonePip.instance.stop,
+                  child: const Text('Bring it back'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

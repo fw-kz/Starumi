@@ -138,7 +138,7 @@ abstract final class SF {
   static const agree = CupertinoIcons.hand_thumbsup;
   static const fullscreen = CupertinoIcons.fullscreen;
   static const fullscreenExit = CupertinoIcons.fullscreen_exit;
-  static const pip = CupertinoIcons.rectangle_on_rectangle;
+  static const pip = CupertinoIcons.rectangle_fill_on_rectangle_fill;
   static const pipExit = CupertinoIcons.arrow_up_left_square;
   static const quote = CupertinoIcons.text_quote;
   static const captions = CupertinoIcons.captions_bubble;

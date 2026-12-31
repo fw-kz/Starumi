@@ -168,6 +168,12 @@ class SettingsKeys {
     group: SettingGroup.misc,
   );
   /// Closing the window leaves the app running beside the clock of Windows.
+  /// The video goes on in a small window when someone leaves the app.
+  static const pipOnLeaving = SettingKey<bool>(
+    'pipOnLeaving',
+    true,
+    group: SettingGroup.player,
+  );
   static const cinemaBars = SettingKey<bool>(
     'cinemaBars',
     true,
@@ -451,6 +457,7 @@ class SettingsKeys {
     playerVolume,
     windowSize,
     windowMaximised,
+    pipOnLeaving,
     cinemaBars,
     subtitlesOnBar,
     closeToTray,

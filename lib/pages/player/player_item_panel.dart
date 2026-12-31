@@ -19,6 +19,7 @@ import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
+import 'package:kazumi/services/platform/phone_pip.dart';
 import 'package:kazumi/services/player/skip_times.dart';
 import 'package:kazumi/utils/platform.dart';
 
@@ -410,6 +411,13 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                 height: 24,
               ),
             ),
+            if (!isDesktop && PhonePip.instance.isSupported.value)
+              _action(
+                SF.pip,
+                'Picture in picture',
+                widget.handleSmallWindow,
+                width: width,
+              ),
             CollectButton.custom(
               bangumiItem: videoPageController.bangumiItem,
               onOpen: _menuOpened,

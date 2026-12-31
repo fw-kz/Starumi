@@ -25,13 +25,18 @@ public class TextureSW: NSObject, FlutterTexture, ResizableTextureProtocol {
 
   init(
     handle: OpaquePointer,
-    updateCallback: @escaping UpdateCallback
+    updateCallback: @escaping UpdateCallback,
+    atOnce: Bool = false
   ) {
     self.handle = handle
     self.updateCallback = updateCallback
 
     super.init()
 
+    if atOnce {
+      initMPV()
+      return
+    }
     DispatchQueue.main.async {
       self.initMPV()
     }
@@ -50,6 +55,10 @@ public class TextureSW: NSObject, FlutterTexture, ResizableTextureProtocol {
     return textureContexts.lend { textureContext in
       textureContext.map { Unmanaged.passRetained($0.pixelBuffer) }
     }
+  }
+
+  public func latest() -> CVPixelBuffer? {
+    return textureContexts.latest()?.pixelBuffer
   }
 
   private func initMPV() {

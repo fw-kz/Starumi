@@ -31,6 +31,10 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       utils: utils
     )
     registrar.addMethodCallDelegate(instance, channel: channel)
+    PictureInPicture.shared.register(
+      messenger: binaryMessenger,
+      find: { [weak instance] handle in instance?.videoOutputManager.output(of: handle) }
+    )
   }
 
   private let channel: FlutterMethodChannel
