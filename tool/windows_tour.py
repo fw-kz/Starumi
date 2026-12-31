@@ -79,7 +79,11 @@ def tell(name):
 
 
 def command(line):
-    result = subprocess.run(line, shell=True, capture_output=True, text=True)
+    try:
+        result = subprocess.run(line, shell=True, capture_output=True, text=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        print(line, "-> takes too long", flush=True)
+        return
     print(line, "->", (result.stdout + result.stderr).strip(), flush=True)
     with open(out / "windows.txt", "a") as notes:
         notes.write(f"{line} -> {(result.stdout + result.stderr).strip()}\n")
@@ -109,6 +113,9 @@ for line in steps.read_text().splitlines() if steps.exists() else []:
         pyautogui.write(rest, 0.03)
     elif what == "wait":
         time.sleep(float(rest))
+    elif what == "screen":
+        screen(*map(int, rest.split()))
+        time.sleep(3)
     elif what == "tell":
         tell(rest)
     elif what == "at":

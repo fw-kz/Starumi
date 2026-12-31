@@ -26,7 +26,7 @@ open
 tell opened by a second copy
 command tasklist /FI "IMAGENAME eq Starumi.exe" /NH
 shot opened again
-command powershell -c "Start-Process -Wait (Get-ChildItem -Recurse -Filter Starumi-Setup.exe | Select -First 1).FullName -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/OPENAFTER=1'"
+command powershell -c "$p = Start-Process -PassThru (Get-ChildItem -Recurse -Filter Starumi-Setup.exe | Select -First 1).FullName -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/OPENAFTER=1'; $p.WaitForExit(120000); $p.ExitCode"
 wait 12
 tell installed over it
 command tasklist /FI "IMAGENAME eq Starumi.exe" /NH
