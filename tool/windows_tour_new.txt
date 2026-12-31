@@ -8,7 +8,7 @@ key enter
 wait 6
 click 170 450
 wait 6
-click 202 480
+click 1313 812
 wait 3
 click 640 436
 wait 3
@@ -72,7 +72,7 @@ tell small
 shot small
 at 1300 1000
 shot small with controls
-drag 1300 1000 700 500
+drag 1160 1000 700 500
 tell small moved
 shot small moved
 double 580 350

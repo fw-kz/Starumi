@@ -8,7 +8,7 @@ key enter
 wait 6
 click 170 450
 wait 6
-click 202 480
+click 1313 812
 wait 3
 click 640 436
 wait 3
