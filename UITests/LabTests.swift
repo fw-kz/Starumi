@@ -46,7 +46,7 @@ final class LabTests: XCTestCase {
             return false
         }
         if n < 2100 { print("NOTE tap \(label) at \(f), window \(app.windows.firstMatch.frame), app \(app.frame)") }
-        if onPad { onScreen(f.midX, f.midY).tap(); return true }
+        if onPad { onScreen(app.windows.firstMatch.frame.minX + f.midX, f.midY).tap(); return true }
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
         return true
@@ -938,7 +938,7 @@ final class LabTests: XCTestCase {
             shot("missing-\(words.joined(separator: "-"))")
             return false
         }
-        if onPad { onScreen(f.midX, f.midY).tap(); return true }
+        if onPad { onScreen(app.windows.firstMatch.frame.minX + f.midX, f.midY).tap(); return true }
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
         return true
