@@ -8,7 +8,7 @@ wait 3
 type frieren
 key enter
 wait 6
-click 170 330
+click 170 450
 wait 6
 shot show
 click 202 480
